@@ -3,278 +3,364 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
-<title>눈길 복주머니 산책 — 3D 겨울마을 산책 게임</title>
-<meta name="description" content="눈 덮인 겨울마을을 아기 여우와 직접 걸어 다니며 2027 복주머니 5개를 모으는 3D 웹게임. 모닥불에 도착하면 나만의 운세 카드가 완성됩니다.">
-<meta name="theme-color" content="#0f1a26">
+<title>눈길 소원 등불 산책 — 3D 겨울마을 소원 등불 게임</title>
+<meta name="description" content="눈 덮인 겨울마을을 아기 여우와 직접 걸어 다니며 소원 불씨 5개를 모으는 3D 웹게임. 정상 모닥불에서 소원을 적어 밤하늘에 등불을 띄우고, 나만의 소원 등불 카드를 받아요.">
+<meta name="theme-color" content="#FFF9EC">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="format-detection" content="telephone=no">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://27lia.github.io/wish-lantern/">
-<meta property="og:title" content="눈길 복주머니 산책">
-<meta property="og:description" content="눈 덮인 겨울마을을 아기 여우와 직접 걸어 다니며 2027 복주머니 5개를 모아 보세요. 정상 모닥불에서 나만의 운세 카드가 완성됩니다.">
+<meta property="og:title" content="눈길 소원 등불 산책">
+<meta property="og:description" content="눈 덮인 겨울마을을 아기 여우와 걸어 다니며 소원 불씨 5개를 모아 보세요. 정상 모닥불에서 소원을 적으면 밤하늘로 등불이 떠오릅니다.">
 <meta property="og:image" content="https://27lia.github.io/wish-lantern/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="900">
 <meta property="og:locale" content="ko_KR">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="눈길 복주머니 산책">
-<meta name="twitter:description" content="3D 겨울마을을 직접 걸어 다니며 2027 복주머니 5개를 모으는 게임">
+<meta name="twitter:title" content="눈길 소원 등불 산책">
+<meta name="twitter:description" content="3D 겨울마을을 걸어 소원 불씨 5개를 모으고, 정상에서 소원 등불을 밤하늘로 띄우는 게임">
 <meta name="twitter:image" content="https://27lia.github.io/wish-lantern/og.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Batang:wght@400;700&display=swap" rel="stylesheet">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f1a26'/%3E%3Cpath d='M32 18c8 0 14 5 14 12s-5 12-14 12-14-5-14-12 6-12 14-12z' fill='%23e0a24a'/%3E%3Cpath d='M20 24c3 2 6 3 12 3s9-1 12-3' stroke='%23f4e3c4' stroke-width='2.4' fill='none'/%3E%3Ccircle cx='32' cy='34' r='3' fill='%23c0392b'/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23FFF9EC'/%3E%3Crect x='19' y='20' width='26' height='26' rx='12' fill='%23FFC94A' stroke='%2324201E' stroke-width='3'/%3E%3Ccircle cx='32' cy='33' r='6' fill='%23FFF9EC'/%3E%3Cpath d='M26 14h12' stroke='%2324201E' stroke-width='3' stroke-linecap='round'/%3E%3Crect x='27' y='47' width='10' height='5' rx='2' fill='%23F06438' stroke='%2324201E' stroke-width='2.5'/%3E%3C/svg%3E">
 <style>
   :root{
-    --ink:#101b26;
-    --cream:#fff7e9;
-    --cream-2:rgba(255,247,233,.72);
-    --cream-3:rgba(255,247,233,.42);
-    --gold:#f2b45e;
-    --gold-2:#e08f3a;
-    --pine:#2c5a4d;
-    --berry:#c4553f;
-    --panel:rgba(13,23,33,.72);
-    --panel-2:rgba(9,17,25,.9);
-    --line:rgba(255,255,255,.13);
-    --line-2:rgba(255,255,255,.07);
+    --ink:#24201E;
+    --ink-2:rgba(36,32,30,.62);
+    --ink-3:rgba(36,32,30,.34);
+    --cream:#FFF9EC;
+    --cream-2:#FBEED2;
+    --cream-3:#FFFDF6;
+    --green:#2E8B57;
+    --green-d:#1D6140;
+    --orange:#F06438;
+    --orange-d:#B93E1C;
+    --yellow:#FFC94A;
+    --line:3px solid var(--ink);
+    --hard:0 4px 0 var(--ink);
+    --hard-sm:0 3px 0 var(--ink);
+    --font:"Galmuri11","Noto Sans KR",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
     --safe-b:env(safe-area-inset-bottom, 0px);
     --safe-t:env(safe-area-inset-top, 0px);
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
-  html,body{margin:0;padding:0;height:100%;background:#0d1721;color:var(--cream);}
+  html,body{margin:0;padding:0;height:100%;background:#0d1721;color:var(--ink);}
   body{
-    font-family:"Pretendard",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic","Segoe UI",sans-serif;
+    font-family:var(--font);
+    font-weight:700;
     overflow:hidden;overscroll-behavior:none;
-    -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+    -webkit-font-smoothing:antialiased;
     letter-spacing:-0.01em;
   }
   [hidden]{display:none !important;}
-  button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer;}
+  button{font-family:inherit;font-weight:700;color:inherit;border:0;background:none;cursor:pointer;}
   #app{position:fixed;inset:0;overflow:hidden;isolation:isolate;}
   #scene{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;background:#0d1721;}
 
   .vignette{
     position:absolute;inset:0;pointer-events:none;z-index:2;
     background:
-      radial-gradient(120% 78% at 50% 30%, rgba(0,0,0,0) 42%, rgba(6,12,20,.44) 100%),
-      linear-gradient(180deg, rgba(6,12,20,.48) 0%, rgba(6,12,20,0) 16%, rgba(6,12,20,0) 64%, rgba(5,10,16,.66) 100%);
+      radial-gradient(118% 74% at 50% 34%, rgba(0,0,0,0) 52%, rgba(6,12,20,.34) 100%),
+      linear-gradient(180deg, rgba(6,12,20,.26) 0%, rgba(6,12,20,0) 14%, rgba(6,12,20,0) 70%, rgba(5,10,16,.42) 100%);
   }
-  .grain{
-    position:absolute;inset:0;pointer-events:none;z-index:3;opacity:.14;mix-blend-mode:overlay;
-    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");
+  .grain{display:none;}
+
+  /* ------- 공통 : 게임 대화창 ------- */
+  .win{
+    position:relative;
+    background:var(--cream);
+    border:var(--line);
+    border-radius:16px;
+    box-shadow:var(--hard);
+    color:var(--ink);
   }
+  .tab{
+    position:absolute;top:-17px;left:14px;
+    display:inline-flex;align-items:center;gap:5px;
+    padding:3px 11px;border-radius:9px;
+    background:var(--green);color:var(--cream);
+    border:3px solid var(--ink);
+    font-size:12px;font-weight:900;letter-spacing:0;
+    box-shadow:0 3px 0 var(--ink);
+    white-space:nowrap;
+  }
+  .blink{
+    position:absolute;right:15px;bottom:9px;
+    color:var(--orange);font-size:13px;line-height:1;
+    animation:blink 1.05s steps(2,start) infinite;
+  }
+  @keyframes blink{50%{opacity:0;}}
 
   /* ---------------- HUD ---------------- */
-  .hud{position:absolute;inset:0;z-index:10;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .55s ease, visibility .55s;}
+  .hud{position:absolute;inset:0;z-index:10;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .4s ease, visibility .4s;}
   #app.playing .hud{opacity:1;visibility:visible;}
   .topbar{
     position:absolute;top:0;left:0;right:0;
-    padding:calc(var(--safe-t) + 14px) 16px 0 16px;
+    padding:calc(var(--safe-t) + 12px) 14px 0 14px;
     display:flex;align-items:flex-start;justify-content:space-between;gap:10px;
   }
-  .brand{display:flex;flex-direction:column;gap:7px;}
+  .brand{display:flex;flex-direction:column;gap:8px;}
   .brand-name{
-    font-family:"Gowun Batang","Apple SD Gothic Neo",serif;
-    font-size:15px;font-weight:700;letter-spacing:.02em;color:rgba(255,247,233,.94);
-    text-shadow:0 1px 14px rgba(6,12,20,.7);
+    display:inline-flex;align-items:center;gap:6px;width:max-content;
+    padding:6px 12px;border-radius:12px;
+    background:var(--cream);border:var(--line);box-shadow:var(--hard-sm);
+    font-size:12.5px;font-weight:900;color:var(--ink);
   }
   .pouchbar{
-    display:flex;align-items:center;gap:6px;
-    padding:5px 10px 5px 8px;border-radius:999px;
-    background:rgba(13,23,33,.44);border:1px solid var(--line-2);
-    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    display:flex;align-items:center;gap:5px;
+    padding:5px 9px 5px 7px;border-radius:11px;
+    background:var(--cream);border:var(--line);box-shadow:var(--hard-sm);
     width:max-content;
   }
-  .pouchbar .pip{width:15px;height:15px;display:block;opacity:.34;transition:opacity .3s ease, transform .3s ease;}
+  .pouchbar .pip{width:16px;height:16px;display:block;opacity:.26;transition:opacity .25s ease, transform .25s ease;}
   .pouchbar .pip.on{opacity:1;transform:translateY(-1px);}
-  .pouchbar .cnt{font-size:11.5px;font-weight:700;letter-spacing:.02em;color:rgba(255,247,233,.82);margin-left:3px;font-variant-numeric:tabular-nums;}
+  .pouchbar .cnt{font-size:11.5px;font-weight:900;color:var(--ink);margin-left:3px;font-variant-numeric:tabular-nums;}
   .top-actions{display:flex;gap:8px;pointer-events:auto;}
   .icon-btn{
-    width:38px;height:38px;border-radius:50%;display:grid;place-items:center;
-    background:rgba(13,23,33,.44);border:1px solid var(--line);
-    backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
-    color:rgba(255,247,233,.86);font-size:15px;line-height:1;
-    transition:transform .18s ease, background .2s ease;
+    width:40px;height:40px;border-radius:12px;display:grid;place-items:center;
+    background:var(--cream);border:var(--line);box-shadow:var(--hard-sm);
+    color:var(--ink);
   }
-  .icon-btn:active{transform:scale(.94);}
-  .icon-btn svg{width:17px;height:17px;display:block;}
+  .icon-btn:active{transform:translateY(3px);box-shadow:none;}
+  .icon-btn svg{width:18px;height:18px;display:block;}
 
   /* compass */
   #compass{
     position:absolute;left:50%;transform:translateX(-50%);
-    top:calc(var(--safe-t) + 104px);
-    display:flex;align-items:center;gap:7px;
-    padding:6px 11px 6px 9px;border-radius:999px;
-    background:rgba(13,23,33,.4);border:1px solid var(--line-2);
-    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
-    transition:opacity .4s ease;
+    top:calc(var(--safe-t) + 100px);
+    display:flex;align-items:center;gap:6px;
+    padding:5px 10px 5px 8px;border-radius:11px;
+    background:var(--cream);border:var(--line);box-shadow:var(--hard-sm);
+    transition:opacity .35s ease;
   }
-  #compass .dial{width:19px;height:19px;display:grid;place-items:center;}
-  #compass .dial svg{width:19px;height:19px;transition:transform .18s linear;}
-  #compass .ctxt{font-size:11px;font-weight:600;color:rgba(255,247,233,.8);white-space:nowrap;}
-  #compass .cdist{font-size:11px;font-weight:700;color:var(--gold);font-variant-numeric:tabular-nums;}
+  #compass .dial{width:18px;height:18px;display:grid;place-items:center;}
+  #compass .dial svg{width:18px;height:18px;transition:transform .16s linear;}
+  #compass .ctxt{font-size:11px;font-weight:900;color:var(--ink);white-space:nowrap;}
+  #compass .cdist{font-size:11px;font-weight:900;color:var(--orange);font-variant-numeric:tabular-nums;}
 
   /* toast */
   #toast{
     position:absolute;left:50%;transform:translate(-50%, 8px);
-    bottom:calc(var(--safe-b) + 168px);
-    padding:9px 15px;border-radius:14px;
-    background:rgba(12,21,30,.82);border:1px solid rgba(242,180,94,.28);
-    box-shadow:0 10px 28px rgba(0,0,0,.35);
-    font-size:12.5px;font-weight:600;color:var(--cream);white-space:nowrap;
-    opacity:0;transition:opacity .3s ease, transform .3s ease;pointer-events:none;
-    backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+    bottom:calc(var(--safe-b) + 172px);
+    padding:9px 14px;border-radius:12px;
+    background:var(--cream);border:var(--line);box-shadow:var(--hard-sm);
+    font-size:12.5px;font-weight:900;color:var(--ink);white-space:nowrap;
+    opacity:0;transition:opacity .22s ease, transform .22s ease;pointer-events:none;
   }
   #toast.show{opacity:1;transform:translate(-50%,0);}
 
-  /* joystick */
+  /* joystick : 게임기 아날로그 패드 */
   #joy{
-    position:absolute;left:calc(18px + env(safe-area-inset-left, 0px));
-    bottom:calc(var(--safe-b) + 22px);
+    position:absolute;left:calc(16px + env(safe-area-inset-left, 0px));
+    bottom:calc(var(--safe-b) + 20px);
     width:128px;height:128px;border-radius:50%;
-    background:radial-gradient(circle at 50% 46%, rgba(255,255,255,.10), rgba(255,255,255,.035) 62%, rgba(255,255,255,.02));
-    border:1px solid rgba(255,255,255,.16);
-    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
-    pointer-events:auto;touch-action:none;opacity:.9;
-    box-shadow:0 8px 26px rgba(4,10,16,.32), inset 0 0 24px rgba(255,255,255,.05);
+    background:var(--cream);
+    border:4px solid var(--ink);
+    box-shadow:0 6px 0 var(--ink), inset 0 0 0 7px rgba(36,32,30,.13);
+    pointer-events:auto;touch-action:none;
   }
   #joy::after{
-    content:"";position:absolute;inset:16px;border-radius:50%;
-    border:1px dashed rgba(255,255,255,.10);
+    content:"";position:absolute;inset:30px;border-radius:50%;
+    border:3px dashed rgba(36,32,30,.35);
+    pointer-events:none;
   }
   #joyThumb{
-    position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;
+    position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;
     border-radius:50%;
-    background:radial-gradient(circle at 42% 36%, #fff8ea, #e6d3b4 62%, #cdb492);
-    box-shadow:0 6px 16px rgba(4,10,16,.4), inset 0 -2px 6px rgba(120,90,50,.28);
+    background:var(--orange);
+    border:4px solid var(--ink);
+    box-shadow:0 4px 0 rgba(36,32,30,.55), inset 0 -5px 0 rgba(0,0,0,.14);
     transition:transform .05s linear;
+    z-index:1;
   }
   #joy .joy-hint{
-    position:absolute;left:0;right:0;bottom:-19px;text-align:center;
-    font-size:9.5px;letter-spacing:.16em;color:rgba(255,247,233,.4);font-weight:600;
+    position:absolute;left:0;right:0;bottom:8px;text-align:center;
+    font-size:9px;letter-spacing:.14em;color:rgba(36,32,30,.45);font-weight:900;
+    z-index:2;
   }
 
-  /* jump */
+  /* jump : 오렌지 A 버튼 */
   #jump{
-    position:absolute;right:calc(20px + env(safe-area-inset-right, 0px));
-    bottom:calc(var(--safe-b) + 30px);
-    width:82px;height:82px;border-radius:50%;
-    background:radial-gradient(circle at 42% 34%, rgba(245,190,110,.34), rgba(190,120,54,.2) 70%, rgba(20,32,44,.4));
-    border:1px solid rgba(242,180,94,.46);
-    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    position:absolute;right:calc(18px + env(safe-area-inset-right, 0px));
+    bottom:calc(var(--safe-b) + 28px);
+    width:86px;height:86px;border-radius:50%;
+    background:var(--orange);
+    border:4px solid var(--ink);
+    box-shadow:0 7px 0 var(--ink), inset 0 -6px 0 rgba(0,0,0,.16);
     pointer-events:auto;touch-action:none;
-    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
-    box-shadow:0 8px 26px rgba(4,10,16,.34), inset 0 0 22px rgba(242,180,94,.12);
-    transition:transform .1s ease, box-shadow .2s ease;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+    color:var(--cream);
   }
-  #jump:active{transform:scale(.93);box-shadow:0 4px 16px rgba(4,10,16,.4), inset 0 0 30px rgba(242,180,94,.3);}
-  #jump svg{width:24px;height:24px;}
-  #jump span{font-size:10px;font-weight:700;letter-spacing:.1em;color:rgba(255,247,233,.86);}
+  #jump:active{transform:translateY(4px);box-shadow:0 3px 0 var(--ink), inset 0 -4px 0 rgba(0,0,0,.16);}
+  #jump svg{width:23px;height:23px;}
+  #jump span{font-size:10px;font-weight:900;letter-spacing:.06em;}
 
   .footnote{
     position:absolute;left:50%;transform:translateX(-50%);
-    bottom:calc(var(--safe-b) + 10px);
-    font-size:9.5px;color:rgba(255,247,233,.34);letter-spacing:.06em;white-space:nowrap;
+    bottom:calc(var(--safe-b) + 8px);
+    padding:3px 9px;border-radius:8px;
+    background:rgba(255,249,236,.86);border:2px solid var(--ink);
+    font-size:9px;color:var(--ink);white-space:nowrap;
   }
+
+  /* 소원 적기·등불 날리기 동안에는 조작 UI를 숨김 */
+  #app.cinema #joy,
+  #app.cinema #jump,
+  #app.cinema .footnote,
+  #app.cinema #compass{opacity:0;pointer-events:none;transition:opacity .4s ease;}
 
   /* ---------------- intro ---------------- */
   #intro{
     position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;justify-content:flex-end;
-    background:linear-gradient(180deg, rgba(9,17,25,.72) 0%, rgba(9,17,25,.18) 26%, rgba(8,15,22,.52) 62%, rgba(7,13,20,.92) 100%);
-    padding:0 22px calc(var(--safe-b) + 30px);
-    transition:opacity .6s ease;
+    padding:0 14px calc(var(--safe-b) + 22px);
+    background:linear-gradient(180deg, rgba(8,15,22,.28) 0%, rgba(8,15,22,0) 26%, rgba(8,15,22,.12) 60%, rgba(8,15,22,.4) 100%);
+    transition:opacity .45s ease;
   }
-  #intro .kicker{
-    font-size:10.5px;letter-spacing:.32em;font-weight:700;color:rgba(242,180,94,.9);
-    text-transform:uppercase;margin:0 0 10px;
+  .intro-win{padding:26px 18px 20px;}
+  .intro-win .kicker{
+    margin:0 0 8px;font-size:10.5px;letter-spacing:.14em;font-weight:900;color:var(--orange);
   }
-  #intro h1{
-    font-family:"Gowun Batang","Apple SD Gothic Neo",serif;
-    margin:0 0 10px;font-size:31px;line-height:1.24;font-weight:700;letter-spacing:-.01em;
-    text-shadow:0 2px 24px rgba(4,9,14,.6);
+  .intro-win h1{
+    margin:0 0 8px;font-size:21.5px;line-height:1.4;font-weight:900;letter-spacing:-.02em;color:var(--ink);
   }
-  #intro h1 em{font-style:normal;color:var(--gold);}
-  #intro .lead{margin:0 0 20px;font-size:13.5px;line-height:1.62;color:var(--cream-2);max-width:330px;}
-  .howto{display:flex;flex-direction:column;gap:9px;margin:0 0 22px;}
-  .howto div{display:flex;align-items:center;gap:10px;font-size:12.5px;color:rgba(255,247,233,.76);}
+  .intro-win h1 em{font-style:normal;color:var(--green);}
+  .intro-win .lead{margin:0 0 14px;font-size:12.5px;line-height:1.7;font-weight:700;color:rgba(36,32,30,.7);}
+  .howto{display:flex;flex-direction:column;gap:7px;margin:0 0 16px;}
+  .howto div{
+    display:flex;align-items:center;gap:8px;
+    font-size:12px;font-weight:700;color:rgba(36,32,30,.82);
+  }
   .howto i{
-    width:26px;height:26px;flex:0 0 26px;border-radius:9px;display:grid;place-items:center;
-    background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);font-style:normal;font-size:12px;
+    width:24px;height:24px;flex:0 0 24px;border-radius:8px;display:grid;place-items:center;
+    background:var(--cream-2);border:2.5px solid var(--ink);font-style:normal;font-size:11px;
   }
+  .pc-note{margin:10px 0 0;text-align:center;font-size:10px;font-weight:700;color:rgba(36,32,30,.45);}
+
   .btn{
-    display:flex;align-items:center;justify-content:center;gap:8px;
-    width:100%;height:54px;border-radius:16px;font-size:15px;font-weight:700;letter-spacing:-.01em;
-    transition:transform .14s ease, filter .2s ease;
+    position:relative;
+    display:flex;align-items:center;justify-content:center;gap:7px;
+    width:100%;height:52px;border-radius:14px;
+    font-size:15px;font-weight:900;letter-spacing:-.01em;
+    border:var(--line);
+    transition:transform .08s ease, box-shadow .08s ease;
   }
-  .btn:active{transform:scale(.985);}
   .btn.primary{
-    background:linear-gradient(180deg,#f7c67e,#e09a45);
-    color:#3a2410;box-shadow:0 12px 30px rgba(224,154,69,.28), inset 0 1px 0 rgba(255,255,255,.5);
+    background:var(--orange);color:var(--cream);
+    box-shadow:0 5px 0 var(--orange-d), 0 5px 0 3px var(--ink);
   }
+  .btn.primary:active{transform:translateY(3px);box-shadow:0 2px 0 var(--orange-d), 0 2px 0 3px var(--ink);}
   .btn.ghost{
-    background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:var(--cream);
-    height:48px;font-size:13.5px;
+    background:var(--cream);color:var(--ink);
+    box-shadow:var(--hard);
+    height:46px;font-size:13.5px;
   }
-  .pc-note{margin:14px 0 0;text-align:center;font-size:10.5px;color:rgba(255,247,233,.34);letter-spacing:.04em;}
+  .btn.ghost:active{transform:translateY(3px);box-shadow:none;}
+
+  /* ---------------- wish input ---------------- */
+  #wishOverlay{
+    position:absolute;inset:0;z-index:36;display:flex;align-items:flex-end;justify-content:center;
+    padding:calc(var(--safe-t) + 16px) 14px calc(var(--safe-b) + 14px + var(--kb, 0px));
+    background:rgba(36,32,30,.34);
+  }
+  .wish-sheet{
+    width:100%;max-width:424px;display:flex;flex-direction:column;gap:10px;
+    padding:26px 16px 22px;
+    animation:sheetUp .34s cubic-bezier(.2,.9,.25,1) both;
+  }
+  @keyframes sheetUp{from{opacity:0;transform:translateY(24px);}to{opacity:1;transform:none;}}
+  .wish-sheet .eyebrow{margin:0;font-size:10.5px;letter-spacing:.1em;font-weight:900;color:var(--orange);}
+  .wish-sheet h2{margin:0;font-size:19px;font-weight:900;letter-spacing:-.02em;line-height:1.35;color:var(--ink);}
+  .wish-sheet .hint{margin:0;font-size:11.5px;line-height:1.6;font-weight:700;color:rgba(36,32,30,.6);}
+  .wish-field{position:relative;margin-top:3px;}
+  .wish-input{
+    width:100%;height:54px;border-radius:12px;padding:0 54px 0 13px;
+    background:var(--cream-3);border:3px solid var(--ink);
+    color:var(--ink);font-family:inherit;font-size:16px;font-weight:700;letter-spacing:-.01em;
+    outline:none;box-shadow:inset 0 -3px 0 rgba(36,32,30,.08);
+    -webkit-appearance:none;appearance:none;
+  }
+  .wish-input::placeholder{color:rgba(36,32,30,.32);font-weight:700;}
+  .wish-input:focus{background:#fff;box-shadow:inset 0 -3px 0 rgba(46,139,87,.35), 0 0 0 3px rgba(46,139,87,.22);}
+  .wish-count{
+    position:absolute;right:12px;top:50%;transform:translateY(-50%);
+    font-size:10px;font-weight:900;color:rgba(36,32,30,.4);font-variant-numeric:tabular-nums;pointer-events:none;
+  }
+  .chips{display:flex;flex-wrap:wrap;gap:6px;}
+  .chip{
+    padding:7px 11px;border-radius:10px;font-size:11.5px;font-weight:900;
+    background:var(--cream-3);border:2.5px solid var(--ink);
+    color:var(--ink);box-shadow:0 3px 0 var(--ink);
+    transition:transform .08s ease, box-shadow .08s ease, background .16s ease, color .16s ease;
+  }
+  .chip:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink);}
+  .chip.on{background:var(--green);color:var(--cream);}
+  #flyBtn{margin-top:6px;}
 
   /* ---------------- ending card ---------------- */
   #cardOverlay{
-    position:absolute;inset:0;z-index:40;display:flex;flex-direction:column;
-    background:radial-gradient(120% 70% at 50% 10%, rgba(28,48,66,.86), rgba(7,13,20,.95) 70%);
-    backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+    position:absolute;inset:0;z-index:120;display:flex;flex-direction:column;
+    background:#1E2A36;
     overflow-y:auto;-webkit-overflow-scrolling:touch;
-    padding:calc(var(--safe-t) + 22px) 18px calc(var(--safe-b) + 22px);
-    animation:fadeUp .5s ease both;
+    padding:calc(var(--safe-t) + 20px) 16px calc(var(--safe-b) + 20px);
+    animation:fadeUp .34s ease both;
   }
-  @keyframes fadeUp{from{opacity:0;transform:translateY(12px);}to{opacity:1;transform:none;}}
-  .card-wrap{width:100%;max-width:420px;margin:auto;display:flex;flex-direction:column;gap:14px;}
-  .card-head{text-align:center;}
-  .card-head .eyebrow{margin:0 0 6px;font-size:10.5px;letter-spacing:.24em;color:rgba(242,180,94,.85);font-weight:700;}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:none;}}
+  .card-wrap{width:100%;max-width:420px;margin:auto;display:flex;flex-direction:column;gap:12px;}
+  .card-head{text-align:center;color:var(--cream);}
+  .card-head .eyebrow{
+    display:inline-block;margin:0 0 7px;padding:3px 9px;border-radius:8px;
+    background:var(--green);border:2.5px solid var(--cream);
+    font-size:10px;letter-spacing:.1em;font-weight:900;
+  }
   .card-head h2{
-    font-family:"Gowun Batang",serif;margin:0;font-size:22px;font-weight:700;letter-spacing:-.005em;
+    margin:0;font-size:20px;font-weight:900;letter-spacing:-.02em;color:var(--cream);
   }
   .card-imgwrap{
-    border-radius:18px;overflow:hidden;background:#f5efe2;
-    box-shadow:0 22px 50px rgba(3,8,13,.55), 0 0 0 1px rgba(255,255,255,.12);
+    border-radius:14px;overflow:hidden;background:var(--cream);
+    border:3px solid var(--cream);
+    box-shadow:0 8px 0 rgba(0,0,0,.35);
   }
   .card-imgwrap img{display:block;width:100%;height:auto;-webkit-touch-callout:default;user-select:auto;}
   .card-actions{display:flex;flex-direction:column;gap:9px;}
-  .card-note{margin:0;text-align:center;font-size:10.5px;line-height:1.5;color:rgba(255,247,233,.42);}
+  .card-note{margin:0;text-align:center;font-size:10px;line-height:1.6;font-weight:700;color:rgba(255,249,236,.55);}
 
   /* preview (no share support) */
   #preview{
-    position:absolute;inset:0;z-index:50;display:flex;align-items:flex-start;justify-content:center;
-    background:rgba(5,10,16,.9);overflow-y:auto;-webkit-overflow-scrolling:touch;
+    position:absolute;inset:0;z-index:130;display:flex;align-items:flex-start;justify-content:center;
+    background:rgba(30,42,54,.94);overflow-y:auto;-webkit-overflow-scrolling:touch;
     padding:calc(var(--safe-t) + 20px) 16px calc(var(--safe-b) + 20px);
   }
   .pv-panel{width:100%;max-width:400px;display:flex;flex-direction:column;gap:12px;margin:auto;}
-  .pv-panel p{margin:0;font-size:12.5px;line-height:1.6;color:var(--cream-2);text-align:center;}
-  .pv-panel img{width:100%;height:auto;border-radius:14px;display:block;-webkit-touch-callout:default;user-select:auto;}
+  .pv-panel p{margin:0;font-size:12px;line-height:1.6;color:var(--cream);text-align:center;font-weight:700;}
+  .pv-panel img{width:100%;height:auto;border-radius:12px;display:block;border:3px solid var(--cream);-webkit-touch-callout:default;user-select:auto;}
 
   /* loading */
   #loading{
-    position:absolute;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
-    background:radial-gradient(120% 80% at 50% 40%, #16283a, #0a121b 76%);
-    transition:opacity .5s ease;
+    position:absolute;inset:0;z-index:140;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+    background:var(--cream);
+    transition:opacity .4s ease;
   }
-  #loading .spinner{width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.16);border-top-color:var(--gold);animation:spin .9s linear infinite;}
+  #loading .spinner{
+    width:32px;height:32px;border-radius:10px;border:4px solid var(--ink);
+    border-top-color:var(--orange);animation:spin .8s steps(8) infinite;
+  }
   @keyframes spin{to{transform:rotate(360deg);}}
-  #loading p{margin:0;font-size:11.5px;letter-spacing:.18em;color:rgba(255,247,233,.5);}
-  #fatal{position:absolute;inset:0;z-index:70;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:30px;text-align:center;background:#0b131c;}
-  #fatal h2{font-size:16px;margin:0;}
-  #fatal p{font-size:12.5px;line-height:1.6;color:var(--cream-2);margin:0;max-width:300px;}
+  #loading p{margin:0;font-size:11.5px;letter-spacing:.1em;color:var(--ink);font-weight:900;}
+  #fatal{position:absolute;inset:0;z-index:150;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:30px;text-align:center;background:var(--cream);}
+  #fatal h2{font-size:16px;margin:0;color:var(--ink);}
+  #fatal p{font-size:12.5px;line-height:1.6;color:rgba(36,32,30,.7);margin:0;max-width:300px;font-weight:700;}
 
   /* wide screens */
   @media (min-width:820px){
-    #joy{width:142px;height:142px;left:26px;}
-    #jump{width:92px;height:92px;right:28px;}
-    #intro{justify-content:center;align-items:center;text-align:left;background:linear-gradient(180deg, rgba(9,17,25,.8), rgba(9,17,25,.28) 40%, rgba(7,13,20,.92));}
-    #intro .inner{width:100%;max-width:420px;}
-    #intro h1{font-size:36px;}
+    #joy{width:140px;height:140px;left:26px;}
+    #jump{width:94px;height:94px;right:28px;}
+    #intro{justify-content:center;align-items:center;}
+    .intro-win{width:100%;max-width:430px;}
+    .intro-win h1{font-size:27px;}
     .card-wrap{max-width:440px;}
-    #compass{top:calc(var(--safe-t) + 108px);}
+    #compass{top:calc(var(--safe-t) + 104px);}
   }
 </style>
 </head>
@@ -282,34 +368,33 @@
 <div id="app">
   <canvas id="scene"></canvas>
   <div class="vignette"></div>
-  <div class="grain"></div>
 
   <div class="hud">
     <div class="topbar">
       <div class="brand">
-        <div class="brand-name">눈길 복주머니 산책</div>
+        <div class="brand-name">🦊 눈길 소원 등불 산책</div>
         <div class="pouchbar" id="pouchbar">
-          <svg class="pip" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5c5 0 8.5 3.2 8.5 7.5S17 20 12 20s-8.5-3.2-8.5-7.5S7 5 12 5z" fill="#e0a24a"/><path d="M5.5 10.4c2 1.5 4 2.1 6.5 2.1s4.5-.6 6.5-2.1" stroke="#fff3dd" stroke-width="1.4" fill="none" stroke-linecap="round"/><circle cx="12" cy="15.4" r="1.7" fill="#c4553f"/></svg>
-          <svg class="pip" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5c5 0 8.5 3.2 8.5 7.5S17 20 12 20s-8.5-3.2-8.5-7.5S7 5 12 5z" fill="#e0a24a"/><path d="M5.5 10.4c2 1.5 4 2.1 6.5 2.1s4.5-.6 6.5-2.1" stroke="#fff3dd" stroke-width="1.4" fill="none" stroke-linecap="round"/><circle cx="12" cy="15.4" r="1.7" fill="#c4553f"/></svg>
-          <svg class="pip" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5c5 0 8.5 3.2 8.5 7.5S17 20 12 20s-8.5-3.2-8.5-7.5S7 5 12 5z" fill="#e0a24a"/><path d="M5.5 10.4c2 1.5 4 2.1 6.5 2.1s4.5-.6 6.5-2.1" stroke="#fff3dd" stroke-width="1.4" fill="none" stroke-linecap="round"/><circle cx="12" cy="15.4" r="1.7" fill="#c4553f"/></svg>
-          <svg class="pip" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5c5 0 8.5 3.2 8.5 7.5S17 20 12 20s-8.5-3.2-8.5-7.5S7 5 12 5z" fill="#e0a24a"/><path d="M5.5 10.4c2 1.5 4 2.1 6.5 2.1s4.5-.6 6.5-2.1" stroke="#fff3dd" stroke-width="1.4" fill="none" stroke-linecap="round"/><circle cx="12" cy="15.4" r="1.7" fill="#c4553f"/></svg>
-          <svg class="pip" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5c5 0 8.5 3.2 8.5 7.5S17 20 12 20s-8.5-3.2-8.5-7.5S7 5 12 5z" fill="#e0a24a"/><path d="M5.5 10.4c2 1.5 4 2.1 6.5 2.1s4.5-.6 6.5-2.1" stroke="#fff3dd" stroke-width="1.4" fill="none" stroke-linecap="round"/><circle cx="12" cy="15.4" r="1.7" fill="#c4553f"/></svg>
+          <svg class="pip" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6.2" width="12" height="11.6" rx="5.4" fill="#FFC94A" stroke="#24201E" stroke-width="2"/><path d="M9.3 4.2h5.4" stroke="#24201E" stroke-width="2" stroke-linecap="round"/><rect x="9.7" y="18.2" width="4.6" height="2.4" rx="1" fill="#F06438" stroke="#24201E" stroke-width="1.6"/></svg>
+          <svg class="pip" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6.2" width="12" height="11.6" rx="5.4" fill="#FFC94A" stroke="#24201E" stroke-width="2"/><path d="M9.3 4.2h5.4" stroke="#24201E" stroke-width="2" stroke-linecap="round"/><rect x="9.7" y="18.2" width="4.6" height="2.4" rx="1" fill="#F06438" stroke="#24201E" stroke-width="1.6"/></svg>
+          <svg class="pip" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6.2" width="12" height="11.6" rx="5.4" fill="#FFC94A" stroke="#24201E" stroke-width="2"/><path d="M9.3 4.2h5.4" stroke="#24201E" stroke-width="2" stroke-linecap="round"/><rect x="9.7" y="18.2" width="4.6" height="2.4" rx="1" fill="#F06438" stroke="#24201E" stroke-width="1.6"/></svg>
+          <svg class="pip" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6.2" width="12" height="11.6" rx="5.4" fill="#FFC94A" stroke="#24201E" stroke-width="2"/><path d="M9.3 4.2h5.4" stroke="#24201E" stroke-width="2" stroke-linecap="round"/><rect x="9.7" y="18.2" width="4.6" height="2.4" rx="1" fill="#F06438" stroke="#24201E" stroke-width="1.6"/></svg>
+          <svg class="pip" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6.2" width="12" height="11.6" rx="5.4" fill="#FFC94A" stroke="#24201E" stroke-width="2"/><path d="M9.3 4.2h5.4" stroke="#24201E" stroke-width="2" stroke-linecap="round"/><rect x="9.7" y="18.2" width="4.6" height="2.4" rx="1" fill="#F06438" stroke="#24201E" stroke-width="1.6"/></svg>
           <span class="cnt" id="pouchCount">0/5</span>
         </div>
       </div>
       <div class="top-actions">
         <button id="soundBtn" class="icon-btn" aria-label="소리 켜기/끄기">
-          <svg id="sndOn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3L12 5v14l-5-4.5H4z"/><path d="M16 9a4 4 0 0 1 0 6"/><path d="M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg>
-          <svg id="sndOff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" hidden><path d="M4 9.5h3L12 5v14l-5-4.5H4z"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></svg>
+          <svg id="sndOn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3L12 5v14l-5-4.5H4z"/><path d="M16 9a4 4 0 0 1 0 6"/><path d="M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg>
+          <svg id="sndOff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" hidden><path d="M4 9.5h3L12 5v14l-5-4.5H4z"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></svg>
         </button>
       </div>
     </div>
 
     <div id="compass">
       <div class="dial">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2 18.6 20 12 16.2 5.4 20z" fill="#f2b45e"/></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6 19 20 12 16 5 20z" fill="#F06438" stroke="#24201E" stroke-width="2" stroke-linejoin="round"/></svg>
       </div>
-      <span class="ctxt" id="cdir">복주머니</span>
+      <span class="ctxt" id="cdir">소원 불씨</span>
       <span class="cdist" id="cdist">—</span>
     </div>
 
@@ -320,34 +405,58 @@
       <div class="joy-hint">MOVE</div>
     </div>
     <button id="jump" aria-label="점프">
-      <svg viewBox="0 0 24 24" fill="none" stroke="#f7d9a5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V6"/><path d="M6 11.5 12 5.5l6 6"/></svg>
+      <svg viewBox="0 0 24 24" fill="none" stroke="#FFF9EC" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V6"/><path d="M6 11.5 12 5.5l6 6"/></svg>
       <span>점프</span>
     </button>
     <div class="footnote">WASD · 방향키 · Space</div>
   </div>
 
   <div id="intro">
-    <div class="inner">
-      <p class="kicker">2027 · 겨울마을 산책</p>
-      <h1>눈길을 걸어<br><em>복주머니 다섯 개</em>를 찾아요</h1>
-      <p class="lead">눈 덮인 소나무 숲, 나무다리, 따뜻한 오두막을 지나 산 정상 모닥불까지. 다 모으면 2027년 나만의 운세 카드가 나옵니다.</p>
+    <div class="win intro-win">
+      <div class="tab">🦊 겨울숲 산책</div>
+      <p class="kicker">올 겨울 · 겨울마을 산책</p>
+      <h1>눈길을 걸어<br><em>소원 불씨 다섯</em>을 모아요</h1>
+      <p class="lead">눈 덮인 소나무 숲, 나무다리, 따뜻한 오두막을 지나 산 정상 모닥불까지. 불씨를 다 모으면 소원을 적어 밤하늘에 등불을 띄웁니다.</p>
       <div class="howto">
         <div><i>◕</i>왼쪽 조이스틱으로 걷고, 화면을 끌어 시점을 돌려요</div>
-        <div><i>↑</i>오른쪽 버튼으로 껑충 뛰어요</div>
-        <div><i>✦</i>빛나는 복주머니에 부딪히면 주워져요</div>
+        <div><i>↑</i>오른쪽 오렌지 버튼으로 껑충 뛰어요</div>
+        <div><i>✦</i>빛나는 소원 불씨에 부딪히면 주워져요</div>
       </div>
       <button id="startBtn" class="btn primary">산책 시작</button>
       <p class="pc-note">컴퓨터에서는 WASD · 방향키로 걷고 Space로 점프해요</p>
+      <span class="blink">▼</span>
+    </div>
+  </div>
+
+  <div id="wishOverlay" hidden>
+    <div class="win wish-sheet">
+      <div class="tab">🦊 소원 등불</div>
+      <p class="eyebrow">소원 불씨 다섯 · 정상 도착</p>
+      <h2>밤하늘에 띄울 소원을 적어요</h2>
+      <p class="hint">적은 소원은 여우 옆에서 등불이 되어 밤하늘로 올라갑니다.</p>
+      <div class="wish-field">
+        <input id="wishInput" class="wish-input" type="text" maxlength="40" autocomplete="off"
+               placeholder="예) 올 겨울, 하고 싶은 걸 다 해내기" enterkeyhint="done">
+        <span class="wish-count" id="wishCount">0/40</span>
+      </div>
+      <div class="chips" id="wishChips">
+        <button class="chip" data-wish="올 겨울, 건강하고 행복하게">건강하고 행복하게</button>
+        <button class="chip" data-wish="하고 싶은 일 꼭 해내기">하고 싶은 일 꼭</button>
+        <button class="chip" data-wish="좋아하는 사람과 오래오래">좋아하는 사람과</button>
+        <button class="chip" data-wish="내 차로 떠나는 여행">내 차로 떠나는 여행</button>
+      </div>
+      <button id="flyBtn" class="btn primary">등불 날리기</button>
+      <span class="blink">▼</span>
     </div>
   </div>
 
   <div id="cardOverlay" hidden>
     <div class="card-wrap">
       <div class="card-head">
-        <p class="eyebrow">복주머니 5개 · 모닥불 도착</p>
-        <h2>2027 나만의 복주머니 운세</h2>
+        <p class="eyebrow" id="cardEyebrow">GAME CLEAR ★ WINTER</p>
+        <h2>소원 등불 증명서</h2>
       </div>
-      <div class="card-imgwrap"><img id="cardImg" alt="2027 나만의 복주머니 운세 카드"></div>
+      <div class="card-imgwrap"><img id="cardImg" alt="올 겨울 소원 등불 클리어 증명서"></div>
       <div class="card-actions">
         <button id="saveBtn" class="btn primary">사진으로 저장 · 공유</button>
         <button id="againBtn" class="btn ghost">한 번 더 걷기</button>
@@ -359,8 +468,8 @@
   <div id="preview" hidden>
     <div class="pv-panel">
       <p>카드를 길게 눌러 ‘사진에 저장’하거나, 아래 버튼을 눌러 주세요.</p>
-      <img id="pvImg" alt="운세 카드 미리보기">
-      <a id="pvDl" class="btn primary" download="winter-walk-2027-fortune.jpg">이미지로 저장</a>
+      <img id="pvImg" alt="소원 등불 카드 미리보기">
+      <a id="pvDl" class="btn primary" download="wish-lantern-card.jpg">이미지로 저장</a>
       <button id="pvClose" class="btn ghost">닫기</button>
     </div>
   </div>

@@ -1,6 +1,6 @@
 
 /* =========================================================
-   눈길 복주머니 산책 · winter-walk
+   눈길 소원 등불 산책 · wish-lantern
    Three.js 3D winter village walking mini-game
    ========================================================= */
 
@@ -652,6 +652,78 @@ let campLight;
   scene.add(g);
 }
 
+/* ---------------- wish lantern : 정상에서 띄우는 소원 등불 ---------------- */
+const wishLantern = (() => {
+  const g = new THREE.Group();
+
+  const paperMat = new THREE.MeshStandardMaterial({
+    color: 0xffdca4, emissive: 0xff8f28, emissiveIntensity: 1.2,
+    roughness: 0.55, metalness: 0.02, transparent: true, opacity: 0.96
+  });
+  const frameMat = new THREE.MeshStandardMaterial({
+    color: 0xd7a05a, roughness: 0.4, metalness: 0.42, emissive: 0x3a2106, emissiveIntensity: 0.9
+  });
+
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.62, 20, 16), paperMat);
+  body.scale.set(1, 1.2, 1);
+  g.add(body);
+
+  const core = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 10), new THREE.MeshBasicMaterial({ color: 0xfffbe8 }));
+  core.scale.set(1, 1.55, 1);
+  g.add(core);
+
+  [[-0.42, 0.575], [0, 0.628], [0.42, 0.555]].forEach(([y, r]) => {
+    const band = new THREE.Mesh(new THREE.TorusGeometry(r, 0.018, 4, 26), frameMat);
+    band.position.y = y;
+    band.rotation.x = Math.PI / 2;
+    g.add(band);
+  });
+
+  const capTop = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.27, 0.11, 12), frameMat);
+  capTop.position.y = 0.77;
+  g.add(capTop);
+  const capBot = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.18, 0.11, 12), frameMat);
+  capBot.position.y = -0.77;
+  g.add(capBot);
+  const hook = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.021, 4, 14), frameMat);
+  hook.position.y = 0.9;
+  hook.rotation.x = Math.PI / 2;
+  g.add(hook);
+
+  const tasselLine = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.26, 5), frameMat);
+  tasselLine.position.y = -0.95;
+  g.add(tasselLine);
+  const tassel = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.2, 6),
+    new THREE.MeshStandardMaterial({ color: 0xc4553f, emissive: 0x5a1408, emissiveIntensity: 0.7, roughness: 0.8 }));
+  tassel.position.y = -1.2;
+  tassel.rotation.x = Math.PI;
+  g.add(tassel);
+
+  const glowA = glowSprite(0xffb04e, 4.6);
+  glowA.material.opacity = 0.32;
+  g.add(glowA);
+  const glowB = glowSprite(0xffe2ab, 2.1);
+  glowB.material.opacity = 0.55;
+  g.add(glowB);
+
+  const light = new THREE.PointLight(0xffb066, 14, 34, 2);
+  g.add(light);
+
+  g.visible = false;
+  g.position.set(CAMP_X, groundHeight(CAMP_X, CAMP_Z) + 1.6, CAMP_Z);
+  scene.add(g);
+
+  return { group: g, core, glowA, glowB, light, tassel, paper: body };
+})();
+
+/* 등불 날리기 시네마틱 상태 */
+const cine = {
+  active: false, t: 0, dur: 3.6, done: false, cheer: false,
+  start: new THREE.Vector3(), yaw: 0, night: 0, hop: 0,
+  look: new THREE.Vector3()
+};
+let wishText = '';
+
 /* ---------------- snowman near start ---------------- */
 {
   const sx = pathX(33) + 4.8, sz = 33;
@@ -712,6 +784,49 @@ let campLight;
     q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), d.r);
   }, false);
 }
+
+/* ---------------- stars (등불을 띄우는 밤) ---------------- */
+const stars = (() => {
+  const N = 520;
+  const pos = new Float32Array(N * 3);
+  const siz = new Float32Array(N);
+  let s = 987654321;
+  const rr2 = () => { s = (s * 1664525 + 1013904223) % 4294967296; return s / 4294967296; };
+  for (let i = 0; i < N; i++) {
+    const a = rr2() * Math.PI * 2;
+    const e = Math.acos(rr2() * 0.94);
+    const r = 250;
+    pos[i * 3] = Math.cos(a) * Math.sin(e) * r;
+    pos[i * 3 + 1] = Math.cos(e) * r;
+    pos[i * 3 + 2] = Math.sin(a) * Math.sin(e) * r;
+    siz[i] = 0.8 + rr2() * 1.5;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('aSize', new THREE.BufferAttribute(siz, 1));
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { uOpacity: { value: 0 } },
+    vertexShader: `
+      attribute float aSize;
+      void main(){
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        gl_PointSize = aSize * 1.85 * (330.0 / max(-mv.z, 0.001));
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: `
+      uniform float uOpacity;
+      void main(){
+        float d = length(gl_PointCoord - vec2(0.5));
+        float a = smoothstep(0.5, 0.02, d);
+        gl_FragColor = vec4(1.0, 0.96, 0.86, a * uOpacity);
+      }`,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false
+  });
+  const pts = new THREE.Points(geo, mat);
+  pts.frustumCulled = false;
+  scene.add(pts);
+  return { pts, mat };
+})();
 
 /* ---------------- falling snow ---------------- */
 const snowTex = (() => {
@@ -895,46 +1010,50 @@ const fox = (() => {
 
   return { root, bob, head, legL, legR, armL, armR, tail, scarfTail };
 })();
-/* ---------------- collectible 복주머니 ---------------- */
-const pouchLabelTex = (() => {
-  const c = document.createElement('canvas'); c.width = 512; c.height = 512;
-  const g = c.getContext('2d');
-  g.clearRect(0, 0, 512, 512);
-  g.fillStyle = '#fffaf0';
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  g.font = '700 150px "Jua","Apple SD Gothic Neo",sans-serif';
-  g.fillText('2027', 256, 268);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-})();
-
-const pouchMat = new THREE.MeshStandardMaterial({
-  color: 0xe8a94e, roughness: 0.55, metalness: 0.18,
-  emissive: 0x6b3f0c, emissiveIntensity: 0.95, flatShading: true
+/* ---------------- collectible : 소원 불씨 (작은 등불) ---------------- */
+const emberPaperMat = new THREE.MeshStandardMaterial({
+  color: 0xffe3b2, emissive: 0xffa63c, emissiveIntensity: 1.55, roughness: 0.6, metalness: 0.04
 });
-const pouchStringMat = new THREE.MeshStandardMaterial({ color: 0xc4553f, roughness: 0.8, emissive: 0x3a0d06, emissiveIntensity: 0.6 });
+const emberFrameMat = new THREE.MeshStandardMaterial({
+  color: 0xdfae6c, roughness: 0.42, metalness: 0.4, emissive: 0x45280a, emissiveIntensity: 0.8
+});
+const emberCoreMat = new THREE.MeshBasicMaterial({ color: 0xfff7dd });
+const emberTasselMat = new THREE.MeshStandardMaterial({ color: 0xc4553f, roughness: 0.85 });
 
-function buildPouch() {
+function buildEmber() {
   const g = new THREE.Group();
-  const bag = new THREE.Mesh(new THREE.SphereGeometry(0.34, 10, 8), pouchMat);
-  bag.scale.set(1, 0.95, 0.82);
-  bag.position.y = -0.04;
-  g.add(bag);
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.19, 0.16, 8), pouchMat);
-  neck.position.y = 0.27;
-  g.add(neck);
-  const string = new THREE.Mesh(new THREE.TorusGeometry(0.135, 0.03, 6, 12), pouchStringMat);
-  string.position.y = 0.27;
-  string.rotation.x = Math.PI / 2;
-  g.add(string);
-  const label = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.4, 0.4),
-    new THREE.MeshBasicMaterial({ map: pouchLabelTex, transparent: true, depthWrite: false, side: THREE.DoubleSide })
-  );
-  label.position.set(0, -0.03, 0.29);
-  g.add(label);
+
+  /* 불씨 본체 — 따뜻하게 빛나는 작은 등불 */
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 12), emberPaperMat);
+  body.scale.set(1, 1.14, 1);
+  g.add(body);
+
+  const core = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 8), emberCoreMat);
+  core.scale.set(1, 1.32, 1);
+  g.add(core);
+
+  /* 등불 살대(테) */
+  [-0.3, 0, 0.3].forEach((y) => {
+    const band = new THREE.Mesh(new THREE.TorusGeometry(y === 0 ? 0.304 : 0.268, 0.012, 4, 18), emberFrameMat);
+    band.position.y = y;
+    band.rotation.x = Math.PI / 2;
+    g.add(band);
+  });
+  const capTop = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.15, 0.06, 10), emberFrameMat);
+  capTop.position.y = 0.36;
+  g.add(capTop);
+  const capBot = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.11, 0.06, 10), emberFrameMat);
+  capBot.position.y = -0.36;
+  g.add(capBot);
+  const hook = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.014, 4, 10), emberFrameMat);
+  hook.position.y = 0.44;
+  hook.rotation.x = Math.PI / 2;
+  g.add(hook);
+  const tassel = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.16, 6), emberTasselMat);
+  tassel.position.y = -0.47;
+  tassel.rotation.x = Math.PI;
+  g.add(tassel);
+
   const ring = new THREE.Mesh(
     new THREE.TorusGeometry(0.6, 0.017, 5, 30),
     new THREE.MeshBasicMaterial({ color: 0xffdf9a, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false })
@@ -942,9 +1061,9 @@ function buildPouch() {
   ring.rotation.x = Math.PI / 2;
   ring.position.y = -0.44;
   g.add(ring);
-  const glow = glowSprite(0xffcc73, 1.25);
+  const glow = glowSprite(0xffc873, 1.35);
   g.add(glow);
-  return { group: g, ring, glow, label };
+  return { group: g, ring, glow };
 }
 
 const ITEM_SPOTS = [
@@ -956,7 +1075,7 @@ const ITEM_SPOTS = [
 ];
 
 const items = ITEM_SPOTS.map((spot, i) => {
-  const built = buildPouch();
+  const built = buildEmber();
   const y = floorAt(spot.x, spot.z) + 1.08;
   built.group.position.set(spot.x, y, spot.z);
   scene.add(built.group);
@@ -1375,7 +1494,7 @@ function collect(item) {
     );
   }
   sparks.spawn(item.x, item.y, item.z, 0, 0.4, 0, 0.5, 1.7, 0xfff0c0, 0, 0.85);
-  showToast('복주머니 ' + collectedCount + '/5 · ' + item.name);
+  showToast('소원 불씨 ' + collectedCount + '/5 · ' + item.name);
   if (collectedCount >= 5) {
     sfxIgnite();
     setTimeout(() => showToast('다 모았어요! 정상 모닥불로 가요', 2600), 900);
@@ -1506,6 +1625,17 @@ function updateFox(dt) {
   fox.head.rotation.z = Math.sin(player.animT * 0.5) * 0.035;
   fox.head.rotation.x = air ? -0.12 : Math.sin(player.animT * 0.42) * 0.02;
 
+  /* 등불을 바라보며 두 손 흔들기 */
+  if (cine.cheer) {
+    const w = Math.sin(cine.t * 8.4);
+    fox.armR.rotation.x = -2.42 + w * 0.26;
+    fox.armL.rotation.x = -2.22 - w * 0.26;
+    fox.armR.rotation.z = -0.18 - Math.abs(w) * 0.3;
+    fox.armL.rotation.z = 0.18 + Math.abs(w) * 0.3;
+    fox.head.rotation.x = -0.32 + Math.sin(cine.t * 2.4) * 0.05;
+    fox.tail.rotation.y = Math.sin(cine.t * 3.4) * 0.34;
+  }
+
   fox.root.position.set(player.pos.x, player.pos.y, player.pos.z);
   fox.root.rotation.y = player.facing;
 }
@@ -1513,6 +1643,26 @@ function updateFox(dt) {
 /* ---------------- camera ---------------- */
 const camPos = new THREE.Vector3(START_X + Math.sin(0) * camDist, floorAt(START_X, START_Z) + 4, START_Z + camDist);
 function updateCamera(dt) {
+  /* 등불이 떠오를 때 : 여우와 등불을 함께 담는 시네마틱 앵글 */
+  if (cine.active) {
+    const lant = wishLantern.group.position;
+    const foxPt = new THREE.Vector3(player.pos.x, player.pos.y + 1.32, player.pos.z);
+    const k = clamp(cine.t / cine.dur, 0, 1);
+    const look = foxPt.clone().lerp(lant, smooth(k) * 0.58);
+    cine.look.lerp(look, 1 - Math.exp(-dt * 3.4));
+    const dist = 8.4 + Math.min(2.6, cine.t * 0.7);
+    const pitch = 0.19;
+    const desired = new THREE.Vector3(
+      Math.sin(cine.yaw) * Math.cos(pitch),
+      Math.sin(pitch),
+      Math.cos(cine.yaw) * Math.cos(pitch)
+    ).multiplyScalar(dist).add(new THREE.Vector3(player.pos.x, player.pos.y + 0.9, player.pos.z));
+    camPos.lerp(desired, 1 - Math.exp(-dt * 3.2));
+    camera.position.copy(camPos);
+    camera.lookAt(cine.look);
+    return;
+  }
+
   const tgt = new THREE.Vector3(player.pos.x, player.pos.y + 1.25, player.pos.z);
   const off = new THREE.Vector3(
     Math.sin(camYaw) * Math.cos(camPitch),
@@ -1578,12 +1728,12 @@ function updateItems(dt, t) {
 /* ---------------- campfire ---------------- */
 let flameLevel = 0.55;
 function updateCampfire(dt, t) {
-  const target = collectedCount >= 5 ? 1.55 : 0.85;
+  const target = collectedCount >= 5 ? (cine.active ? 1.05 : 1.55) : 0.85;
   flameLevel += (target - flameLevel) * Math.min(1, dt * 1.4);
   const flick = 1 + Math.sin(t * 11.3) * 0.06 + Math.sin(t * 7.1) * 0.05;
   flameGroup.scale.set(flameLevel * flick, flameLevel * (1 + Math.sin(t * 9.4) * 0.09), flameLevel * flick);
   flameGroup.rotation.y = t * 0.6;
-  campLight.intensity = (collectedCount >= 5 ? 26 : 11) * (0.9 + Math.sin(t * 12.1) * 0.1);
+  campLight.intensity = (collectedCount >= 5 ? (cine.active ? 17 : 26) : 11) * (0.9 + Math.sin(t * 12.1) * 0.1);
   if (collectedCount >= 5 && Math.random() < dt * 22) {
     sparks.spawn(
       CAMP_X + rndRange(-0.5, 0.5), groundHeight(CAMP_X, CAMP_Z) + rndRange(0.4, 1.4), CAMP_Z + rndRange(-0.5, 0.5),
@@ -1628,7 +1778,7 @@ function updateCompass() {
       if (d < bd) { bd = d; best = i; }
     });
     tx = best.x; tz = best.z;
-    label = '복주머니';
+    label = '소원 불씨';
   } else {
     tx = CAMP_X; tz = CAMP_Z;
     label = '모닥불';
@@ -1646,84 +1796,158 @@ function updateCompass() {
   elCdist.textContent = dist < 4 ? '아주 가까워요' : Math.round(dist * 0.6) + 'm';
 }
 
-/* ---------------- ending ---------------- */
+/* ---------------- ending : 소원 적기 → 등불 날리기 ---------------- */
+const elWishOverlay = document.getElementById('wishOverlay');
+const elWishInput = document.getElementById('wishInput');
+const elWishCount = document.getElementById('wishCount');
+const elFlyBtn = document.getElementById('flyBtn');
+const DEFAULT_WISH = '올 겨울, 원하는 모든 일이 이루어지길';
 let endingStarted = false;
-function startEnding() {
+
+const dayTint = {
+  top: new THREE.Color(0x4f7fb8), mid: new THREE.Color(0xa9c9e9), bot: new THREE.Color(0xffe2bf),
+  fog: new THREE.Color(FOG_COLOR), sun: 1.62, hemi: 0.78, rim: 0.5
+};
+const nightTint = {
+  top: new THREE.Color(0x060d1c), mid: new THREE.Color(0x101d36), bot: new THREE.Color(0x2a3552),
+  fog: new THREE.Color(0x141d30), sun: 0.14, hemi: 0.3, rim: 0.18
+};
+
+/* 해질녘 → 밤하늘로 서서히 물들이기 */
+function applyNight(n) {
+  skyMat.uniforms.topCol.value.copy(dayTint.top).lerp(nightTint.top, n);
+  skyMat.uniforms.midCol.value.copy(dayTint.mid).lerp(nightTint.mid, n);
+  skyMat.uniforms.botCol.value.copy(dayTint.bot).lerp(nightTint.bot, n);
+  scene.fog.color.copy(dayTint.fog).lerp(nightTint.fog, n);
+  sun.intensity = lerp(dayTint.sun, nightTint.sun, n);
+  hemi.intensity = lerp(dayTint.hemi, nightTint.hemi, n);
+  rimLight.intensity = lerp(dayTint.rim, nightTint.rim, n);
+  stars.mat.uniforms.uOpacity.value = smooth(clamp(n * 1.15, 0, 1)) * 0.95;
+}
+
+/* 정상 도착 → 소원 입력 */
+function openWish() {
   if (endingStarted) return;
   endingStarted = true;
-  state = 'ending';
-  sfxFinale();
-  for (let b = 0; b < 4; b++) {
-    setTimeout(() => {
-      const bx = CAMP_X + rndRange(-5, 5);
-      const by = groundHeight(CAMP_X, CAMP_Z) + rndRange(9, 15);
-      const bz = CAMP_Z + rndRange(-5, 5);
-      const colors = [0xffd27a, 0xff9a6a, 0xa8d8ff, 0xffffff, 0xffb3c8];
-      const col = colors[b % colors.length];
-      for (let i = 0; i < 70; i++) {
-        const a = Math.random() * Math.PI * 2;
-        const e = Math.acos(rndRange(-1, 1));
-        const sp = rndRange(2.5, 6.5);
-        fireworks.spawn(
-          bx, by, bz,
-          Math.sin(e) * Math.cos(a) * sp, Math.cos(e) * sp, Math.sin(e) * Math.sin(a) * sp,
-          rndRange(1.1, 2.0), rndRange(0.1, 0.26), col, -3.4, 1
-        );
-      }
-      fireworks.spawn(bx, by, bz, 0, 0, 0, 0.4, 3.2, 0xfff0c8, 0, 0.7);
-    }, b * 300);
-  }
-  setTimeout(() => {
-    buildFortuneCard();
-    document.getElementById('cardOverlay').hidden = false;
-    document.getElementById('cardImg').src = cardDataUrl;
-  }, 1250);
+  state = 'wish';
+  player.moving = false;
+  player.speed = 0;
+  player.facing = Math.atan2(CAMP_X - player.pos.x, CAMP_Z - player.pos.z);
+  camYaw = player.facing + Math.PI;
+  camPitch = 0.26;
+  elWishInput.value = '';
+  elWishCount.textContent = '0/40';
+  document.querySelectorAll('#wishChips .chip').forEach((c) => c.classList.remove('on'));
+  elWishOverlay.hidden = false;
+  document.getElementById('app').classList.add('cinema');
+  sfxIgnite();
+  showToast('모닥불에 도착했어요 · 소원을 적어 보세요', 2600);
 }
-/* ---------------- fortune card (canvas) ---------------- */
-const FORTUNES = [
-  {
-    grade: '대길', title: '눈이 그친 자리, 큰 길이 열린다',
-    body: '미뤄 둔 일이 눈처럼 사르르 풀리는 해입니다. 먼저 건넨 인사 한마디가 2027년의 문을 열어 줄 거예요.',
-    color: '눈보라 코랄', hex: '#e8735a', num: 7, place: '따뜻한 창가',
-    saying: '심은 씨앗은 제때 돌아온다.'
-  },
-  {
-    grade: '길', title: '한 걸음씩, 그러나 꾸준히',
-    body: '빠르지 않아도 방향이 맞습니다. 겨울 숲을 걷듯 천천히 쌓은 것이 여름에 단단한 결과가 됩니다.',
-    color: '소나무 초록', hex: '#2f5b4f', num: 3, place: '조용한 서점',
-    saying: '느린 걸음이 먼 길을 간다.'
-  },
-  {
-    grade: '길', title: '따뜻한 사람이 먼저 알아본다',
-    body: '애써 꾸미지 않아도 괜찮은 해입니다. 함께 밥을 먹는 사람, 먼저 연락하는 사람이 올해의 복입니다.',
-    color: '모닥불 주황', hex: '#e29a45', num: 12, place: '불 밝은 부엌',
-    saying: '나누는 마음이 다시 돌아온다.'
-  },
-  {
-    grade: '중길', title: '작은 용기가 판을 바꾼다',
-    body: '망설이던 그 한 번의 말, 그 한 번의 지원이 흐름을 바꿉니다. 완벽해질 때까지 기다리지 마세요.',
-    color: '겨울 하늘색', hex: '#7fa4d2', num: 5, place: '창가가 있는 카페',
-    saying: '먼저 내미는 손이 운을 잡는다.'
-  },
-  {
-    grade: '중길', title: '쉬어 가는 곳에서 답을 만난다',
-    body: '몰아붙이는 대신 숨을 고르면 보이지 않던 길이 보입니다. 이번 겨울의 휴식은 사치가 아니라 준비입니다.',
-    color: '눈빛 아이보리', hex: '#e8dcc3', num: 9, place: '산 정상 쉼터',
-    saying: '멈춤도 걸음의 한 종류다.'
-  },
-  {
-    grade: '소길', title: '정리할수록 자리가 생긴다',
-    body: '미련이 남은 것 하나를 정리하면 새것이 들어올 자리가 납니다. 서랍과 마음을 함께 비워 보세요.',
-    color: '언 자두색', hex: '#9a6a8c', num: 2, place: '해 질 무렵 버스 정류장',
-    saying: '비운 자리에 봄이 온다.'
-  }
-];
 
+function currentWish() {
+  const v = (elWishInput.value || '').replace(/\s+/g, ' ').trim();
+  return (v || DEFAULT_WISH).slice(0, 40);
+}
+
+/* 등불 날리기 시작 */
+function startWishFlight() {
+  if (state !== 'wish') return;
+  wishText = currentWish();
+  elWishOverlay.hidden = true;
+  try { elWishInput.blur(); } catch (err) {}
+
+  state = 'ending';
+  cine.active = true;
+  cine.t = 0;
+  cine.done = false;
+  cine.cheer = true;
+  cine.night = 0;
+  cine.hop = 0;
+
+  /* 여우 옆에서 시작해 여우가 올려다보는 구도 */
+  cine.yaw = player.facing + Math.PI + 0.62;
+  camYaw = cine.yaw;
+  camPitch = 0.17;
+  const fx = Math.sin(player.facing), fz = Math.cos(player.facing);
+  cine.start.set(player.pos.x + fx * 0.95, player.pos.y + 1.15, player.pos.z + fz * 0.95);
+  wishLantern.group.position.copy(cine.start);
+  wishLantern.group.scale.setScalar(0.12);
+  wishLantern.group.visible = true;
+  cine.look.set(player.pos.x, player.pos.y + 1.35, player.pos.z);
+  applyNight(0);
+
+  sfxFinale();
+  showToast('소원 등불이 떠오릅니다', 1900);
+}
+
+/* 3초여 간의 상승 연출 */
+function updateCine(dt, t) {
+  if (!cine.active) return;
+  cine.t += dt;
+  const k = clamp(cine.t / cine.dur, 0, 1);
+  const rise = easeInOut(k) * 12.5 + (cine.done ? Math.min(24, (cine.t - cine.dur) * 1.4) : 0);
+  const swirl = 0.22 + k * 0.34;
+  wishLantern.group.position.set(
+    cine.start.x + Math.sin(cine.t * 1.5) * swirl,
+    cine.start.y + rise,
+    cine.start.z + Math.cos(cine.t * 1.15) * swirl
+  );
+  const sc = (0.08 + 0.6 * smooth(Math.min(1, cine.t / 0.55))) * (1 - 0.13 * k);
+  wishLantern.group.scale.setScalar(sc);
+  wishLantern.group.rotation.y = cine.t * 0.42;
+
+  const flick = 0.86 + Math.sin(t * 9.1) * 0.09 + Math.sin(t * 5.3) * 0.05;
+  wishLantern.light.intensity = lerp(17, 7, k) * flick;
+  wishLantern.glowA.material.opacity = (0.34 - 0.14 * k) * flick * 1.15;
+  wishLantern.glowB.material.opacity = (0.58 - 0.26 * k) * flick;
+  wishLantern.core.scale.set(1 + Math.sin(t * 7.7) * 0.03, 1.55 + Math.sin(t * 7.7) * 0.09, 1);
+  wishLantern.tassel.rotation.z = Math.sin(cine.t * 1.9) * 0.22;
+
+  /* 등불을 따라 흩날리는 황금빛 불티 */
+  if (Math.random() < dt * 44) {
+    const p = wishLantern.group.position;
+    sparks.spawn(
+      p.x + rndRange(-0.34, 0.34), p.y + rndRange(-0.5, 0.2), p.z + rndRange(-0.34, 0.34),
+      rndRange(-0.14, 0.14), rndRange(-0.05, 0.55), rndRange(-0.14, 0.14),
+      rndRange(0.9, 1.8), rndRange(0.05, 0.12), 0xffcf82, 0.3, 0.95
+    );
+  }
+
+  cine.night = smooth(clamp((cine.t - 0.2) / 2.4, 0, 1));
+  applyNight(cine.night);
+
+  /* 여우가 꽃잖게 껑충 */
+  cine.hop += dt;
+  if (cine.cheer && cine.hop > 1.15 && player.onGround) {
+    cine.hop = 0;
+    player.vy = 2.9;
+    player.onGround = false;
+  }
+
+  if (!cine.done && cine.t >= cine.dur) finishFlight();
+}
+
+function finishFlight() {
+  cine.done = true;
+  cine.cheer = false;
+  buildWishCard(wishText);
+  document.getElementById('cardImg').src = cardDataUrl;
+  document.getElementById('cardOverlay').hidden = false;
+  document.getElementById('cardEyebrow').textContent = 'GAME CLEAR ★ WINTER';
+}
+
+/* ---------------- wish card (canvas 1080×1350) : 게임 클리어 증명서 ---------------- */
 const cardCanvas = document.createElement('canvas');
 cardCanvas.width = 1080;
 cardCanvas.height = 1350;
 let cardDataUrl = '';
-let chosenFortune = null;
+
+const INK = '#24201E';
+const PAPER = '#FFF9EC';
+const PAPER_2 = '#FBEED2';
+const GREEN = '#2E8B57';
+const ORANGE = '#F06438';
+const YELLOW = '#FFC94A';
 
 function rr(g, x, y, w, h, r) {
   g.beginPath();
@@ -1733,24 +1957,6 @@ function rr(g, x, y, w, h, r) {
   g.arcTo(x, y + h, x, y, r);
   g.arcTo(x, y, x + w, y, r);
   g.closePath();
-}
-
-function wrapText(g, text, x, y, maxW, lh) {
-  const words = text.split(' ');
-  let line = '';
-  let yy = y;
-  for (let i = 0; i < words.length; i++) {
-    const test = line ? line + ' ' + words[i] : words[i];
-    if (g.measureText(test).width > maxW && line) {
-      g.fillText(line, x, yy);
-      line = words[i];
-      yy += lh;
-    } else {
-      line = test;
-    }
-  }
-  if (line) { g.fillText(line, x, yy); yy += lh; }
-  return yy;
 }
 
 function spacedText(g, text, cx, y, spacing) {
@@ -1765,212 +1971,248 @@ function spacedText(g, text, cx, y, spacing) {
   });
 }
 
-function drawPouchArt(g, cx, cy, s) {
+/* 글자 단위 줄바꿈 */
+function wrapChars(g, text, maxW) {
+  const lines = [];
+  let line = '';
+  for (const ch of text) {
+    if (ch === '\n') { lines.push(line); line = ''; continue; }
+    const test = line + ch;
+    if (g.measureText(test).width > maxW && line) { lines.push(line); line = ch; }
+    else line = test;
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+function lanternBodyPath(g) {
+  g.beginPath();
+  g.moveTo(-92, -100);
+  g.bezierCurveTo(-138, -28, -128, 62, 0, 100);
+  g.bezierCurveTo(128, 62, 138, -28, 92, -100);
+  g.bezierCurveTo(34, -122, -34, -122, -92, -100);
+  g.closePath();
+}
+
+/* 카드 속 소원 등불 : 굵은 먹선의 게임 아이콘 */
+function drawLanternArt(g, cx, cy, s) {
   g.save();
   g.translate(cx, cy);
   g.scale(s, s);
 
-  const halo = g.createRadialGradient(0, 20, 12, 0, 20, 210);
-  halo.addColorStop(0, 'rgba(245,185,92,.40)');
-  halo.addColorStop(1, 'rgba(245,185,92,0)');
-  g.fillStyle = halo;
-  g.beginPath(); g.arc(0, 20, 210, 0, 7); g.fill();
+  /* 빛무리 (동심원) */
+  g.fillStyle = 'rgba(255,201,74,.22)';
+  g.beginPath(); g.arc(0, 4, 246, 0, 7); g.fill();
+  g.fillStyle = 'rgba(255,201,74,.3)';
+  g.beginPath(); g.arc(0, 4, 178, 0, 7); g.fill();
 
-  /* bag body */
-  g.beginPath();
-  g.moveTo(-104, 8);
-  g.bezierCurveTo(-114, 92, -58, 140, 0, 140);
-  g.bezierCurveTo(58, 140, 114, 92, 104, 8);
-  g.bezierCurveTo(66, -16, -66, -16, -104, 8);
-  g.closePath();
-  const bg = g.createLinearGradient(0, -16, 0, 140);
-  bg.addColorStop(0, '#f4bd68');
-  bg.addColorStop(0.55, '#dfa04a');
-  bg.addColorStop(1, '#c07c2c');
-  g.fillStyle = bg;
+  /* 매다는 줄 · 고리 */
+  g.strokeStyle = INK;
+  g.lineWidth = 7;
+  g.lineCap = 'round';
+  g.beginPath(); g.moveTo(0, -134); g.lineTo(0, -196); g.stroke();
+  g.beginPath(); g.arc(0, -122, 18, Math.PI * 0.12, Math.PI * 0.88, true); g.stroke();
+
+  /* 뚜껑 */
+  function cap(y, w1, w2, h, fill) {
+    g.beginPath();
+    g.moveTo(-w1, y); g.lineTo(-w2, y + h); g.lineTo(w2, y + h); g.lineTo(w1, y);
+    g.closePath();
+    g.fillStyle = fill;
+    g.fill();
+    g.strokeStyle = INK; g.lineWidth = 7; g.lineJoin = 'round';
+    g.stroke();
+  }
+  cap(-150, 32, 48, 24, '#F2A03C');
+  cap(96, 48, 32, 24, '#F2A03C');
+
+  /* 몸통 */
+  lanternBodyPath(g);
+  g.fillStyle = YELLOW;
   g.fill();
-  g.lineWidth = 3;
-  g.strokeStyle = 'rgba(120,74,20,.30)';
+  g.strokeStyle = INK;
+  g.lineWidth = 8;
+  g.lineJoin = 'round';
   g.stroke();
 
-  /* soft highlight */
-  g.fillStyle = 'rgba(255,248,230,.34)';
+  /* 몸통 안쪽 불빛 */
+  g.save();
+  lanternBodyPath(g);
+  g.clip();
+  g.fillStyle = '#FFF1C6';
+  g.beginPath(); g.ellipse(0, 8, 92, 108, 0, 0, 7); g.fill();
+  /* 촛불 */
   g.beginPath();
-  g.ellipse(-38, 46, 20, 34, -0.26, 0, 7);
-  g.fill();
-
-  /* tie band */
-  g.beginPath();
-  g.moveTo(-52, -16);
-  g.quadraticCurveTo(0, 2, 52, -16);
-  g.lineTo(50, -2);
-  g.quadraticCurveTo(0, 16, -50, -2);
+  g.moveTo(0, -40);
+  g.bezierCurveTo(26, -8, 30, 24, 0, 44);
+  g.bezierCurveTo(-30, 24, -26, -8, 0, -40);
   g.closePath();
-  const tie = g.createLinearGradient(-52, -16, 52, 10);
-  tie.addColorStop(0, '#cf5a45');
-  tie.addColorStop(1, '#a83a2a');
-  g.fillStyle = tie;
+  g.fillStyle = '#FFFDF4';
   g.fill();
+  g.strokeStyle = INK; g.lineWidth = 5; g.stroke();
+  g.restore();
 
-  /* string tails */
-  g.strokeStyle = '#b8432f';
+  /* 가로 테 */
+  g.strokeStyle = INK;
   g.lineWidth = 6;
-  g.lineCap = 'round';
-  g.beginPath(); g.moveTo(-30, -18); g.quadraticCurveTo(-44, -40, -26, -50); g.stroke();
-  g.beginPath(); g.moveTo(30, -18); g.quadraticCurveTo(46, -40, 28, -50); g.stroke();
+  [[-64, 88], [0, 102], [64, 86]].forEach(([y, w]) => {
+    g.beginPath();
+    g.ellipse(0, y, w, 12, 0, 0.06, Math.PI - 0.06);
+    g.stroke();
+  });
 
-  /* label */
-  g.fillStyle = '#fff8e6';
-  g.font = '700 52px "Gowun Batang","Apple SD Gothic Neo",serif';
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  g.fillText('2027', 0, 66);
+  /* 아래 술 */
+  g.strokeStyle = INK; g.lineWidth = 6;
+  g.beginPath(); g.moveTo(0, 120); g.lineTo(0, 146); g.stroke();
+  g.beginPath();
+  g.moveTo(-16, 144); g.lineTo(16, 144); g.lineTo(7, 182); g.lineTo(-7, 182);
+  g.closePath();
+  g.fillStyle = ORANGE;
+  g.fill();
+  g.lineWidth = 6;
+  g.stroke();
 
-  /* small knot */
-  g.fillStyle = 'rgba(168,58,42,.9)';
-  g.beginPath(); g.arc(0, 116, 8, 0, 7); g.fill();
-
-  /* sparkles */
-  for (let i = 0; i < 9; i++) {
-    const a = (i / 9) * Math.PI * 2 + 0.4;
-    const r = 150 + (i % 3) * 24;
-    g.fillStyle = 'rgba(240,190,110,' + (0.30 + (i % 4) * 0.12) + ')';
-    g.beginPath(); g.arc(Math.cos(a) * r, 20 + Math.sin(a) * r * 0.9, 3.5 + (i % 3) * 2, 0, 7); g.fill();
+  /* 반짝임 */
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2 + 0.5;
+    const r = 190 + (i % 3) * 26;
+    const x = Math.cos(a) * r, y = 6 + Math.sin(a) * r * 0.86;
+    g.fillStyle = i % 2 ? ORANGE : GREEN;
+    g.fillRect(x - 4, y - 4, 8, 8);
   }
   g.restore();
 }
 
-function buildFortuneCard() {
-  chosenFortune = FORTUNES[Math.floor(Math.random() * FORTUNES.length)];
-  const f = chosenFortune;
+function buildWishCard(text) {
+  const wish = (text || DEFAULT_WISH).slice(0, 40);
   const g = cardCanvas.getContext('2d');
   const W = 1080, H = 1350;
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.clearRect(0, 0, W, H);
   g.textBaseline = 'alphabetic';
+  g.textAlign = 'center';
 
-  const bg = g.createLinearGradient(0, 0, 0, H);
-  bg.addColorStop(0, '#fbf6ec');
-  bg.addColorStop(0.5, '#f4f1e8');
-  bg.addColorStop(1, '#e7eef7');
-  g.fillStyle = bg;
+  /* 종이 */
+  g.fillStyle = PAPER;
   g.fillRect(0, 0, W, H);
 
-  const glow = g.createRadialGradient(W * 0.5, 380, 40, W * 0.5, 380, 540);
-  glow.addColorStop(0, 'rgba(255,214,150,.42)');
-  glow.addColorStop(1, 'rgba(255,214,150,0)');
-  g.fillStyle = glow;
-  g.fillRect(0, 0, W, H);
-
-  /* soft snow hills near the bottom */
-  g.fillStyle = 'rgba(127,164,210,.12)';
-  g.beginPath();
-  g.moveTo(0, H - 150);
-  g.bezierCurveTo(220, H - 220, 380, H - 110, 560, H - 165);
-  g.bezierCurveTo(760, H - 225, 900, H - 120, W, H - 180);
-  g.lineTo(W, H); g.lineTo(0, H); g.closePath();
-  g.fill();
-
-  for (let i = 0; i < 42; i++) {
-    const x = (i * 137.5) % W;
-    const y = 90 + ((i * 233) % (H - 260));
-    g.fillStyle = 'rgba(255,255,255,' + (0.35 + (i % 5) * 0.1) + ')';
-    g.beginPath(); g.arc(x, y, 2 + (i % 3) * 1.5, 0, 7); g.fill();
+  /* 종이 눈금 점 */
+  g.fillStyle = 'rgba(36,32,30,.055)';
+  for (let y = 40; y < H; y += 34) {
+    for (let x = 40; x < W; x += 34) {
+      g.fillRect(x, y, 2.4, 2.4);
+    }
   }
 
-  g.strokeStyle = 'rgba(34,48,60,.13)';
-  g.lineWidth = 2;
-  rr(g, 38, 38, W - 76, H - 76, 30);
+  /* 이중 테두리 */
+  g.strokeStyle = INK;
+  g.lineWidth = 14;
+  g.lineJoin = 'round';
+  rr(g, 28, 28, W - 56, H - 56, 26);
+  g.stroke();
+  g.lineWidth = 4;
+  rr(g, 58, 58, W - 116, H - 116, 16);
   g.stroke();
 
-  g.textAlign = 'center';
-
-  g.fillStyle = 'rgba(196,85,63,.9)';
-  g.font = '700 26px "Gowun Batang","Apple SD Gothic Neo",serif';
-  spacedText(g, '2027 새해 복주머니', W / 2, 118, 7);
-
-  g.fillStyle = '#22303c';
-  g.font = '700 72px "Gowun Batang","Apple SD Gothic Neo",serif';
-  g.fillText('나만의 운세 카드', W / 2, 212);
-
-  g.fillStyle = 'rgba(34,48,60,.48)';
-  g.font = '400 26px "Gowun Batang","Apple SD Gothic Neo",serif';
-  g.fillText('눈길 복주머니 산책 · 다섯 번째 주머니를 열다', W / 2, 258);
-
-  drawPouchArt(g, W / 2, 424, 1.12);
-
-  g.fillStyle = '#bd7a2b';
-  g.font = '700 100px "Gowun Batang","Apple SD Gothic Neo",serif';
-  g.fillText(f.grade, W / 2, 704);
-
-  g.fillStyle = 'rgba(34,48,60,.4)';
-  g.font = '600 23px "Gowun Batang","Apple SD Gothic Neo",serif';
-  spacedText(g, '올해의 기운', W / 2, 746, 6);
-
-  g.strokeStyle = 'rgba(34,48,60,.15)';
-  g.lineWidth = 2;
-  g.setLineDash([7, 9]);
-  g.beginPath(); g.moveTo(150, 788); g.lineTo(W - 150, 788); g.stroke();
-  g.setLineDash([]);
-
-  const rows = [
-    ['행운의 색', f.color, f.hex],
-    ['행운의 숫자', String(f.num), null],
-    ['행운의 장소', f.place, null]
-  ];
-  let ry = 848;
+  /* 상단 타이틀 바 */
+  g.fillStyle = INK;
+  rr(g, 78, 66, W - 156, 116, 14);
+  g.fill();
+  g.fillStyle = PAPER;
+  g.font = '900 46px "Galmuri11","Noto Sans KR",sans-serif';
   g.textAlign = 'left';
-  rows.forEach((r) => {
-    g.fillStyle = 'rgba(34,48,60,.46)';
-    g.font = '600 24px "Gowun Batang","Apple SD Gothic Neo",serif';
-    g.fillText(r[0], 156, ry);
-    g.fillStyle = '#243240';
-    g.font = '700 32px "Gowun Batang","Apple SD Gothic Neo",serif';
-    g.fillText(r[1], 430, ry + 1);
-    if (r[2]) {
-      g.fillStyle = r[2];
-      g.beginPath(); g.arc(404, ry - 10, 12, 0, 7); g.fill();
-      g.strokeStyle = 'rgba(34,48,60,.2)'; g.lineWidth = 1.5; g.stroke();
-    }
-    ry += 62;
-  });
+  g.fillText('눈길 소원 등불 산책', 108, 145);
+  g.textAlign = 'right';
+  g.fillStyle = YELLOW;
+  g.font = '900 30px "Galmuri11","Noto Sans KR",sans-serif';
+  g.fillText('★ WINTER', W - 108, 142);
 
+  /* 부제 */
   g.textAlign = 'center';
-  g.fillStyle = '#1d2a36';
-  g.font = '700 40px "Gowun Batang","Apple SD Gothic Neo",serif';
-  g.fillText('“' + f.title + '”', W / 2, 1062);
+  g.fillStyle = ORANGE;
+  g.font = '900 26px "Galmuri11","Noto Sans KR",sans-serif';
+  spacedText(g, 'GAME CLEAR · 소원 등불 카드', W / 2, 236, 5);
 
-  g.fillStyle = 'rgba(34,48,60,.72)';
-  g.font = '400 26px "Gowun Batang","Apple SD Gothic Neo",serif';
-  const bodyLines = [];
-  {
-    const words = f.body.split(' ');
-    let line = '';
-    words.forEach((w2) => {
-      const test = line ? line + ' ' + w2 : w2;
-      if (g.measureText(test).width > 800 && line) { bodyLines.push(line); line = w2; }
-      else line = test;
-    });
-    if (line) bodyLines.push(line);
+  /* 등불 */
+  drawLanternArt(g, W / 2, 486, 1.0);
+
+  /* 소원 박스 */
+  g.fillStyle = PAPER_2;
+  rr(g, 104, 764, W - 208, 268, 22);
+  g.fill();
+  g.strokeStyle = INK;
+  g.lineWidth = 8;
+  g.stroke();
+
+  /* MY WISH 탭 */
+  g.fillStyle = GREEN;
+  rr(g, 132, 738, 208, 52, 12);
+  g.fill();
+  g.strokeStyle = INK;
+  g.lineWidth = 7;
+  g.stroke();
+  g.fillStyle = PAPER;
+  g.font = '900 26px "Galmuri11","Noto Sans KR",sans-serif';
+  g.textAlign = 'left';
+  g.fillText('MY WISH', 158, 774);
+
+  /* 소원 문구 */
+  let size = 56;
+  let lines = [];
+  for (const fs of [56, 50, 45, 40]) {
+    size = fs;
+    g.font = '900 ' + fs + 'px "Galmuri11","Noto Sans KR",sans-serif';
+    lines = wrapChars(g, wish, 760);
+    if (lines.length <= 3) break;
   }
-  let by = 1112;
-  bodyLines.slice(0, 3).forEach((l) => { g.fillText(l, W / 2, by); by += 40; });
+  if (lines.length > 3) {
+    lines = lines.slice(0, 3);
+    lines[2] = lines[2].slice(0, Math.max(1, lines[2].length - 1)) + '…';
+  }
+  const lh = Math.round(size * 1.42);
+  const top = 900 - ((lines.length - 1) * lh) / 2;
+  g.fillStyle = INK;
+  g.textAlign = 'center';
+  g.font = '900 ' + size + 'px "Galmuri11","Noto Sans KR",sans-serif';
+  lines.forEach((l, i) => g.fillText(l, W / 2, top + i * lh));
 
-  g.fillStyle = 'rgba(47,91,79,.1)';
-  rr(g, 168, 1216, W - 336, 70, 20); g.fill();
-  g.fillStyle = '#2f5b4f';
-  g.font = '700 26px "Gowun Batang","Apple SD Gothic Neo",serif';
-  g.fillText(f.saying, W / 2, 1260);
+  /* 왼쪽 안내 */
+  g.textAlign = 'left';
+  g.fillStyle = 'rgba(36,32,30,.72)';
+  g.font = '700 24px "Galmuri11","Noto Sans KR",sans-serif';
+  g.fillText('정상 모닥불에서', 118, 1102);
+  g.fillText('여우와 함께 띄웠어요', 118, 1140);
 
+  /* 스탬프 도장 */
+  g.save();
+  g.translate(842, 1104);
+  g.rotate(-0.22);
+  g.strokeStyle = ORANGE;
+  g.lineWidth = 9;
+  g.beginPath(); g.arc(0, 0, 108, 0, 7); g.stroke();
+  g.lineWidth = 4;
+  g.beginPath(); g.arc(0, 0, 90, 0, 7); g.stroke();
+  g.fillStyle = ORANGE;
+  g.textAlign = 'center';
+  g.font = '900 30px "Galmuri11","Noto Sans KR",sans-serif';
+  g.fillText('WISH', 0, -34);
+  g.fillText('CLEAR', 0, 4);
+  g.font = '900 26px "Galmuri11","Noto Sans KR",sans-serif';
+  g.fillText('★ WINTER ★', 0, 46);
+  g.restore();
+
+  /* 하단 */
   const d = new Date();
   const dateStr = d.getFullYear() + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + String(d.getDate()).padStart(2, '0');
-  g.fillStyle = 'rgba(34,48,60,.34)';
-  g.font = '500 19px "Gowun Batang","Apple SD Gothic Neo",serif';
-  g.fillText('눈길 복주머니 산책 · winter-walk · ' + dateStr, W / 2, H - 26);
+  g.textAlign = 'center';
+  g.fillStyle = 'rgba(36,32,30,.4)';
+  g.font = '700 19px "Galmuri11","Noto Sans KR",sans-serif';
+  g.fillText('wish-lantern · 27lia.github.io/wish-lantern · ' + dateStr, W / 2, 1246);
 
   cardDataUrl = cardCanvas.toDataURL('image/jpeg', 0.93);
   return cardDataUrl;
 }
+
 /* ---------------- share / save ---------------- */
 function dataUrlToBlob(dataUrl) {
   const parts = dataUrl.split(',');
@@ -1992,12 +2234,12 @@ document.getElementById('saveBtn').addEventListener('click', () => {
   if (!cardDataUrl) return;
   try {
     const blob = dataUrlToBlob(cardDataUrl);
-    const file = new File([blob], 'winter-walk-2027-fortune.jpg', { type: 'image/jpeg' });
+    const file = new File([blob], 'wish-lantern-card.jpg', { type: 'image/jpeg' });
     if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
       navigator.share({
         files: [file],
-        title: '2027 나만의 복주머니 운세',
-        text: '눈길 복주머니 산책에서 뽑은 2027 운세 카드'
+        title: '나의 소원 등불',
+        text: '눈길 소원 등불 산책에서 띄운 소원 등불 카드'
       }).catch(() => {});
       return;
     }
@@ -2037,6 +2279,17 @@ function resetGame() {
   flameLevel = 0.6;
   document.getElementById('cardOverlay').hidden = true;
   document.getElementById('preview').hidden = true;
+  document.getElementById('wishOverlay').hidden = true;
+  document.getElementById('app').classList.remove('cinema');
+  wishText = '';
+  cardDataUrl = '';
+  cine.active = false;
+  cine.done = false;
+  cine.cheer = false;
+  cine.t = 0;
+  cine.night = 0;
+  wishLantern.group.visible = false;
+  applyNight(0);
   state = 'play';
   showToast('다시, 눈길을 걸어요');
 }
@@ -2061,8 +2314,38 @@ document.getElementById('startBtn').addEventListener('click', () => {
   state = 'play';
   player.facing = Math.PI;
   camYaw = 0;
-  showToast('복주머니 5개를 모아 보세요');
+  showToast('소원 불씨 5개를 모아 보세요');
 });
+
+/* ---------------- wish input UI ---------------- */
+function syncWishCount() {
+  elWishCount.textContent = elWishInput.value.length + '/40';
+  document.querySelectorAll('#wishChips .chip').forEach((c) => {
+    c.classList.toggle('on', c.dataset.wish === elWishInput.value.trim());
+  });
+}
+elWishInput.addEventListener('input', syncWishCount);
+elWishInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') { e.preventDefault(); elWishInput.blur(); startWishFlight(); }
+});
+document.querySelectorAll('#wishChips .chip').forEach((c) => {
+  c.addEventListener('click', () => {
+    elWishInput.value = c.dataset.wish;
+    syncWishCount();
+  });
+});
+elFlyBtn.addEventListener('click', () => startWishFlight());
+
+/* iOS 키보드가 올라오면 소원 입력 시트도 따라 올라가게 */
+if (window.visualViewport) {
+  const vv = window.visualViewport;
+  const syncKB = () => {
+    const kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+    document.documentElement.style.setProperty('--kb', kb > 40 ? kb + 'px' : '0px');
+  };
+  vv.addEventListener('resize', syncKB);
+  vv.addEventListener('scroll', syncKB);
+}
 
 /* ---------------- main loop ---------------- */
 const clock = new THREE.Clock();
@@ -2088,6 +2371,7 @@ function loop() {
 
   updatePlayer(dt);
   updateFox(dt);
+  updateCine(dt, t);
   updateCamera(dt);
   updateItems(dt, t);
   updateCampfire(dt, t);
@@ -2100,7 +2384,7 @@ function loop() {
 
   if (state === 'play' && collectedCount >= 5) {
     const d = Math.hypot(player.pos.x - CAMP_X, player.pos.z - CAMP_Z);
-    if (d < 3.8) startEnding();
+    if (d < 3.8) openWish();
   }
 
   sun.position.set(player.pos.x + 26, player.pos.y + 42, player.pos.z + 22);
@@ -2136,9 +2420,12 @@ window.__WW = {
   keys,
   teleport(x, z) { player.pos.set(x, floorAt(x, z), z); player.vy = 0; player.onGround = true; },
   jump: doJump,
-  ending: startEnding,
-  buildCard: buildFortuneCard,
+  openWish,
+  startWishFlight,
+  lantern: wishLantern.group,
+  cine,
+  wish: () => wishText,
+  buildCard: buildWishCard,
   card: () => cardDataUrl,
-  fortune: () => chosenFortune,
   reset: resetGame
 };
