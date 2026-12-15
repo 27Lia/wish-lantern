@@ -654,9 +654,10 @@ let campLight;
 
 /* ---------------- snowman near start ---------------- */
 {
-  const sx = pathX(33) + 4.4, sz = 33;
+  const sx = pathX(33) + 4.8, sz = 33;
   const g = new THREE.Group();
   g.position.set(sx, groundHeight(sx, sz), sz);
+  g.scale.setScalar(0.78);
   const white = new THREE.MeshStandardMaterial({ color: 0xfdfeff, roughness: 0.9, flatShading: true });
   const parts = [[0.52, 0.36], [0.4, 1.0], [0.28, 1.45]];
   parts.forEach(([r, y]) => {
