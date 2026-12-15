@@ -216,7 +216,7 @@ scene.add(ground);
 /* ---------------- trees (instanced) ---------------- */
 const treeData = [];
 {
-  const startZ = 44, endZ = -64;
+  const startZ = 44, endZ = -84;
   for (let z = startZ; z > endZ; z -= 3.6) {
     const cx = pathX(z);
     for (let side = -1; side <= 1; side += 2) {
