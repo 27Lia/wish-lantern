@@ -4,7 +4,7 @@
    Three.js 3D winter village walking mini-game
    ========================================================= */
 
-import { loadLanterns, postLantern, validateWish, isConfigured } from './lanterns.js?v=20261216d';
+import { loadLanterns, postLantern, validateWish, isConfigured } from './lanterns.js?v=20261216e';
 
 const SOURCES = [
   './vendor/three.module.js',
@@ -2733,12 +2733,21 @@ function buildWishCard(text) {
     lines = wrapBalanced(g, wish, WISH_W);
     if (lines.length <= 3) break;
   }
+  /* 3줄은 위쪽 MY WISH 탭과 붙지 않게 한 단계 작게 */
+  if (lines.length >= 3) {
+    for (const fs of [49, 45, 41]) {
+      g.font = '900 ' + fs + 'px "Galmuri11","Noto Sans KR",sans-serif';
+      const ls = wrapBalanced(g, wish, WISH_W);
+      if (ls.length <= 3) { size = fs; lines = ls; break; }
+    }
+  }
   if (lines.length > 3) {
     lines = lines.slice(0, 3);
     lines[2] = lines[2].slice(0, Math.max(1, lines[2].length - 1)) + '…';
   }
   const lh = Math.round(size * 1.42);
-  const top = 900 - ((lines.length - 1) * lh) / 2;
+  const centerY = lines.length >= 3 ? 916 : 898;
+  const top = centerY - ((lines.length - 1) * lh) / 2;
   g.fillStyle = INK;
   g.textAlign = 'center';
   g.font = '900 ' + size + 'px "Galmuri11","Noto Sans KR",sans-serif';
