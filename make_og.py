@@ -214,13 +214,12 @@ def spaced(x, y, s, f, fill, sp=0):
         cx += d.textlength(ch, font=f) + sp
 
 
-spaced(78 * SS, 92 * SS, '2026 · 겨울밤 · 3D 인터랙티브', font('SemiBold', 21 * SS), (208, 162, 104), 5 * SS)
-d.text((74 * SS, 128 * SS), '밤하늘', font=font('ExtraBold', 92 * SS), fill=(252, 248, 239))
-d.text((74 * SS, 226 * SS), '소원 등불', font=font('ExtraBold', 92 * SS), fill=(252, 248, 239))
-d.text((78 * SS, 346 * SS), '호수 위 밤하늘에 소원을 적어', font=font('Medium', 30 * SS), fill=(190, 200, 218))
-d.text((78 * SS, 392 * SS), '등불로 띄우는 3D 웹서비스', font=font('Medium', 30 * SS), fill=(190, 200, 218))
-d.rounded_rectangle([78 * SS, 462 * SS, 402 * SS, 522 * SS], radius=30 * SS, fill=(255, 201, 120))
-d.text((108 * SS, 474 * SS), '설치 없이, 폰에서 바로', font=font('Bold', 23 * SS), fill=(43, 26, 6))
+spaced(78 * SS, 148 * SS, '2026 · 겨울밤 · 3D 인터랙티브', font('SemiBold', 22 * SS), (218, 174, 114), 4 * SS)
+d.text((74 * SS, 192 * SS), '밤하늘', font=font('ExtraBold', 96 * SS), fill=(252, 248, 239))
+d.text((74 * SS, 294 * SS), '소원 등불', font=font('ExtraBold', 96 * SS), fill=(252, 248, 239))
+d.line([(78 * SS, 424 * SS), (144 * SS, 424 * SS)], fill=(218, 174, 114), width=3 * SS)
+d.text((78 * SS, 448 * SS), '설치 없이 폰에서 바로,', font=font('Medium', 30 * SS), fill=(210, 218, 232))
+d.text((78 * SS, 494 * SS), '3D 호수 위 밤하늘에 띄우는 내 소원', font=font('Medium', 30 * SS), fill=(176, 188, 208))
 
 d.text((78 * SS, (h - 58 * SS)), 'wish-lantern · 첫선 AI 등단전 출품작 · 기획·UX 김선미 / 구현 Claude 협업',
        font=font('Medium', 18 * SS), fill=(96, 108, 128))
