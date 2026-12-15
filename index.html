@@ -126,6 +126,52 @@
   .icon-btn:active{transform:translateY(3px);box-shadow:none;}
   .icon-btn svg{width:18px;height:18px;display:block;}
 
+  /* 모두의 등불 카운터 : 게임기 배지 */
+  #lanternBadge{
+    position:absolute;top:calc(var(--safe-t) + 60px);right:14px;
+    display:inline-flex;align-items:center;gap:5px;
+    padding:6px 10px 6px 8px;border-radius:11px;
+    background:var(--cream);border:var(--line);box-shadow:var(--hard-sm);
+    font-size:11.5px;font-weight:900;color:var(--ink);
+    font-variant-numeric:tabular-nums;letter-spacing:-.01em;
+    pointer-events:auto;transition:transform .08s ease, box-shadow .08s ease;
+  }
+  #lanternBadge:active{transform:translateY(3px);box-shadow:none;}
+  #lanternBadge .lantern-ico{width:15px;height:15px;display:block;flex:0 0 15px;}
+  #lanternBadge .num{color:var(--orange);}
+  #lanternBadge.pulse{animation:badgePop .34s ease;}
+  @keyframes badgePop{0%{transform:scale(1);}45%{transform:scale(1.08);}100%{transform:scale(1);}}
+
+  /* 월드 말풍선 (눈사람·오두막·다리·모닥불) */
+  #bubble{
+    position:absolute;left:0;top:0;z-index:12;
+    max-width:min(232px, 62vw);padding:8px 12px 9px;
+    background:var(--cream);border:3px solid var(--ink);border-radius:13px;
+    box-shadow:0 4px 0 var(--ink);
+    font-size:12px;font-weight:900;line-height:1.45;color:var(--ink);
+    text-align:center;white-space:normal;word-break:keep-all;
+    transform:translate(-50%,-100%) scale(.86);transform-origin:50% 100%;
+    opacity:0;pointer-events:none;
+    transition:opacity .16s ease, transform .2s cubic-bezier(.2,.9,.3,1.5);
+  }
+  #bubble.show{opacity:1;transform:translate(-50%,-100%) scale(1);}
+  #bubble .who{
+    display:block;margin:0 0 2px;font-size:9px;letter-spacing:.08em;
+    color:var(--green);font-weight:900;
+  }
+  #bubble::after{
+    content:"";position:absolute;left:50%;bottom:-12px;width:0;height:0;
+    transform:translateX(-50%);z-index:1;
+    border-left:9px solid transparent;border-right:9px solid transparent;
+    border-top:12px solid var(--ink);
+  }
+  #bubble::before{
+    content:"";position:absolute;left:50%;bottom:-8px;width:0;height:0;
+    transform:translateX(-50%);z-index:2;
+    border-left:6px solid transparent;border-right:6px solid transparent;
+    border-top:9px solid var(--cream);
+  }
+
   /* compass */
   #compass{
     position:absolute;left:50%;transform:translateX(-50%);
@@ -324,6 +370,24 @@
   }
   .card-imgwrap img{display:block;width:100%;height:auto;-webkit-touch-callout:default;user-select:auto;}
   .card-actions{display:flex;flex-direction:column;gap:9px;}
+  .card-row{display:grid;grid-template-columns:1fr 1fr;gap:9px;}
+  .card-row .btn{height:50px;font-size:14px;gap:6px;}
+  .card-row .btn svg{width:17px;height:17px;display:block;}
+  .btn.share{
+    background:var(--cream);color:var(--ink);
+    box-shadow:var(--hard);
+  }
+  .btn.share:active{transform:translateY(3px);box-shadow:none;}
+  #cardToast{
+    position:fixed;left:50%;bottom:calc(var(--safe-b) + 26px);
+    transform:translate(-50%, 10px);z-index:132;
+    padding:9px 14px;border-radius:12px;
+    background:var(--cream);border:var(--line);box-shadow:var(--hard-sm);
+    font-size:12.5px;font-weight:900;color:var(--ink);white-space:nowrap;
+    opacity:0;pointer-events:none;
+    transition:opacity .2s ease, transform .2s ease;
+  }
+  #cardToast.show{opacity:1;transform:translate(-50%,0);}
   .card-note{margin:0;text-align:center;font-size:10px;line-height:1.6;font-weight:700;color:rgba(255,249,236,.55);}
 
   /* preview (no share support) */
@@ -390,6 +454,14 @@
       </div>
     </div>
 
+    <button id="lanternBadge" aria-label="모두의 등불">
+      <svg class="lantern-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="5.6" fill="#FFC94A" stroke="#24201E" stroke-width="2"/><path d="M9.3 4h5.4" stroke="#24201E" stroke-width="2" stroke-linecap="round"/><rect x="9.7" y="18.4" width="4.6" height="2.4" rx="1" fill="#F06438" stroke="#24201E" stroke-width="1.6"/><circle cx="12" cy="12" r="2.2" fill="#FFF9EC"/></svg>
+      <span>모두의 등불</span>
+      <span class="cnt"><span class="num" id="lanternNum">—</span>개</span>
+    </button>
+
+    <div id="bubble" aria-live="polite"><span class="who" id="bubbleWho">눈사람</span><span id="bubbleText"></span></div>
+
     <div id="compass">
       <div class="dial">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6 19 20 12 16 5 20z" fill="#F06438" stroke="#24201E" stroke-width="2" stroke-linejoin="round"/></svg>
@@ -419,8 +491,9 @@
       <p class="lead">눈 덮인 마을을 걸어 불빛 5개를 모아요. 정상 모닥불에서 소원을 적으면 등불이 밤하늘로 떠오릅니다.</p>
       <div class="howto">
         <div><i>◕</i>왼쪽 조이스틱으로 걷고, 화면을 끌어 시점을 돌려요</div>
-        <div><i>↑</i>오른쪽 오렌지 버튼으로 껑충 뛰어요</div>
+        <div><i>↑</i>점프를 연달아 세 번 누르면 공중제비를 돌아요</div>
         <div><i>✦</i>빛나는 불빛에 부딪히면 주워져요</div>
+        <div><i>🏮</i>하늘의 등불을 누르면 다른 사람 소원이 보여요</div>
       </div>
       <button id="startBtn" class="btn primary">게임 시작</button>
       <p class="pc-note">컴퓨터에서는 WASD · Space로 움직여요</p>
@@ -440,10 +513,10 @@
         <span class="wish-count" id="wishCount">0/40</span>
       </div>
       <div class="chips" id="wishChips">
-        <button class="chip" data-wish="올 겨울, 건강하고 행복하게">건강하고 행복하게</button>
-        <button class="chip" data-wish="하고 싶은 일 꼭 해내기">하고 싶은 일 꼭</button>
-        <button class="chip" data-wish="좋아하는 사람과 오래오래">좋아하는 사람과</button>
-        <button class="chip" data-wish="내 차로 떠나는 여행">내 차로 떠나는 여행</button>
+        <button class="chip" data-wish="적게 일하고 많이 벌기">적게 일하고 많이 벌기</button>
+        <button class="chip" data-wish="퇴근길 칼바람 금지">퇴근길 칼바람 금지</button>
+        <button class="chip" data-wish="올 겨울 감기 한 번도 안 걸리기">올 겨울 감기 한 번도 안 걸리기</button>
+        <button class="chip" data-wish="건강하기">건강하기</button>
       </div>
       <button id="flyBtn" class="btn primary">등불 날리기</button>
       <span class="blink">▼</span>
@@ -458,16 +531,27 @@
       </div>
       <div class="card-imgwrap"><img id="cardImg" alt="소원 등불 클리어 증명서"></div>
       <div class="card-actions">
-        <button id="saveBtn" class="btn primary">사진으로 저장 · 공유</button>
+        <div class="card-row">
+          <button id="saveBtn" class="btn primary">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5v10"/><path d="M8 9.5 12 13.5l4-4"/><path d="M4.5 18.5h15"/></svg>
+            사진 저장
+          </button>
+          <button id="shareBtn" class="btn share">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="17.5" cy="5.5" r="2.6"/><circle cx="6.5" cy="12" r="2.6"/><circle cx="17.5" cy="18.5" r="2.6"/><path d="M8.8 10.7 15.2 6.8"/><path d="M8.8 13.3 15.2 17.2"/></svg>
+            친구에게 공유
+          </button>
+        </div>
         <button id="againBtn" class="btn ghost">한 번 더 걷기</button>
       </div>
-      <p class="card-note">아이폰은 공유 시트에서 ‘이미지 저장’을 눌러 주세요.<br>저장이 안 되면 카드를 길게 눌러 사진에 저장할 수 있어요.</p>
+      <p class="card-note">아이폰은 <b>사진 저장</b>을 누르면 카드가 크게 열려요. 그때 길게 눌러 저장하면 가장 확실해요.</p>
     </div>
   </div>
 
+  <div id="cardToast" aria-live="polite"></div>
+
   <div id="preview" hidden>
     <div class="pv-panel">
-      <p>카드를 길게 눌러 ‘사진에 저장’하거나, 아래 버튼을 눌러 주세요.</p>
+      <p id="pvGuide">카드를 <b>길게 눌러</b> ‘사진에 저장’을 눌러 주세요.</p>
       <img id="pvImg" alt="소원 등불 카드 미리보기">
       <a id="pvDl" class="btn primary" download="wish-lantern-card.jpg">이미지로 저장</a>
       <button id="pvClose" class="btn ghost">닫기</button>
@@ -484,6 +568,6 @@
   </div>
 </div>
 
-<script type="module" src="./game.js?v=20261216c"></script>
+<script type="module" src="./game.js?v=20261216d"></script>
 </body>
 </html>
