@@ -3,23 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
-<title>눈길 소원 등불 산책 — 3D 겨울마을 소원 등불 게임</title>
-<meta name="description" content="눈 덮인 겨울마을을 아기 여우와 직접 걸어 다니며 소원 불씨 5개를 모으는 3D 웹게임. 정상 모닥불에서 소원을 적어 밤하늘에 등불을 띄우고, 나만의 소원 등불 카드를 받아요.">
+<title>소원 등불</title>
+<meta name="description" content="눈 덮인 마을을 여우와 걸어 다니며 불빛 5개를 모으는 3D 웹게임. 정상 모닥불에서 소원을 적으면 밤하늘로 등불이 떠오릅니다.">
 <meta name="theme-color" content="#FFF9EC">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="format-detection" content="telephone=no">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://27lia.github.io/wish-lantern/">
-<meta property="og:title" content="눈길 소원 등불 산책">
-<meta property="og:description" content="눈 덮인 겨울마을을 아기 여우와 걸어 다니며 소원 불씨 5개를 모아 보세요. 정상 모닥불에서 소원을 적으면 밤하늘로 등불이 떠오릅니다.">
+<meta property="og:title" content="소원 등불">
+<meta property="og:description" content="눈 덮인 마을을 걸어 불빛 5개를 모아 보세요. 정상에서 소원을 적으면 등불이 밤하늘로 떠오릅니다.">
 <meta property="og:image" content="https://27lia.github.io/wish-lantern/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="900">
 <meta property="og:locale" content="ko_KR">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="눈길 소원 등불 산책">
-<meta name="twitter:description" content="3D 겨울마을을 걸어 소원 불씨 5개를 모으고, 정상에서 소원 등불을 밤하늘로 띄우는 게임">
+<meta name="twitter:title" content="소원 등불">
+<meta name="twitter:description" content="3D 겨울마을을 걸어 불빛 5개를 모으고, 정상에서 등불을 밤하늘로 띄우는 게임">
 <meta name="twitter:image" content="https://27lia.github.io/wish-lantern/og.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -372,7 +372,7 @@
   <div class="hud">
     <div class="topbar">
       <div class="brand">
-        <div class="brand-name">🦊 눈길 소원 등불 산책</div>
+        <div class="brand-name">🦊 소원 등불</div>
         <div class="pouchbar" id="pouchbar">
           <svg class="pip" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6.2" width="12" height="11.6" rx="5.4" fill="#FFC94A" stroke="#24201E" stroke-width="2"/><path d="M9.3 4.2h5.4" stroke="#24201E" stroke-width="2" stroke-linecap="round"/><rect x="9.7" y="18.2" width="4.6" height="2.4" rx="1" fill="#F06438" stroke="#24201E" stroke-width="1.6"/></svg>
           <svg class="pip" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6.2" width="12" height="11.6" rx="5.4" fill="#FFC94A" stroke="#24201E" stroke-width="2"/><path d="M9.3 4.2h5.4" stroke="#24201E" stroke-width="2" stroke-linecap="round"/><rect x="9.7" y="18.2" width="4.6" height="2.4" rx="1" fill="#F06438" stroke="#24201E" stroke-width="1.6"/></svg>
@@ -394,7 +394,7 @@
       <div class="dial">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6 19 20 12 16 5 20z" fill="#F06438" stroke="#24201E" stroke-width="2" stroke-linejoin="round"/></svg>
       </div>
-      <span class="ctxt" id="cdir">소원 불씨</span>
+      <span class="ctxt" id="cdir">불빛</span>
       <span class="cdist" id="cdist">—</span>
     </div>
 
@@ -413,27 +413,27 @@
 
   <div id="intro">
     <div class="win intro-win">
-      <div class="tab">🦊 겨울숲 산책</div>
-      <p class="kicker">올 겨울 · 겨울마을 산책</p>
-      <h1>눈길을 걸어<br><em>소원 불씨 다섯</em>을 모아요</h1>
-      <p class="lead">눈 덮인 소나무 숲, 나무다리, 따뜻한 오두막을 지나 산 정상 모닥불까지. 불씨를 다 모으면 소원을 적어 밤하늘에 등불을 띄웁니다.</p>
+      <div class="tab">🦊 소원 등불</div>
+      <p class="kicker">겨울마을 3D 게임</p>
+      <h1>여우와 함께<br><em>불빛 다섯</em>을 모아요</h1>
+      <p class="lead">눈 덮인 마을을 걸어 불빛 5개를 모아요. 정상 모닥불에서 소원을 적으면 등불이 밤하늘로 떠오릅니다.</p>
       <div class="howto">
         <div><i>◕</i>왼쪽 조이스틱으로 걷고, 화면을 끌어 시점을 돌려요</div>
         <div><i>↑</i>오른쪽 오렌지 버튼으로 껑충 뛰어요</div>
-        <div><i>✦</i>빛나는 소원 불씨에 부딪히면 주워져요</div>
+        <div><i>✦</i>빛나는 불빛에 부딪히면 주워져요</div>
       </div>
-      <button id="startBtn" class="btn primary">산책 시작</button>
-      <p class="pc-note">컴퓨터에서는 WASD · 방향키로 걷고 Space로 점프해요</p>
+      <button id="startBtn" class="btn primary">게임 시작</button>
+      <p class="pc-note">컴퓨터에서는 WASD · Space로 움직여요</p>
       <span class="blink">▼</span>
     </div>
   </div>
 
   <div id="wishOverlay" hidden>
     <div class="win wish-sheet">
-      <div class="tab">🦊 소원 등불</div>
-      <p class="eyebrow">소원 불씨 다섯 · 정상 도착</p>
+      <div class="tab">🦊 소원 적기</div>
+      <p class="eyebrow">불빛 5개 · 정상 도착</p>
       <h2>밤하늘에 띄울 소원을 적어요</h2>
-      <p class="hint">적은 소원은 여우 옆에서 등불이 되어 밤하늘로 올라갑니다.</p>
+      <p class="hint">적은 소원은 등불이 되어 밤하늘로 올라가요.</p>
       <div class="wish-field">
         <input id="wishInput" class="wish-input" type="text" maxlength="40" autocomplete="off"
                placeholder="예) 올 겨울, 하고 싶은 걸 다 해내기" enterkeyhint="done">
@@ -454,9 +454,9 @@
     <div class="card-wrap">
       <div class="card-head">
         <p class="eyebrow" id="cardEyebrow">GAME CLEAR ★ WINTER</p>
-        <h2>소원 등불 증명서</h2>
+        <h2>클리어 증명서</h2>
       </div>
-      <div class="card-imgwrap"><img id="cardImg" alt="올 겨울 소원 등불 클리어 증명서"></div>
+      <div class="card-imgwrap"><img id="cardImg" alt="소원 등불 클리어 증명서"></div>
       <div class="card-actions">
         <button id="saveBtn" class="btn primary">사진으로 저장 · 공유</button>
         <button id="againBtn" class="btn ghost">한 번 더 걷기</button>
@@ -476,7 +476,7 @@
 
   <div id="loading">
     <div class="spinner"></div>
-    <p>눈길을 준비하고 있어요</p>
+    <p>불러오는 중…</p>
   </div>
   <div id="fatal">
     <h2>3D 화면을 열 수 없어요</h2>

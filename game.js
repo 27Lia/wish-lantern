@@ -1,6 +1,6 @@
 
 /* =========================================================
-   눈길 소원 등불 산책 · wish-lantern
+   소원 등불 · wish-lantern
    Three.js 3D winter village walking mini-game
    ========================================================= */
 
@@ -1010,7 +1010,7 @@ const fox = (() => {
 
   return { root, bob, head, legL, legR, armL, armR, tail, scarfTail };
 })();
-/* ---------------- collectible : 소원 불씨 (작은 등불) ---------------- */
+/* ---------------- collectible : 불빛 (작은 등불) ---------------- */
 const emberPaperMat = new THREE.MeshStandardMaterial({
   color: 0xffe3b2, emissive: 0xffa63c, emissiveIntensity: 1.55, roughness: 0.6, metalness: 0.04
 });
@@ -1494,10 +1494,10 @@ function collect(item) {
     );
   }
   sparks.spawn(item.x, item.y, item.z, 0, 0.4, 0, 0.5, 1.7, 0xfff0c0, 0, 0.85);
-  showToast('소원 불씨 ' + collectedCount + '/5 · ' + item.name);
+  showToast('불빛 ' + collectedCount + '/5 · ' + item.name);
   if (collectedCount >= 5) {
     sfxIgnite();
-    setTimeout(() => showToast('다 모았어요! 정상 모닥불로 가요', 2600), 900);
+    setTimeout(() => showToast('불빛을 다 모았어요 · 정상으로 가요', 2600), 900);
   }
 }
 
@@ -1778,7 +1778,7 @@ function updateCompass() {
       if (d < bd) { bd = d; best = i; }
     });
     tx = best.x; tz = best.z;
-    label = '소원 불씨';
+    label = '불빛';
   } else {
     tx = CAMP_X; tz = CAMP_Z;
     label = '모닥불';
@@ -1877,7 +1877,7 @@ function startWishFlight() {
   applyNight(0);
 
   sfxFinale();
-  showToast('소원 등불이 떠오릅니다', 1900);
+  showToast('등불이 떠올라요', 1900);
 }
 
 /* 3초여 간의 상승 연출 */
@@ -2121,7 +2121,7 @@ function buildWishCard(text) {
   g.fillStyle = PAPER;
   g.font = '900 46px "Galmuri11","Noto Sans KR",sans-serif';
   g.textAlign = 'left';
-  g.fillText('눈길 소원 등불 산책', 108, 145);
+  g.fillText('소원 등불', 108, 145);
   g.textAlign = 'right';
   g.fillStyle = YELLOW;
   g.font = '900 30px "Galmuri11","Noto Sans KR",sans-serif';
@@ -2131,7 +2131,7 @@ function buildWishCard(text) {
   g.textAlign = 'center';
   g.fillStyle = ORANGE;
   g.font = '900 26px "Galmuri11","Noto Sans KR",sans-serif';
-  spacedText(g, 'GAME CLEAR · 소원 등불 카드', W / 2, 236, 5);
+  spacedText(g, 'GAME CLEAR · 소원 카드', W / 2, 236, 5);
 
   /* 등불 */
   drawLanternArt(g, W / 2, 486, 1.0);
@@ -2239,7 +2239,7 @@ document.getElementById('saveBtn').addEventListener('click', () => {
       navigator.share({
         files: [file],
         title: '나의 소원 등불',
-        text: '눈길 소원 등불 산책에서 띄운 소원 등불 카드'
+        text: '소원 등불 카드'
       }).catch(() => {});
       return;
     }
@@ -2291,7 +2291,7 @@ function resetGame() {
   wishLantern.group.visible = false;
   applyNight(0);
   state = 'play';
-  showToast('다시, 눈길을 걸어요');
+  showToast('다시 시작해요');
 }
 
 document.getElementById('againBtn').addEventListener('click', resetGame);
@@ -2314,7 +2314,7 @@ document.getElementById('startBtn').addEventListener('click', () => {
   state = 'play';
   player.facing = Math.PI;
   camYaw = 0;
-  showToast('소원 불씨 5개를 모아 보세요');
+  showToast('불빛 5개를 모아 보세요');
 });
 
 /* ---------------- wish input UI ---------------- */
