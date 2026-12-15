@@ -228,7 +228,7 @@ const treeData = [];
       if (Math.abs(x - pathX(zz)) < 5.4) continue;
       if (Math.hypot(x - CABIN_X, zz - CABIN_Z) < 7.5) continue;
       const campD = Math.hypot(x - CAMP_X, zz - CAMP_Z);
-      if (campD < 10) continue;
+      if (campD < 6.8) continue;
       if (Math.abs(x) > 74 || Math.abs(zz) > 74) continue;
       treeData.push({ x, z: zz, s: rndRange(0.72, 1.35), r: rndRange(0, Math.PI * 2) });
     }
@@ -238,7 +238,7 @@ const treeData = [];
     const x = Math.cos(a) * rad, z = Math.sin(a) * rad;
     if (Math.abs(x - pathX(z)) < 6) continue;
     if (Math.hypot(x - CABIN_X, z - CABIN_Z) < 8) continue;
-    if (Math.hypot(x - CAMP_X, z - CAMP_Z) < 11) continue;
+    if (Math.hypot(x - CAMP_X, z - CAMP_Z) < 7) continue;
     treeData.push({ x, z, s: rndRange(0.8, 1.5), r: rnd() * Math.PI * 2 });
   }
 }
