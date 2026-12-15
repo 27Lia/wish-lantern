@@ -718,7 +718,7 @@ const wishLantern = (() => {
 
 /* 등불 날리기 시네마틱 상태 */
 const cine = {
-  active: false, t: 0, dur: 3.6, done: false, cheer: false,
+  active: false, t: 0, t0: 0, dur: 3.6, done: false, cheer: false,
   start: new THREE.Vector3(), yaw: 0, night: 0, hop: 0,
   look: new THREE.Vector3()
 };
@@ -1859,6 +1859,7 @@ function startWishFlight() {
   state = 'ending';
   cine.active = true;
   cine.t = 0;
+  cine.t0 = performance.now();
   cine.done = false;
   cine.cheer = true;
   cine.night = 0;
@@ -1883,7 +1884,8 @@ function startWishFlight() {
 /* 3초여 간의 상승 연출 */
 function updateCine(dt, t) {
   if (!cine.active) return;
-  cine.t += dt;
+  /* 프레임률과 무관하게 실제 시간으로 진행 (느린 기기에서도 3.6초) */
+  cine.t = (performance.now() - cine.t0) / 1000;
   const k = clamp(cine.t / cine.dur, 0, 1);
   const rise = easeInOut(k) * 12.5 + (cine.done ? Math.min(24, (cine.t - cine.dur) * 1.4) : 0);
   const swirl = 0.22 + k * 0.34;
