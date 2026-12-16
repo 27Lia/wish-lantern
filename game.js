@@ -4,7 +4,7 @@
    Three.js 3D winter village walking mini-game
    ========================================================= */
 
-import { loadLanterns, postLantern, validateWish, isConfigured } from './lanterns.js?v=20261216i';
+import { loadLanterns, postLantern, validateWish, isConfigured } from './lanterns.js?v=20261216j';
 
 const SOURCES = [
   './vendor/three.module.js',
@@ -1315,6 +1315,9 @@ function showBubble(who, text, anchor, dur, owner) {
   bubbleState.active = true;
   elBubble.style.visibility = 'visible';
   elBubble.classList.add('show');
+  /* 말풍선이 화면 밖으로 잘리지 않게 실제 크기를 한 번 재 둡니다 */
+  bubbleState.w = elBubble.offsetWidth || 160;
+  bubbleState.h = elBubble.offsetHeight || 56;
 }
 function hideBubble() {
   bubbleState.active = false;
@@ -1337,8 +1340,10 @@ function updateBubblePos() {
     return;
   }
   elBubble.style.visibility = 'visible';
-  elBubble.style.left = clamp(x, 78, w - 78).toFixed(1) + 'px';
-  elBubble.style.top = clamp(y, 104, h - 132).toFixed(1) + 'px';
+  const halfW = (bubbleState.w || 160) / 2 + 8;
+  const bh = bubbleState.h || 56;
+  elBubble.style.left = clamp(x, halfW, w - halfW).toFixed(1) + 'px';
+  elBubble.style.top = clamp(y, bh + 96, h - 132).toFixed(1) + 'px';
 }
 
 const talkSpots = [
