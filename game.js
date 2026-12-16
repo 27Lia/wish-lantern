@@ -4,14 +4,16 @@
    Three.js 3D winter village walking mini-game
    ========================================================= */
 
-import { loadLanterns, postLantern, validateWish, isConfigured } from './lanterns.js?v=20261216q';
+import { loadLanterns, postLantern, validateWish, isConfigured } from './lanterns.js?v=20261216s';
+import {
+  audioInit, bell, sfxCollect, sfxStep, sfxJump, sfxFlip, sfxIgnite, sfxFinale,
+  isMuted, setMuted, audioSuspend, audioResume
+} from './audio.js?v=20261216s';
 
 const SOURCES = [
-  './vendor/three.module.min.js',   /* r170 최소화(≈0.7MB) → 실패 시 원본 → CDN */
-  './vendor/three.module.js',
-  'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js',
-  'https://unpkg.com/three@0.170.0/build/three.module.js'
-];
+  './vendor/three.module.min.js',   /* r170 최소화(≈0.7MB) → 실패 시 원본 */
+  './vendor/three.module.js'
+];   /* 외부 CDN 폴백은 공급망 위험(CDN 변조)이 있어 제거 : 같은 출처의 두 파일만 사용 */
 let THREE = null, lastErr = null;
 for (const src of SOURCES) {
   try { THREE = await import(src); break; } catch (e) { lastErr = e; }
@@ -1889,140 +1891,6 @@ function updateFootprints(dt) {
     if (f.life <= 0) f.mesh.visible = false;
   }
 }
-/* ---------------- audio (Web Audio API) ---------------- */
-let actx = null;
-let muted = false;
-let noiseBuf = null;
-
-function audioInit() {
-  try {
-    if (!actx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      actx = new AC();
-      const len = Math.floor(actx.sampleRate * 1.2);
-      noiseBuf = actx.createBuffer(1, len, actx.sampleRate);
-      const d = noiseBuf.getChannelData(0);
-      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-    }
-    if (actx.state === 'suspended') actx.resume();
-  } catch (e) { /* silent */ }
-}
-
-function bell(freq, when, dur, gain) {
-  if (!actx || muted) return;
-  const t0 = when || actx.currentTime;
-  const o1 = actx.createOscillator();
-  const o2 = actx.createOscillator();
-  const g = actx.createGain();
-  o1.type = 'sine';
-  o2.type = 'triangle';
-  o1.frequency.value = freq;
-  o2.frequency.value = freq * 2.01;
-  const g2 = actx.createGain();
-  g2.gain.value = 0.24;
-  o2.connect(g2);
-  g2.connect(g);
-  o1.connect(g);
-  g.connect(actx.destination);
-  g.gain.setValueAtTime(0.0001, t0);
-  g.gain.exponentialRampToValueAtTime(gain || 0.16, t0 + 0.012);
-  g.gain.exponentialRampToValueAtTime(0.0001, t0 + (dur || 1.15));
-  o1.start(t0); o2.start(t0);
-  o1.stop(t0 + (dur || 1.15) + 0.05);
-  o2.stop(t0 + (dur || 1.15) + 0.05);
-}
-
-function sfxCollect(n) {
-  audioInit();
-  if (!actx || muted) return;
-  const base = 784 * Math.pow(2, n / 12);
-  bell(base, actx.currentTime, 1.15, 0.15);
-  bell(base * 1.5, actx.currentTime + 0.085, 0.95, 0.1);
-}
-
-function sfxStep() {
-  if (!actx || muted || !noiseBuf) return;
-  const t0 = actx.currentTime;
-  const src = actx.createBufferSource();
-  src.buffer = noiseBuf;
-  const bp = actx.createBiquadFilter();
-  bp.type = 'bandpass';
-  bp.frequency.value = 1500 + Math.random() * 900;
-  bp.Q.value = 0.9;
-  const g = actx.createGain();
-  g.gain.setValueAtTime(0.0001, t0);
-  g.gain.exponentialRampToValueAtTime(0.05, t0 + 0.008);
-  g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.1);
-  src.connect(bp); bp.connect(g); g.connect(actx.destination);
-  src.start(t0);
-  src.stop(t0 + 0.13);
-}
-
-function sfxJump() {
-  if (!actx || muted) return;
-  const t0 = actx.currentTime;
-  const o = actx.createOscillator();
-  const g = actx.createGain();
-  o.type = 'sine';
-  o.frequency.setValueAtTime(320, t0);
-  o.frequency.exponentialRampToValueAtTime(680, t0 + 0.16);
-  g.gain.setValueAtTime(0.0001, t0);
-  g.gain.exponentialRampToValueAtTime(0.07, t0 + 0.02);
-  g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.22);
-  o.connect(g); g.connect(actx.destination);
-  o.start(t0); o.stop(t0 + 0.24);
-}
-
-/* 공중제비 : 바람을 가르는 휘익 */
-function sfxFlip() {
-  if (!actx || muted || !noiseBuf) return;
-  const t0 = actx.currentTime;
-  const src = actx.createBufferSource();
-  src.buffer = noiseBuf;
-  const bp = actx.createBiquadFilter();
-  bp.type = 'bandpass';
-  bp.Q.value = 2.2;
-  bp.frequency.setValueAtTime(420, t0);
-  bp.frequency.exponentialRampToValueAtTime(2400, t0 + 0.26);
-  bp.frequency.exponentialRampToValueAtTime(700, t0 + 0.6);
-  const g = actx.createGain();
-  g.gain.setValueAtTime(0.0001, t0);
-  g.gain.exponentialRampToValueAtTime(0.07, t0 + 0.05);
-  g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.6);
-  src.connect(bp); bp.connect(g); g.connect(actx.destination);
-  src.start(t0); src.stop(t0 + 0.66);
-}
-
-function sfxIgnite() {
-  audioInit();
-  if (!actx || muted) return;
-  const t0 = actx.currentTime;
-  [392, 523, 659, 784].forEach((f, i) => bell(f, t0 + i * 0.09, 1.0, 0.1));
-  const src = actx.createBufferSource();
-  src.buffer = noiseBuf;
-  const lp = actx.createBiquadFilter();
-  lp.type = 'lowpass';
-  lp.frequency.value = 900;
-  const g = actx.createGain();
-  g.gain.setValueAtTime(0.0001, t0);
-  g.gain.exponentialRampToValueAtTime(0.09, t0 + 0.12);
-  g.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.5);
-  src.connect(lp); lp.connect(g); g.connect(actx.destination);
-  src.start(t0); src.stop(t0 + 1.6);
-}
-
-function sfxFinale() {
-  audioInit();
-  if (!actx || muted) return;
-  const t0 = actx.currentTime;
-  const melody = [523, 659, 784, 1046, 1318];
-  melody.forEach((f, i) => {
-    bell(f, t0 + i * 0.13, 1.4, 0.13);
-    bell(f / 2, t0 + i * 0.13, 1.0, 0.05);
-  });
-}
-
 /* ---------------- player ---------------- */
 const player = {
   pos: new THREE.Vector3(START_X, floorAt(START_X, START_Z), START_Z),
@@ -3531,7 +3399,7 @@ document.getElementById('againBtn').addEventListener('click', resetGame);
 /* ---------------- 배경음악 (BGM) ----------------
    브라우저 자동재생 정책 때문에 '게임 시작' 클릭(첫 사용자 제스처) 순간에 재생을 시작한다.
    사운드 토글·탭 숨김과 연동: 음소거/숨김 → pause, 해제/복귀 → 이어서 재생. */
-const BGM_SRC = './bgm-wish-lantern.mp3?v=20261216q';
+const BGM_SRC = './bgm-wish-lantern.mp3?v=20261216s';
 const BGM_VOLUME = 0.3;
 let bgm = null;
 let bgmWanted = false;       /* 게임 시작 버튼을 누른 뒤 = BGM 재생 의도 있음 */
@@ -3548,7 +3416,7 @@ function bgmEnsure() {
   return bgm;
 }
 function bgmPlay() {
-  if (!bgmWanted || muted || pageHidden) return;
+  if (!bgmWanted || isMuted() || pageHidden) return;
   const a = bgmEnsure();
   if (!a) return;
   try {
@@ -3568,10 +3436,10 @@ function bgmStart() {        /* 게임 시작(첫 사용자 제스처)에서만 
 
 const soundBtn = document.getElementById('soundBtn');
 soundBtn.addEventListener('click', () => {
-  muted = !muted;
-  document.getElementById('sndOn').hidden = muted;
-  document.getElementById('sndOff').hidden = !muted;
-  if (!muted) { audioInit(); bgmPlay(); showToast('소리를 켰어요'); }
+  const nowMuted = setMuted(!isMuted());
+  document.getElementById('sndOn').hidden = nowMuted;
+  document.getElementById('sndOff').hidden = !nowMuted;
+  if (!nowMuted) { audioInit(); bgmPlay(); showToast('소리를 켰어요'); }
   else { bgmPause(); showToast('소리를 껐어요'); }
 });
 
@@ -3637,9 +3505,7 @@ function onPageHide() {
   hiddenAt = performance.now();
   keys.clear();
   joyEnd();
-  try {
-    if (actx && actx.state === 'running') { actx.suspend(); audioSuspendedByHide = true; }
-  } catch (e) { /* silent */ }
+  if (audioSuspend()) audioSuspendedByHide = true;
   bgmPause();                             /* 탭 숨김 → BGM 정지(bgmWanted 유지) */
 }
 function onPageShow() {
@@ -3649,9 +3515,7 @@ function onPageShow() {
   clock.getDelta();                       /* 숨겨 있던 시간이 dt로 들어가지 않게 버림 */
   perfWarm = 60; perfAcc = 0; perfN = 0;   /* 복귀 직후 프레임은 품질 판단에서 제외 */
   if (cine.active && !cine.done) cine.t0 += away;   /* 엔딩 연출은 멈춘 지점에서 이어서 */
-  try {
-    if (actx && audioSuspendedByHide && !muted) actx.resume();
-  } catch (e) { /* silent */ }
+  if (audioSuspendedByHide && !isMuted()) audioResume();
   audioSuspendedByHide = false;
   bgmPlay();                              /* 복귀 시 음소거가 아니면 BGM 재개 */
 }
@@ -3731,7 +3595,7 @@ document.documentElement.dataset.ready = '1';
 window.__WW = {
   get state() { return state; },
   get count() { return collectedCount; },
-  get muted() { return muted; },
+  get muted() { return isMuted(); },
   bgm: () => (bgm ? {
     paused: bgm.paused, muted: bgm.muted, volume: bgm.volume, loop: bgm.loop, ended: bgm.ended,
     currentTime: bgm.currentTime, duration: bgm.duration, readyState: bgm.readyState, src: bgm.src

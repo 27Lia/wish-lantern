@@ -191,12 +191,14 @@ export async function postLantern(entry) {
       body: JSON.stringify({ wish: v.wish })
     });
     if (!res.ok) {
-      /* 서버 가드(wish_lanterns_guard) 거절 : 429 = 너무 자주, 422 = 문구 문제 */
+      /* 서버 가드(wish_lanterns_guard) 거절 : 429 = 너무 자주, 422 = 중복, 빈 응답 = 문구 거절(아래) */
       if (res.status === 429) return { ok: false, reason: 'rate_limited', wish: v.wish };
       if (res.status === 422) return { ok: false, reason: 'rejected', wish: v.wish };
       throw new Error('lanterns insert HTTP ' + res.status);
     }
     const rows = await res.json();
+    /* 서버 가드가 문구를 거절하면 '기록만 하고 등록은 건너뜀' → 201 + 빈 배열로 돌아온다 */
+    if (Array.isArray(rows) && rows.length === 0) return { ok: false, reason: 'rejected', wish: v.wish };
     const row = Array.isArray(rows) ? rows[0] : rows;
     return { ok: true, wish: v.wish, item: row || null };
   } catch (err) {

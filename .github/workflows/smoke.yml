@@ -1,0 +1,26 @@
+name: smoke
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Playwright 설치
+        run: |
+          pip install playwright
+          playwright install --with-deps chromium
+      - name: JS 문법 검사
+        run: |
+          node --check game.js
+          node --check lanterns.js
+      - name: 스모크 테스트
+        run: python3 tools/smoke.py

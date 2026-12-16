@@ -97,6 +97,7 @@ create table if not exists public.wish_insert_log (
   created_at timestamptz not null default now()
 );
 alter table public.wish_insert_log add column if not exists device_hash text;
+alter table public.wish_insert_log add column if not exists rejected boolean not null default false;
 create index if not exists wish_insert_log_dev_idx  on public.wish_insert_log (device_hash, created_at desc);
 create index if not exists wish_insert_log_ip_idx   on public.wish_insert_log (ip_hash, created_at desc);
 create index if not exists wish_insert_log_time_idx on public.wish_insert_log (created_at desc);
@@ -142,7 +143,14 @@ declare
   v_flat text;
   v_sq   text;
   v_jamo text;
+  v_bad  boolean := false;
 begin
+  -- (0) 길이 상한 : BEFORE 트리거는 테이블 check(40자)보다 먼저 돌기 때문에,
+  --     수 MB짜리 문자열을 보내 정규식·자모 변환으로 CPU를 태우는 공격을 가장 먼저 잘라낸다.
+  if char_length(coalesce(new.wish, '')) > 200 then
+    raise exception 'wish_too_long' using errcode = 'PT422';
+  end if;
+
   -- (1) 정규화 : 제어문자·제로폭 제거, 공백 정리, 서버 값 강제
   w := regexp_replace(coalesce(new.wish, ''), '[\u0001-\u001f\u007f​-‍﻿]', ' ', 'g');
   w := btrim(regexp_replace(w, '\s+', ' ', 'g'));
@@ -153,32 +161,7 @@ begin
   -- 비교용 문자열 : 한글·자모·영문만 남김 (ㅅ1발 / 시 발 / S.H.I.T 우회 대응)
   v_flat := lower(regexp_replace(w, '[^a-zA-Zㄱ-ㅎㅏ-ㅣ가-힣]', '', 'g'));
   if v_flat = '' then
-    -- 기호·숫자만으로 된 소원은 스팸으로 간주
-    raise exception 'wish_blocked' using errcode = 'PT422';
-  end if;
-
-  -- (2) 금칙어 (DB 테이블)
-  --   a) 원문 형태      : 글자 반복을 줄인 뒤 비교   (시이이발 → 시이발, fuuuck → fuck)
-  --   b) 자모로 푼 형태 : 음절이 든 금칙어만 비교    (ㅅ ㅣ ㅂ ㅏ ㄹ 같은 풀어쓰기 우회, 단독 모음이 있을 때만)
-  v_sq   := public.wish_squash(v_flat);
-  -- 자모 풀어쓰기는 '단독 모음 자모(ㅏ~ㅣ)'가 들어 있을 때만 검사 :
-  --   일반 글자까지 풀면 받침+다음 초성이 이어져 '조지'(ㅈㅗㅈㅣ)가 '좆'에 걸리는 식의 오탐이 생긴다.
-  if v_flat ~ '[ㅏ-ㅣ]' then
-    v_jamo := public.wish_squash(public.wish_to_jamo(v_flat));
-  end if;
-  if exists (
-    select 1 from public.wish_banned_words b
-     where position(public.wish_squash(b.word) in v_sq) > 0
-        or (v_jamo is not null and b.word ~ '[가-힣]'
-            and position(public.wish_squash(public.wish_to_jamo(b.word)) in v_jamo) > 0)
-  ) then
-    raise exception 'wish_blocked' using errcode = 'PT422';
-  end if;
-
-  -- (3) 링크·연락처·홍보
-  if w ~* '(https?://|www\.|[a-z0-9-]+\.(com|net|kr|io|me|co|xyz|top|site|link|gg)\b|t\.me/|bit\.ly|open\.kakao|카톡|텔레|텔그|라인id|@[a-z0-9_.]{3,})'
-     or w ~ '(^|\D)0\d{1,2}[-. ]?\d{3,4}[-. ]?\d{4}(\D|$)' then
-    raise exception 'wish_link' using errcode = 'PT422';
+    v_bad := true;              -- 기호·숫자만으로 된 소원은 스팸으로 간주 (아래에서 기록 후 거절)
   end if;
 
   -- (4) 요청자 식별
@@ -204,15 +187,13 @@ begin
   end if;
 
   -- (5) 전체 폭주 / 같은 문구 도배
-  if (select count(*) from public.wish_insert_log where created_at > now() - interval '1 minute') >= c_flood_min then
+  --   전체 폭주는 '수락된' 소원만 센다 : 거절 요청까지 세면 누군가 욕설만 연타해 모두를 막을 수 있다(DoS).
+  --   거절된 시도는 아래 기기·IP별 한도에만 반영된다.
+  if (select count(*) from public.wish_insert_log where not rejected and created_at > now() - interval '1 minute') >= c_flood_min then
     raise exception 'wish_flood' using errcode = 'PT429';
   end if;
-  if (select count(*) from public.wish_insert_log
-       where flat = v_flat and created_at > now() - interval '10 minutes') >= c_dup_10min then
-    raise exception 'wish_duplicate' using errcode = 'PT422';
-  end if;
 
-  -- (6) 기기·IP별 제한 (IP를 못 읽은 경우엔 건너뛰고 위 전체 제한에만 의존)
+  -- (6) 기기·IP별 제한 — 거절된 시도도 횟수에 포함 (IP를 못 읽은 경우엔 건너뛰고 위 전체 제한에만 의존)
   if iph is not null then
     -- IP 상한 : 공유망을 고려해 넉넉하게 (기기 ID를 계속 바꿔 우회하는 시도를 막는 마지막 방어선)
     select count(*) filter (where created_at > now() - interval '10 minutes'), count(*)
@@ -237,14 +218,56 @@ begin
     if v_n10 >= c_dev_10min or v_nday >= c_dev_day then
       raise exception 'wish_rate_limited' using errcode = 'PT429';
     end if;
+  end if;
+
+  -- (2) 금칙어 (DB 테이블)
+  --   a) 원문 형태      : 글자 반복을 줄인 뒤 비교   (시이이발 → 시이발, fuuuck → fuck)
+  --   b) 자모로 푼 형태 : 음절이 든 금칙어만 비교    (ㅅ ㅣ ㅂ ㅏ ㄹ 같은 풀어쓰기 우회, 단독 모음이 있을 때만)
+  if not v_bad then
+  v_sq   := public.wish_squash(v_flat);
+  -- 자모 풀어쓰기는 '단독 모음 자모(ㅏ~ㅣ)'가 들어 있을 때만 검사 :
+  --   일반 글자까지 풀면 받침+다음 초성이 이어져 '조지'(ㅈㅗㅈㅣ)가 '좆'에 걸리는 식의 오탐이 생긴다.
+  if v_flat ~ '[ㅏ-ㅣ]' then
+    v_jamo := public.wish_squash(public.wish_to_jamo(v_flat));
+  end if;
+  if exists (
+    select 1 from public.wish_banned_words b
+     where position(public.wish_squash(b.word) in v_sq) > 0
+        or (v_jamo is not null and b.word ~ '[가-힣]'
+            and position(public.wish_squash(public.wish_to_jamo(b.word)) in v_jamo) > 0)
+  ) then
+    v_bad := true;
+  end if;
+  end if;
+
+  -- (3) 링크·연락처·홍보
+  if w ~* '(https?://|www\.|[a-z0-9-]+\.(com|net|kr|io|me|co|xyz|top|site|link|gg)\b|t\.me/|bit\.ly|open\.kakao|카톡|텔레|텔그|라인id|@[a-z0-9_.]{3,})'
+     or w ~ '(^|\D)0\d{1,2}[-. ]?\d{3,4}[-. ]?\d{4}(\D|$)' then
+    v_bad := true;
+  end if;
+
+  -- (7) 문구 판정 : 거절이면 시도를 기록(rejected)하고 등록만 건너뛴다.
+  --      에러(raise)로 막으면 같은 트랜잭션의 로그가 롤백돼 '거절된 시도'를 셀 수 없기 때문.
+  --      클라이언트는 빈 응답을 '거절'로 처리한다.
+  if v_bad then
+    insert into public.wish_insert_log (ip_hash, device_hash, flat, rejected) values (iph, devh, v_flat, true);
+    return null;
+  end if;
+
+  -- (8) 중복 : 수락된 소원만 대상
+  if (select count(*) from public.wish_insert_log
+       where flat = v_flat and not rejected and created_at > now() - interval '10 minutes') >= c_dup_10min then
+    raise exception 'wish_duplicate' using errcode = 'PT422';
+  end if;
+  if devh is not null then
     if exists (select 1 from public.wish_insert_log
-                where device_hash = devh and flat = v_flat
+                where device_hash = devh and flat = v_flat and not rejected
                   and created_at > now() - interval '1 hour') then
       raise exception 'wish_duplicate' using errcode = 'PT422';
     end if;
   elsif iph is not null then
     if (select count(*) from public.wish_insert_log
-         where ip_hash = iph and flat = v_flat
+         where ip_hash = iph and flat = v_flat and not rejected
            and created_at > now() - interval '1 hour') >= c_same_hour then
       raise exception 'wish_duplicate' using errcode = 'PT422';
     end if;
@@ -279,10 +302,18 @@ create policy "wish_lanterns insert"
   to anon, authenticated
   with check (char_length(btrim(wish)) between 1 and 40);
 
--- update/delete 는 정책이 없어 애초에 막혀 있지만 권한도 명시적으로 회수
-revoke update, delete, truncate on public.wish_lanterns from anon, authenticated;
+-- 권한 최소화 : 방문자(anon/authenticated)는 읽기·등록만 가능.
+--   (Supabase 기본값은 모든 권한을 주기 때문에 먼저 전부 회수한 뒤 필요한 것만 다시 준다)
+revoke all on public.wish_lanterns     from anon, authenticated;
+grant  select, insert on public.wish_lanterns to anon, authenticated;
 revoke all on public.wish_banned_words from anon, authenticated;
 revoke all on public.wish_insert_log   from anon, authenticated;
+
+-- 내부 함수는 /rest/v1/rpc/... 로 외부에서 호출되지 않게 막는다
+--   (wish_to_jamo 에 아주 긴 문자열을 넣어 CPU 를 태우는 호출 방지. 트리거는 실행 시 EXECUTE 권한을 보지 않는다)
+revoke execute on function public.wish_squash(text)     from public, anon, authenticated;
+revoke execute on function public.wish_to_jamo(text)    from public, anon, authenticated;
+revoke execute on function public.wish_lanterns_guard() from public, anon, authenticated;
 
 -- ------------------------------------------------------------------
 -- 5. 운영 메모 (SQL Editor에서 수동 실행)

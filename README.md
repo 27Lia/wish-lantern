@@ -30,6 +30,7 @@
 ```
 index.html                 페이지(마크업 + 게임기 UI CSS)
 game.js                    Three.js 씬·게임 로직·말풍선·엔딩 시네마틱·클리어 증명서 캔버스·품질 단계
+audio.js                   Web Audio 합성 효과음(종소리·발소리·점프·공중제비·모닥불·피날레) — game.js에서 분리
 lanterns.js                모두의 등불 : Supabase REST(GET 목록·카운트 / POST 등록) + 시드 폴백
 supabase/schema.sql        wish_lanterns 테이블·RLS·서버 스팸 방어 트리거(금칙어·속도 제한)
 vendor/three.module.min.js three r170 최소화 빌드(≈0.7MB, 우선 로드)
@@ -75,6 +76,32 @@ python3 tools/smoke.py             # 스모크 테스트 (설치된 크롬은 CH
 - 이동 속도 3.6 → 5.2 units/s(1.44배), 걷기 사이클·발자국 간격 동일 비율로 상향
 - 말풍선 4곳 정상 표시/자동 소멸, 2연속 점프 앞구르기, 하늘 등불 탭 → 소원 말풍선
 - Supabase GET(목록·카운트) / POST(등록) 실제 프로젝트로 확인
+
+## 보안
+
+| 위협 | 방어 |
+| --- | --- |
+| 데이터 변조·삭제 | anon 은 `wish_lanterns` 에 **select / insert 만** 허용(나머지 권한 전부 회수) · RLS · `hidden`·`created_at` 은 서버가 덮어씀 |
+| 스팸·도배·욕설 | DB 트리거 `wish_lanterns_guard` : 금칙어(우회 표현 포함)·링크·연락처 차단 · 기기/IP별 등록 한도 · 같은 문구 중복 · 전체 폭주 한도 · **거절된 시도도 한도에 반영**(전체 한도엔 미반영 → 거절 연타로 남을 막는 DoS 불가) |
+| 대용량 입력 공격 | 트리거 맨 앞에서 200자 초과 즉시 거절(테이블 check 보다 먼저 CPU 를 쓰지 않도록) |
+| 내부 함수 악용 | `wish_squash`·`wish_to_jamo`·가드 함수의 EXECUTE 를 anon 에서 회수(`/rpc` 호출 불가) |
+| 서버 전용 테이블 | `wish_banned_words`·`wish_insert_log` 는 RLS + 권한 회수로 anon 접근 불가. IP 원문은 저장하지 않고 salt 해시만, 하루 뒤 삭제 |
+| XSS | 사용자 소원은 전부 `textContent` / canvas `fillText` 로만 출력(`innerHTML` 은 고정 문구뿐) |
+| 스크립트 삽입·외부 연결 | `Content-Security-Policy` : 스크립트는 같은 출처만, 연결은 이 사이트와 Supabase 프로젝트만 |
+| 공급망 | three.js 는 `vendor/` 에 자체 호스팅(외부 CDN 폴백 제거) |
+| 비밀키 | 공개용(publishable) 키만 사용 · 저장소 히스토리에 service_role 등 비밀키 없음(점검 완료) |
+
+### Supabase 대시보드에서 직접 확인할 설정
+- **Authentication → Sign In / Providers**: 이메일 가입(`Allow new users to sign up`)과 Anonymous sign-ins 를 **끄기**(로그인 기능을 쓰지 않으므로 공격면 축소)
+- **Project Settings → API → Max rows**: 기본 1000 → **200 정도로 낮추기**(전체 소원 긁어가기 완화)
+- **Project Settings → Billing**: 요금제가 Free 인지, Pro 라면 **Spend Cap** 이 켜져 있는지 확인
+- SQL 변경 후에는 `supabase/schema.sql` 전체를 SQL Editor 에서 다시 실행
+
+### 점검 방법
+```sh
+python3 tools/smoke.py     # 화면·CSP 위반 0건 포함
+```
+서버 보안(권한 차단·대용량 입력·거절 한도)은 임시 Postgres 에 `schema.sql` 을 올리고 anon 역할로 공격 시나리오를 돌려 확인했습니다.
 
 ## 배포 메모
 

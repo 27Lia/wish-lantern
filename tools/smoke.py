@@ -5,7 +5,7 @@
   python3 tools/smoke.py                # 정적 서버를 자동으로 띄워 검사
   CHROME_PATH=/path/to/chrome python3 tools/smoke.py   # 설치된 크롬을 쓰고 싶을 때
 
-검사: 로딩·콘솔 에러 0건 · 이동 · 탭 숨김 시 정지 · 점프 2번 앞구르기 · 품질 단계 · 링크/욕설 입력 거절
+검사: 로딩·콘솔 에러 0건 · 소리 토글 · 이동 · 탭 숨김 시 정지 · 점프 2번 앞구르기 · 품질 단계 · 링크/욕설 입력 거절
 (서버 쪽 Supabase에는 요청을 보내지 않는다: POST 차단)
 """
 import asyncio, os, sys, threading, http.server, socketserver, functools
@@ -55,6 +55,10 @@ async def main():
         check("스페이스 2번 → 앞구르기", await pg.evaluate("window.__WW.flip.active"))
         await pg.evaluate("window.__WW.setQuality(2)")
         check("품질 단계 변경", await pg.evaluate("window.__WW.quality") == 2)
+        m0 = await pg.evaluate("window.__WW.muted")
+        await pg.evaluate("document.getElementById('soundBtn').click()")
+        check("소리 켜기/끄기 토글(audio.js 연결)", await pg.evaluate("window.__WW.muted") != m0)
+        check("CSP 위반 0건", not [e for e in errs if "Content Security Policy" in e or "Refused" in e], "; ".join([e for e in errs if "Refused" in e][:2]))
         check("콘솔 에러 0건", not errs, "; ".join(errs[:3]))
         await b.close()
     srv.shutdown()
