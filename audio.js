@@ -148,31 +148,3 @@ export function audioSuspend() {
 export function audioResume() {
   try { if (actx) actx.resume(); } catch (e) { /* silent */ }
 }
-
-/* ---------------- 스케이트 : 속도에 따라 높낮이·볼륨이 변하는 얼음 긁는 소리 ---------------- */
-let skate = null;
-export function sfxSkateUpdate(speed, grounded) {
-  if (!actx || !noiseBuf) return;
-  if (!skate) {
-    const src = actx.createBufferSource();
-    src.buffer = noiseBuf;
-    src.loop = true;
-    const bp = actx.createBiquadFilter();
-    bp.type = 'bandpass';
-    bp.Q.value = 1.2;
-    const g = actx.createGain();
-    g.gain.value = 0;
-    src.connect(bp); bp.connect(g); g.connect(actx.destination);
-    src.start();
-    skate = { src, bp, g };
-  }
-  const t = actx.currentTime;
-  const k = Math.min(1, speed / 14);
-  const vol = muted || !grounded ? 0 : Math.min(1, speed / 2.5) * (0.018 + k * 0.07);
-  skate.bp.frequency.setTargetAtTime(1300 + k * 2600, t, 0.08);
-  skate.g.gain.setTargetAtTime(vol, t, 0.06);
-}
-export function sfxSkateStop() {
-  if (!actx || !skate) return;
-  skate.g.gain.setTargetAtTime(0, actx.currentTime, 0.05);
-}

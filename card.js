@@ -1,6 +1,5 @@
 /* 클리어 증명서 카드 (캔버스 1080×1350) — game.js에서 분리 */
 
-import { SKATE } from './world.js?v=20261216zf';
 export const DEFAULT_WISH = '올 겨울, 원하는 모든 일이 이루어지길';
 
 /* ---------------- wish card (canvas 1080×1350) : 게임 클리어 증명서 ---------------- */
@@ -290,8 +289,8 @@ export function buildWishCard(text) {
   g.textAlign = 'left';
   g.fillStyle = 'rgba(36,32,30,.72)';
   g.font = '700 24px "Galmuri11","Noto Sans KR",sans-serif';
-  g.fillText(SKATE ? '스케이트로 달려와' : '정상 모닥불에서', 118, 1102);
-  g.fillText(SKATE ? '소원을 띄웠어요' : '양과 함께 띄웠어요', 118, 1140);
+  g.fillText('정상 모닥불에서', 118, 1102);
+  g.fillText('양과 함께 띄웠어요', 118, 1140);
 
   /* 스탬프 도장 */
   g.save();
