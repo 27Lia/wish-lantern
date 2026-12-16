@@ -1,10 +1,22 @@
 # 소원 등불 (wish-lantern)
 
-눈 덮인 3D 겨울마을을 **아기 양 캐릭터로 직접 걸어 다니며** 소원 불씨(작은 등불) 5개를 모으고,
-산 정상 모닥불에서 **소원을 적어 밤하늘로 등불을 띄우는** Three.js 웹게임입니다.
+![소원 등불](og.jpg)
 
-- 라이브: https://27lia.github.io/wish-lantern/
-- 실행: 정적 서버로 열어 주세요 (`vendor/three.module.js` 상대 경로. `file://`은 모듈 로드 차단)
+> **2027 정미년, 양의 해를 맞는 새해 소원 웹게임.**
+> 설치 없이 브라우저에서 바로 — 눈 덮인 3D 겨울마을을 아기 양과 걸으며 불빛 5개를 모으고,
+> 정상 모닥불에서 소원을 적으면 **황금 등불이 밤하늘로 떠오릅니다.** 다른 사람들이 띄운 소원 등불도 하늘에서 만날 수 있어요.
+
+- **라이브**: https://27lia.github.io/wish-lantern/
+- **플레이 시간**: 약 3~5분 · PC(WASD·Space)·모바일(조이스틱·점프 버튼) 모두 지원
+- **기술**: Three.js r170 · Web Audio 합성 사운드 · Supabase(소원 저장, RLS + 서버 스팸 방어) · GitHub Pages(정적 호스팅, 빌드 도구 없음)
+- **로컬 실행**: 정적 서버로 열어 주세요 (`python3 -m http.server 8765`). `file://`은 모듈 로드가 막혀요.
+
+### 이렇게 즐겨요
+1. 시작 화면에서 **게임 시작** → 마을 입구에서 출발
+2. 조이스틱(PC는 WASD)으로 걷고, 빛나는 **불빛 5개**를 모아요 (나침반이 방향을 알려 줘요)
+3. 마을 입구 **소원 게시판**에서 다른 사람들의 소원을 구경해요
+4. 정상 모닥불에서 **내 소원**을 적고 등불을 날려요
+5. 「게임 클리어 증명서」 카드를 저장하거나 친구에게 공유해요
 
 ## 게임 내용
 
@@ -12,6 +24,7 @@
 | --- | --- |
 | 캐릭터 | 로우폴리 아기 양(양털 몸통·비니·목도리·가방, 2027 정미년). 걷기/팔 흔들기/꼬리 흔들기/점프, 눈 발자국·눈 보풀 |
 | 장난 모션 | 점프(스페이스)를 0.6초 안에 2번 → 앞구르기(공중제비, 한 바퀴 회전), 가만히 서 있으면 고개 갸웃·꼬리 살랑·두리번·살짝 콩 |
+| 마을 소품 | 선물 상자, 썰매, 눈토끼, 우체통, 벤치, 장작더미, 눈 쌓인 항아리, 전구 달린 장식 트리 (`props.js`) |
 | 맵 | 눈 덮인 소나무 숲, 구불구불한 눈길과 울타리, 나무다리, 가로등, 오두막, 눈사람, 정상 모닥불, 눈 내림 |
 | 겨울 디테일 | 다리 아래 **얼어붙은 개울 빙판**(균열·서리·햇빛 글린트 셰이더 + 다리 반사), 오두막 창문 불빛 펄스 |
 | 말풍선 | 눈사람·오두막 문 앞·나무다리·모닥불을 지나면 머리 위에 위트 있는 HUD 말풍선이 툭 (같은 대사 반복 방지 쿨다운) |
@@ -29,23 +42,29 @@
 
 ```
 index.html                 페이지(마크업 + 게임기 UI CSS)
-game.js                    Three.js 씬·게임 로직·말풍선·엔딩 시네마틱·클리어 증명서 캔버스·품질 단계
-audio.js                   Web Audio 합성 효과음(종소리·발소리·점프·공중제비·모닥불·피날레) — game.js에서 분리
+game.js                    게임 본체 : 씬·이동·카메라·말풍선·엔딩 시네마틱·품질 단계·UI 연결
+world.js                   지형 높이·길(pathX)·주요 좌표·난수 헬퍼 (game.js에서 분리)
+sheep.js                   아기 양 캐릭터 모델 (game.js에서 분리)
+props.js                   마을 소품(선물·썰매·눈토끼·우체통·벤치·장작·항아리·장식 트리)
+card.js                    클리어 증명서 카드 캔버스 1080×1350 (game.js에서 분리)
+audio.js                   Web Audio 합성 효과음(종소리·발소리·점프·공중제비·모닥불·피날레)
 lanterns.js                모두의 등불 : Supabase REST(GET 목록·카운트 / POST 등록) + 시드 폴백
 supabase/schema.sql        wish_lanterns 테이블·RLS·서버 스팸 방어 트리거(금칙어·속도 제한)
 vendor/three.module.min.js three r170 최소화 빌드(≈0.7MB, 우선 로드)
 vendor/three.module.js     three r170 원본(최소화 빌드 로드 실패 시 폴백)
-og.jpg                     1200×900 공유 이미지
-make_og.py                 og 이미지 생성 스크립트
-tools/smoke.py             Playwright 스모크 테스트 (이동·탭 숨김·앞구르기·품질·콘솔 에러)
+og.jpg                     1200×900 공유 이미지 (tools/make_og.py 로 게임 화면에서 생성)
+tools/smoke.py             Playwright 스모크 테스트 (이동·탭 숨김·앞구르기·품질·콘솔 에러·CSP)
+tools/make_og.py           공유 이미지 생성
 tools/bump-version.sh      캐시 버스팅 ?v= 한 번에 올리기
+.github/workflows/smoke.yml  push 마다 스모크 테스트 실행
 ```
 
 ### 개발 도구
 
 ```sh
 python3 -m http.server 8765        # 로컬 실행
-tools/bump-version.sh              # 배포 전 ?v= 올리기 (index.html · game.js)
+tools/bump-version.sh              # 배포 전 ?v= 올리기 (index.html · 루트 *.js)
+python3 tools/make_og.py           # 공유 이미지(og.jpg) 다시 만들기
 pip install playwright && playwright install chromium
 python3 tools/smoke.py             # 스모크 테스트 (설치된 크롬은 CHROME_PATH 로 지정)
 ```

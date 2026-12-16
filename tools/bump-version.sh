@@ -1,5 +1,5 @@
 #!/bin/sh
-# 캐시 버스팅 버전(?v=...)을 index.html · game.js 에서 한 번에 올린다.
+# 캐시 버스팅 버전(?v=...)을 index.html · 루트 *.js 에서 한 번에 올린다.
 #   사용: tools/bump-version.sh            (오늘 날짜 + 다음 알파벳 자동)
 #         tools/bump-version.sh 20261217a  (직접 지정)
 set -e
@@ -15,5 +15,5 @@ else
     *) new="${today}a" ;;
   esac
 fi
-sed -i.bak "s/v=$cur/v=$new/g" index.html game.js && rm -f index.html.bak game.js.bak
+for f in index.html ./*.js; do sed -i.bak "s/v=$cur/v=$new/g" "$f" && rm -f "$f.bak"; done
 echo "v=$cur → v=$new"

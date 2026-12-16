@@ -6,7 +6,7 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>소원 등불</title>
-<meta name="description" content="눈 덮인 마을을 양과 걸어 다니며 불빛 5개를 모으는 3D 웹게임. 정상 모닥불에서 소원을 적으면 밤하늘로 등불이 떠오릅니다.">
+<meta name="description" content="눈 덮인 마을을 양과 걸어 다니며 불빛 5개를 모으는 3D 웹게임. 정상 모닥불에서 새해 소원을 적으면 밤하늘로 등불이 떠오릅니다. 2027 정미년, 양의 해를 맞는 소원 등불.">
 <meta name="theme-color" content="#FFF9EC">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -14,15 +14,15 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://27lia.github.io/wish-lantern/">
 <meta property="og:title" content="소원 등불">
-<meta property="og:description" content="눈 덮인 마을을 걸어 불빛 5개를 모아 보세요. 정상에서 소원을 적으면 등불이 밤하늘로 떠오릅니다.">
-<meta property="og:image" content="https://27lia.github.io/wish-lantern/og.jpg">
+<meta property="og:description" content="눈 덮인 마을을 걸어 불빛 5개를 모아 보세요. 정상에서 새해 소원을 적으면 등불이 밤하늘로 떠오릅니다. 2027 양의 해 소원 웹게임.">
+<meta property="og:image" content="https://27lia.github.io/wish-lantern/og.jpg?v=2">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="900">
 <meta property="og:locale" content="ko_KR">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="소원 등불">
-<meta name="twitter:description" content="3D 겨울마을을 걸어 불빛 5개를 모으고, 정상에서 등불을 밤하늘로 띄우는 게임">
-<meta name="twitter:image" content="https://27lia.github.io/wish-lantern/og.jpg">
+<meta name="twitter:description" content="3D 겨울마을을 걸어 불빛 5개를 모으고, 정상에서 새해 소원 등불을 밤하늘로 띄우는 2027 양의 해 게임">
+<meta name="twitter:image" content="https://27lia.github.io/wish-lantern/og.jpg?v=2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
@@ -59,6 +59,9 @@
   [hidden]{display:none !important;}
   button{font-family:inherit;font-weight:700;color:inherit;border:0;background:none;cursor:pointer;}
   #app{position:fixed;inset:0;overflow:hidden;isolation:isolate;}
+  html,body{touch-action:manipulation;}
+  #app{-webkit-user-select:none;user-select:none;}
+  #app input,#app textarea{-webkit-user-select:text;user-select:text;}
   #scene{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;background:#0d1721;}
 
   .vignette{
@@ -130,17 +133,19 @@
 
   /* 모두의 등불 카운터 : 게임기 배지 */
   #lanternBadge{
-    position:absolute;top:calc(var(--safe-t) + 60px);right:14px;
-    display:inline-flex;align-items:center;gap:5px;
-    padding:6px 10px 6px 8px;border-radius:11px;
+    height:40px;display:inline-flex;align-items:center;gap:5px;
+    padding:0 11px 0 9px;border-radius:12px;
     background:var(--cream);border:var(--line);box-shadow:var(--hard-sm);
-    font-size:11.5px;font-weight:900;color:var(--ink);
+    font-size:11.5px;font-weight:900;color:var(--ink);white-space:nowrap;
     font-variant-numeric:tabular-nums;letter-spacing:-.01em;
     pointer-events:auto;transition:transform .08s ease, box-shadow .08s ease;
   }
+  /* 좁은 화면 : 아이콘 + 개수만 */
+  @media (max-width:440px){ #lanternBadge .lbl,#lanternBadge .more{display:none;} }
   #lanternBadge:active{transform:translateY(3px);box-shadow:none;}
   #lanternBadge .lantern-ico{width:15px;height:15px;display:block;flex:0 0 15px;}
   #lanternBadge .num{color:var(--orange);}
+  #lanternBadge .more{margin-left:2px;padding-left:6px;border-left:2px solid var(--ink);color:var(--green,#2E8B57);}
   #lanternBadge.pulse{animation:badgePop .34s ease;}
   @keyframes badgePop{0%{transform:scale(1);}45%{transform:scale(1.08);}100%{transform:scale(1);}}
 
@@ -418,6 +423,8 @@
     width:24px;height:24px;flex:0 0 24px;border-radius:8px;display:grid;place-items:center;
     background:var(--cream-2);border:2.5px solid var(--ink);font-style:normal;font-size:11px;
   }
+  /* 터치 기기에서는 키보드 안내를 숨긴다 (웹/PC에서만 표시) */
+  @media (hover:none) and (pointer:coarse){ .footnote,.pc-note{display:none !important;} }
   .pc-note{margin:10px 0 0;text-align:center;font-size:10px;font-weight:700;color:rgba(36,32,30,.45);}
 
   .btn{
@@ -582,29 +589,28 @@
   <div class="hud">
     <div class="topbar">
       <div class="brand">
-        <div class="brand-name">🐑 소원 등불</div>
         <div class="pouchbar" id="pouchbar">
-          <svg class="pip" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6.2" width="12" height="11.6" rx="5.4" fill="#FFC94A" stroke="#24201E" stroke-width="2"/><path d="M9.3 4.2h5.4" stroke="#24201E" stroke-width="2" stroke-linecap="round"/><rect x="9.7" y="18.2" width="4.6" height="2.4" rx="1" fill="#F06438" stroke="#24201E" stroke-width="1.6"/></svg>
-          <svg class="pip" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6.2" width="12" height="11.6" rx="5.4" fill="#FFC94A" stroke="#24201E" stroke-width="2"/><path d="M9.3 4.2h5.4" stroke="#24201E" stroke-width="2" stroke-linecap="round"/><rect x="9.7" y="18.2" width="4.6" height="2.4" rx="1" fill="#F06438" stroke="#24201E" stroke-width="1.6"/></svg>
-          <svg class="pip" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6.2" width="12" height="11.6" rx="5.4" fill="#FFC94A" stroke="#24201E" stroke-width="2"/><path d="M9.3 4.2h5.4" stroke="#24201E" stroke-width="2" stroke-linecap="round"/><rect x="9.7" y="18.2" width="4.6" height="2.4" rx="1" fill="#F06438" stroke="#24201E" stroke-width="1.6"/></svg>
-          <svg class="pip" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6.2" width="12" height="11.6" rx="5.4" fill="#FFC94A" stroke="#24201E" stroke-width="2"/><path d="M9.3 4.2h5.4" stroke="#24201E" stroke-width="2" stroke-linecap="round"/><rect x="9.7" y="18.2" width="4.6" height="2.4" rx="1" fill="#F06438" stroke="#24201E" stroke-width="1.6"/></svg>
-          <svg class="pip" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6.2" width="12" height="11.6" rx="5.4" fill="#FFC94A" stroke="#24201E" stroke-width="2"/><path d="M9.3 4.2h5.4" stroke="#24201E" stroke-width="2" stroke-linecap="round"/><rect x="9.7" y="18.2" width="4.6" height="2.4" rx="1" fill="#F06438" stroke="#24201E" stroke-width="1.6"/></svg>
+          <svg class="pip" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.7 6.3 6.7.6-5.1 4.4 1.6 6.6L12 17l-5.9 3.5 1.6-6.6L2.6 9.5l6.7-.6z" fill="#FFD84A" stroke="#24201E" stroke-width="1.8" stroke-linejoin="round"/></svg>
+          <svg class="pip" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.7 6.3 6.7.6-5.1 4.4 1.6 6.6L12 17l-5.9 3.5 1.6-6.6L2.6 9.5l6.7-.6z" fill="#FFD84A" stroke="#24201E" stroke-width="1.8" stroke-linejoin="round"/></svg>
+          <svg class="pip" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.7 6.3 6.7.6-5.1 4.4 1.6 6.6L12 17l-5.9 3.5 1.6-6.6L2.6 9.5l6.7-.6z" fill="#FFD84A" stroke="#24201E" stroke-width="1.8" stroke-linejoin="round"/></svg>
+          <svg class="pip" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.7 6.3 6.7.6-5.1 4.4 1.6 6.6L12 17l-5.9 3.5 1.6-6.6L2.6 9.5l6.7-.6z" fill="#FFD84A" stroke="#24201E" stroke-width="1.8" stroke-linejoin="round"/></svg>
+          <svg class="pip" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.7 6.3 6.7.6-5.1 4.4 1.6 6.6L12 17l-5.9 3.5 1.6-6.6L2.6 9.5l6.7-.6z" fill="#FFD84A" stroke="#24201E" stroke-width="1.8" stroke-linejoin="round"/></svg>
           <span class="cnt" id="pouchCount">0/5</span>
         </div>
       </div>
       <div class="top-actions">
+      <button id="lanternBadge" aria-label="모두의 등불 보기 — 소원 게시판 열기">
+        <svg class="lantern-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="5.6" fill="#FFC94A" stroke="#24201E" stroke-width="2"/><path d="M9.3 4h5.4" stroke="#24201E" stroke-width="2" stroke-linecap="round"/><rect x="9.7" y="18.4" width="4.6" height="2.4" rx="1" fill="#F06438" stroke="#24201E" stroke-width="1.6"/><circle cx="12" cy="12" r="2.2" fill="#FFF9EC"/></svg>
+        <span class="lbl">모두의 등불</span>
+        <span class="cnt"><span class="num" id="lanternNum">—</span>개</span>
+        <span class="more" aria-hidden="true">보기 ›</span>
+      </button>
         <button id="soundBtn" class="icon-btn" aria-label="소리 켜기/끄기">
           <svg id="sndOn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3L12 5v14l-5-4.5H4z"/><path d="M16 9a4 4 0 0 1 0 6"/><path d="M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg>
           <svg id="sndOff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" hidden><path d="M4 9.5h3L12 5v14l-5-4.5H4z"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></svg>
         </button>
       </div>
     </div>
-
-    <button id="lanternBadge" aria-label="모두의 등불">
-      <svg class="lantern-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="5.6" fill="#FFC94A" stroke="#24201E" stroke-width="2"/><path d="M9.3 4h5.4" stroke="#24201E" stroke-width="2" stroke-linecap="round"/><rect x="9.7" y="18.4" width="4.6" height="2.4" rx="1" fill="#F06438" stroke="#24201E" stroke-width="1.6"/><circle cx="12" cy="12" r="2.2" fill="#FFF9EC"/></svg>
-      <span>모두의 등불</span>
-      <span class="cnt"><span class="num" id="lanternNum">—</span>개</span>
-    </button>
 
     <div id="bubble" aria-live="polite"><span class="who" id="bubbleWho">눈사람</span><span id="bubbleText"></span></div>
 
@@ -632,9 +638,9 @@
   <div id="intro">
     <div class="win intro-win">
       <div class="tab">🐑 소원 등불</div>
-      <p class="kicker">겨울마을 3D 게임</p>
+      <p class="kicker">2027 정미년 · 겨울마을 3D 게임</p>
       <h1>양과 함께<br><em>불빛 다섯</em>을 모아요</h1>
-      <p class="lead">눈 덮인 마을을 걸어 불빛 5개를 모아요. 정상 모닥불에서 소원을 적으면 등불이 밤하늘로 떠오릅니다.</p>
+      <p class="lead">눈 덮인 마을을 걸어 불빛 5개를 모아요. 정상 모닥불에서 새해 소원을 적으면 등불이 밤하늘로 떠오릅니다.</p>
       <div class="howto">
         <div><i>◕</i>왼쪽 조이스틱으로 걷고, 화면을 끌어 시점을 돌려요</div>
         <div><i>↑</i>점프(스페이스)를 두 번 연달아 누르면 앞구르기를 해요</div>
@@ -653,7 +659,7 @@
       <div class="tab">🐑 소원 적기</div>
       <p class="eyebrow">불빛 5개 · 정상 도착</p>
       <h2>밤하늘에 띄울 소원을 적어요</h2>
-      <p class="hint">적은 소원은 등불이 되어 밤하늘로 올라가요.</p>
+      <p class="hint">적은 소원은 등불이 되어 밤하늘로 올라가요. 양의 해, 어떤 한 해가 되면 좋을까요?</p>
       <div class="wish-field">
         <input id="wishInput" class="wish-input" type="text" maxlength="40" autocomplete="off"
                placeholder="예) 올 겨울, 하고 싶은 걸 다 해내기" enterkeyhint="done">
@@ -743,6 +749,6 @@
   </div>
 </div>
 
-<script type="module" src="./game.js?v=20261216t"></script>
+<script type="module" src="./game.js?v=20261216z"></script>
 </body>
 </html>

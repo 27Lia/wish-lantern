@@ -20,7 +20,6 @@ jobs:
           playwright install --with-deps chromium
       - name: JS 문법 검사
         run: |
-          node --check game.js
-          node --check lanterns.js
+          for f in *.js; do node --check "$f"; done
       - name: 스모크 테스트
         run: python3 tools/smoke.py
