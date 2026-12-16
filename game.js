@@ -12,6 +12,7 @@ import {
 
 import { cardCanvas, buildWishCard, wrapBalanced, getCardUrl, clearCardUrl, DEFAULT_WISH } from './card.js?v=20261216z';
 import { createSheep } from './sheep.js?v=20261216z';
+import { createLambs } from './lambs.js?v=20261216z';
 import { buildProps } from './props.js?v=20261216z';
 import {
   clamp, lerp, smooth, easeInOut, rnd, rndRange, STREAM_Z, STREAM_HALF, pathX, groundHeightBase, groundHeight,
@@ -252,12 +253,12 @@ const treeData = [];
   for (let z = startZ; z > endZ; z -= 3.6) {
     const cx = pathX(z);
     for (let side = -1; side <= 1; side += 2) {
-      if (rnd() < 0.22) continue;
-      const off = rndRange(6.5, 26) * side;
-      const x = cx + off + rndRange(-2, 2);
-      const zz = z + rndRange(-1.6, 1.6);
+      if (rnd() < 0.3) continue;
+      const off = rndRange(9, 26) * side;
+      const x = cx + off + rndRange(-1, 1);
+      const zz = z + rndRange(-1, 1);
       if (Math.abs(x - BX) < 7 && Math.abs(zz - BZ) < 8) continue;
-      if (Math.abs(x - pathX(zz)) < 5.4) continue;
+      if (Math.abs(x - pathX(zz)) < 8.5) continue;
       if (Math.hypot(x - CABIN_X, zz - CABIN_Z) < 7.5) continue;
       if (Math.hypot(x - BOARD_X, zz - BOARD_Z) < 6.4) continue;
       const campD = Math.hypot(x - CAMP_X, zz - CAMP_Z);
@@ -329,10 +330,10 @@ function makeInstanced(geo, mat, list, place, castShadow = true) {
   const rockGeo = new THREE.DodecahedronGeometry(0.6, 0);
   const rockMat = new THREE.MeshStandardMaterial({ color: 0xdfe9f5, roughness: 0.95, flatShading: true });
   const rocks = [];
-  for (let i = 0; i < 34; i++) {
+  for (let i = 0; i < 22; i++) {
     const z = rndRange(-66, 44);
     const x = pathX(z) + rndRange(-24, 24);
-    if (Math.abs(x - pathX(z)) < 4) continue;
+    if (Math.abs(x - pathX(z)) < 9) continue;
     if (Math.hypot(x - CABIN_X, z - CABIN_Z) < 5) continue;
     if (Math.hypot(x - BOARD_X, z - BOARD_Z) < 5) continue;
     rocks.push({ x, z, s: rndRange(0.5, 1.5), r: rnd() * 6.28 });
@@ -561,7 +562,7 @@ const wishBoard = (() => {
     [-1, 1].forEach((side) => {
       /* 소원 게시판 앞은 울타리를 벌려 둔다(들어가려는 자리) */
       if (side === boardSide && Math.abs(z - BOARD_Z) < 4.6) return;
-      posts.push({ x: cx + side * 3.3, z: z + side * 0.25, h: 1 + rnd() * 0.28 });
+      posts.push({ x: cx + side * 3.3, z: z + side * 0.25, h: 1.1 + rnd() * 0 });
     });
   }
   const postGeo = new THREE.BoxGeometry(0.115, 0.8, 0.115);
@@ -1076,9 +1077,9 @@ const village = buildProps(THREE, scene);
   const moundGeo = new THREE.SphereGeometry(1, 8, 6);
   const moundMat = new THREE.MeshStandardMaterial({ color: 0xf4f9ff, roughness: 0.9, flatShading: true });
   const mounds = [];
-  for (let i = 0; i < 90; i++) {
+  for (let i = 0; i < 60; i++) {
     const z = rndRange(-66, 44);
-    const off = rndRange(3.2, 16) * (rnd() < 0.5 ? -1 : 1);
+    const off = rndRange(6, 18) * (rnd() < 0.5 ? -1 : 1);
     const x = pathX(z) + off;
     if (Math.abs(x - BX) < 5 && Math.abs(z - BZ) < 6) continue;
     if (Math.hypot(x - CABIN_X, z - CABIN_Z) < 4.5) continue;
@@ -1513,6 +1514,7 @@ scene.add(snowPts);
 
 /* ---------------- character : 겨울 아기 양 (2027 정미년) → sheep.js ---------------- */
 const sheep = createSheep(THREE, scene);
+const lambsCrew = createLambs(THREE, scene, floorAt, { x: START_X, z: START_Z });
 /* ---------------- collectible : 불빛 (별빛 수정) ---------------- */
 /* 수집 '불빛' : 하늘의 등불(종이 등불 모양)과 확실히 구분되도록 반짝이는 '별빛 수정' 모양으로 만든다 */
 const emberCrystalMat = new THREE.MeshStandardMaterial({
@@ -3082,6 +3084,7 @@ function loop() {
 
   updatePlayer(dt);
   updateSheep(dt);
+  lambsCrew.update(dt, t, player, state !== 'intro');
   updateBoardProximity();
   updateCine(dt, t);
   updateCamera(dt);

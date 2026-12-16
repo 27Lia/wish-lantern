@@ -35,9 +35,9 @@ export function buildProps(THREE, scene) {
     const a = gift(0.7, 0xc4553f, 0xf4e4cd); g.add(a);
     const b = gift(0.5, 0x2f7d5b, 0xf0c75e); b.position.set(0.62, 0, 0.18); b.rotation.y = 0.5; g.add(b);
     const c = gift(0.4, 0x4a6fa5, 0xf4e4cd); c.position.set(0.1, 0.7, 0); c.rotation.y = 0.3; g.add(c);
-    put(g, 35.5, -4.6, 0.4);
+    put(g, 35.5, -5.5, 0);
   }
-  { const g = gift(0.6, 0xe8a23c, 0xc4553f); put(g, -40, 5.4, -0.5); }
+  { const g = gift(0.6, 0xe8a23c, 0xc4553f); put(g, -40, 5.5, 0); }
 
   /* 썰매 */
   {
@@ -53,7 +53,7 @@ export function buildProps(THREE, scene) {
     const rope = mesh(new THREE.TorusGeometry(0.28, 0.012, 4, 14), MS(0xc4553f), 1.15, 0.28, 0);
     rope.rotation.y = Math.PI / 2; g.add(rope);
     const sc = mesh(new THREE.SphereGeometry(0.4, 8, 5, 0, Math.PI * 2, 0, Math.PI * 0.4), snowM, -0.1, 0.32, 0); sc.scale.set(1.4, 0.45, 0.8); g.add(sc);
-    put(g, 18, 5.6, 2.3);
+    put(g, 18, 6, 0);
   }
 
   /* 눈토끼 */
@@ -68,7 +68,7 @@ export function buildProps(THREE, scene) {
     });
     return g;
   }
-  put(bunny(), 29, -7.2, 0.6); put(bunny(), 14, 7.5, -0.9); put(bunny(), -28, -6.4, 2.2);
+  put(bunny(), 29, -7, 0.5); put(bunny(), 14, 7, -0.5); put(bunny(), -28, -7, 0.5);
 
   /* 우체통 */
   {
@@ -80,7 +80,7 @@ export function buildProps(THREE, scene) {
     g.add(box(0.52, 0.26, 0.56, red, 0, 1.09, 0));
     const flag = box(0.04, 0.2, 0.12, MS(0xf0c75e), 0.28, 1.3, 0); g.add(flag);
     const sc = mesh(new THREE.SphereGeometry(0.28, 8, 5, 0, Math.PI * 2, 0, Math.PI * 0.4), snowM, 0, 1.4, 0); sc.scale.set(1, 0.6, 1.1); g.add(sc);
-    put(g, 11.5, 4.9, -1.2);
+    put(g, 11.5, 5.5, 0);
   }
 
   /* 벤치 */
@@ -90,7 +90,7 @@ export function buildProps(THREE, scene) {
     g.add(box(1.5, 0.4, 0.07, wood, 0, 0.85, -0.22).rotateX(-0.12));
     [-0.62, 0.62].forEach((x) => { g.add(box(0.08, 0.5, 0.45, woodDark, x, 0.25, 0)); });
     const sc = mesh(new THREE.SphereGeometry(0.5, 8, 5, 0, Math.PI * 2, 0, Math.PI * 0.4), snowM, 0, 0.55, 0); sc.scale.set(1.5, 0.3, 0.45); g.add(sc);
-    put(g, -6.5, -4.6, Math.PI / 2 + 0.15);
+    put(g, -6.5, -5.5, Math.PI / 2);
   }
 
   /* 장작더미 + 항아리 (오두막 옆) */
@@ -138,7 +138,7 @@ export function buildProps(THREE, scene) {
     }
     const star = mesh(new THREE.OctahedronGeometry(0.17), new THREE.MeshStandardMaterial({ color: 0xffe08a, emissive: 0xffc94a, emissiveIntensity: 1.6 }), 0, 3.0, 0);
     star.scale.set(1, 1, 0.45); g.add(star);
-    put(g, 36, 7.4, 0);
+    put(g, 36, 6, 0);
     g.scale.setScalar(1.15);
   }
 
@@ -153,8 +153,8 @@ export function buildProps(THREE, scene) {
     [-1, 1].forEach((s) => { const arm = box(0.4, 0.035, 0.035, woodDark, s * 0.36, 0.62, 0); arm.rotation.z = s * -0.5; g.add(arm); });
     return g;
   }
-  put(kidSnowman(0x4a6fa5, 0xf0c75e), 24.5, -8.8, 0.7);
-  put(kidSnowman(0xc4553f, 0x2f7d5b), -33, 8.4, -0.8);
+  put(kidSnowman(0x4a6fa5, 0xf0c75e), 24.5, -8, 0.4);
+  put(kidSnowman(0xc4553f, 0x2f7d5b), -33, 8, -0.4);
 
   /* 정상 오르는 길 : 나무 계단(디딤판) + 소원 문(홍살문) + 등롱 기둥
      디딤판은 지면과 거의 맞닿게 놓아(+4cm) 걷는 데 걸리지 않고, 계단 느낌만 낸다 */
