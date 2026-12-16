@@ -4,25 +4,24 @@
    Three.js 3D winter village walking mini-game
    ========================================================= */
 
-import { loadLanterns, postLantern, validateWish, isConfigured } from './lanterns.js?v=20261216zf';
+import { loadLanterns, postLantern, validateWish, isConfigured } from './lanterns.js?v=20261216zg';
 import {
   audioInit, bell, sfxCollect, sfxStep, sfxJump, sfxFlip, sfxIgnite, sfxFinale,
-  isMuted, setMuted, audioSuspend, audioResume, sfxSkateUpdate
-} from './audio.js?v=20261216zf';
+  isMuted, setMuted, audioSuspend, audioResume
+} from './audio.js?v=20261216zg';
 
-import { cardCanvas, buildWishCard, wrapBalanced, getCardUrl, clearCardUrl, DEFAULT_WISH } from './card.js?v=20261216zf';
-import { createBgm } from './bgm.js?v=20261216zf';
-import { initShare } from './share.js?v=20261216zf';
-import { createSheep } from './sheep.js?v=20261216zf';
-import { createLambs } from './lambs.js?v=20261216zf';
-import { buildProps } from './props.js?v=20261216zf';
+import { cardCanvas, buildWishCard, wrapBalanced, getCardUrl, clearCardUrl, DEFAULT_WISH } from './card.js?v=20261216zg';
+import { createBgm } from './bgm.js?v=20261216zg';
+import { initShare } from './share.js?v=20261216zg';
+import { createSheep } from './sheep.js?v=20261216zg';
+import { createLambs } from './lambs.js?v=20261216zg';
+import { buildProps } from './props.js?v=20261216zg';
 import {
   clamp, lerp, smooth, easeInOut, rnd, rndRange, STREAM_Z, STREAM_HALF, pathX, groundHeightBase, groundHeight,
   BX, BZ, BRIDGE_LEN, BRIDGE_W, BY, CABIN_Z, CABIN_X, CAMP_Z, CAMP_X, CAMP_GY, START_Z, START_X,
   BOARD_Z, BOARD_OFF, BOARD_X, BOARD_GY, BOARD_RADIUS, BOARD_YAW, MOVE_SPEED, SNOW_Z, SNOW_X, CABIN_GY,
-  onBridge, floorAt, SKATE
-} from './world.js?v=20261216zf';
-import { stepSkate } from './skate.js?v=20261216zf';
+  onBridge, floorAt
+} from './world.js?v=20261216zg';
 
 const SOURCES = [
   './vendor/three.module.min.js',   /* r170 최소화(≈0.7MB) → 실패 시 원본 */
@@ -252,7 +251,7 @@ scene.add(ground);
 /* ---------------- trees (instanced) ---------------- */
 const treeData = [];
 {
-  const startZ = 44, endZ = SKATE ? -116 : -84;
+  const startZ = 44, endZ = -84;
   for (let z = startZ; z > endZ; z -= 3.6) {
     const cx = pathX(z);
     for (let side = -1; side <= 1; side += 2) {
@@ -266,7 +265,7 @@ const treeData = [];
       if (Math.hypot(x - BOARD_X, zz - BOARD_Z) < 9) continue;
       const campD = Math.hypot(x - CAMP_X, zz - CAMP_Z);
       if (campD < 6.8) continue;
-      if (Math.abs(x) > 74 || Math.abs(zz) > (SKATE ? 112 : 74)) continue;
+      if (Math.abs(x) > 74 || Math.abs(zz) > 74) continue;
       treeData.push({ x, z: zz, s: rndRange(0.72, 1.35), r: rndRange(0, Math.PI * 2) });
     }
   }
@@ -1516,7 +1515,7 @@ snowPts.frustumCulled = false;
 scene.add(snowPts);
 
 /* ---------------- character : 겨울 아기 양 (2027 정미년) → sheep.js ---------------- */
-const sheep = createSheep(THREE, scene, { skates: SKATE });
+const sheep = createSheep(THREE, scene);
 const lambsCrew = createLambs(THREE, scene, floorAt, { x: START_X, z: START_Z });
 /* ---------------- collectible : 불빛 (별빛 수정) ---------------- */
 /* 수집 '불빛' : 하늘의 등불(종이 등불 모양)과 확실히 구분되도록 반짝이는 '별빛 수정' 모양으로 만든다 */
@@ -1563,13 +1562,7 @@ function buildEmber() {
   return { group: g, ring, glow };
 }
 
-const ITEM_SPOTS = SKATE ? [
-  { x: pathX(-74) - 3.7, z: -74, name: '출발 언덕' },
-  { x: pathX(-54) + 3.7, z: -54, name: '긴 내리막' },
-  { x: pathX(-32) - 3.7, z: -32, name: '소나무 사이' },
-  { x: BX, z: BZ + 0.4, name: '나무다리 위' },
-  { x: pathX(27) + 3.7, z: 27, name: '모닥불 앞 활강' }
-] : [
+const ITEM_SPOTS = [
   { x: pathX(30) + 2.8, z: 30, name: '숲길 입구' },
   { x: pathX(16) - 3.4, z: 16, name: '소나무 아래' },
   { x: BX, z: BZ + 0.4, name: '나무다리 위' },
@@ -1735,9 +1728,8 @@ const player = {
   pos: new THREE.Vector3(START_X, floorAt(START_X, START_Z), START_Z),
   vy: 0,
   onGround: true,
-  facing: SKATE ? 0 : Math.PI,
+  facing: Math.PI,
   speed: 0,
-  steer: 0,
   animT: 0,
   moving: false,
   stepTimer: 0,
@@ -1864,8 +1856,6 @@ let camYaw = 0;
 let camPitch = 0.25;
 const camDist = 9.6;
 let dragging = false, dragId = null, lastX = 0, lastY = 0;
-let lastDragT = 0;   /* 스케이트 모드 : 손으로 돌린 뒤 잠시 뒤에 카메라가 다시 진행 방향 뒤로 */
-let lastFov = 55;
 
 canvas.addEventListener('pointerdown', (e) => {
   dragging = true;
@@ -1883,7 +1873,6 @@ canvas.addEventListener('pointermove', (e) => {
   lastX = e.clientX;
   lastY = e.clientY;
   tapMoved += Math.abs(dx) + Math.abs(dy);
-  lastDragT = performance.now();
   camYaw -= dx * 0.0072;
   camPitch = clamp(camPitch + dy * 0.0042, -0.85, 1.02);   /* 0.06 아래로 내리면 시선이 하늘 쪽으로 들린다 */
 });
@@ -1944,7 +1933,7 @@ function collect(item) {
   showToast('불빛 ' + collectedCount + '/5 · ' + item.name);
   if (collectedCount >= 5) {
     sfxIgnite();
-    setTimeout(() => showToast(SKATE ? '불빛을 다 모았어요 · 모닥불로 내려가요' : '불빛을 다 모았어요 · 정상으로 가요', 2600), 900);
+    setTimeout(() => showToast('불빛을 다 모았어요 · 정상으로 가요', 2600), 900);
   }
 }
 
@@ -1957,48 +1946,6 @@ function angleLerp(a, b, t) {
 }
 
 const inputVec = new THREE.Vector2();
-
-const skater = { x: 0, z: 0, vx: 0, vz: 0, facing: 0 };
-const SKATE_TERRAIN = {
-  height: floorAt,
-  ice: (x, z) => Math.abs(z - STREAM_Z) < STREAM_HALF - 1.2 && !onBridge(x, z)
-};
-function skateMove(dt, playing) {
-  if (!playing) {
-    skater.vx = 0; skater.vz = 0;
-    player.speed = 0; player.steer = 0; player.moving = false;
-    return;
-  }
-  skater.x = player.pos.x; skater.z = player.pos.z; skater.facing = player.facing;
-  /* 조이스틱 보정 : 좌우 조향 중 엄지가 살짝 위아래로 쏠려도 밀기/브레이크가 걸리지 않게 한다 */
-  const iy = inputVec.y;
-  let steer = Math.abs(inputVec.x) < 0.1 ? 0 : clamp(inputVec.x * 1.25, -1, 1);
-  let thrust = iy > 0.4 ? (iy - 0.4) / 0.6 : (iy < -0.65 ? (iy + 0.65) / 0.35 : 0);
-  if (collectedCount >= 5) {
-    /* 불빛을 다 모은 뒤 모닥불이 가까워지면 알아서 방향을 맞추고 감속해 불 앞에 선다 */
-    const ddx = CAMP_X - player.pos.x, ddz = CAMP_Z - player.pos.z;
-    if (Math.hypot(ddx, ddz) < 11) {
-      let err = Math.atan2(ddx, ddz) - player.facing;
-      while (err > Math.PI) err -= Math.PI * 2;
-      while (err < -Math.PI) err += Math.PI * 2;
-      steer = clamp(-err * 2, -1, 1);
-      thrust = -0.8;
-    }
-  }
-  player.steer = steer;
-  const pz = player.pos.z;
-  const assist = Math.atan2(pathX(pz + 7) - player.pos.x, 7);   /* 길 앞쪽 7m 지점을 향하도록 */
-  /* 출발 직후 평평한 구간에서는 아무것도 안 눌러도 살짝 굴러 내려가게 */
-  if (thrust === 0 && pz < START_Z + 8 && skater.vz < 3) thrust = 0.4;
-  player.speed = stepSkate(skater, steer, thrust, dt, SKATE_TERRAIN, player.onGround, assist);
-  player.pos.x = skater.x; player.pos.z = skater.z; player.facing = skater.facing;
-  player.moving = player.speed > 0.4;
-
-  /* 길에서 너무 멀어지면 부드럽게 되돌림 · 출발선 뒤로는 못 나감 */
-  const dx = player.pos.x - pathX(player.pos.z);
-  if (Math.abs(dx) > 24) skater.vx -= Math.sign(dx) * (Math.abs(dx) - 24) * 3 * dt;
-  if (player.pos.z < START_Z - 8) { player.pos.z = START_Z - 8; if (skater.vz < 0) skater.vz = 0; }
-}
 
 function updatePlayer(dt) {
   const playing = state === 'play';
@@ -2028,8 +1975,6 @@ function updatePlayer(dt) {
     }
   }
 
-  if (SKATE) skateMove(dt, playing);
-  else {
   const fx = -Math.sin(camYaw);
   const fz = -Math.cos(camYaw);
   const rx = Math.cos(camYaw);
@@ -2047,13 +1992,11 @@ function updatePlayer(dt) {
     const targetAngle = Math.atan2(wx, wz);
     player.facing = angleLerp(player.facing, targetAngle, Math.min(1, dt * 11));
   }
-  }
 
   const rad = Math.hypot(player.pos.x, player.pos.z);
-  const RAD_MAX = SKATE ? 116 : 70;
-  if (rad > RAD_MAX) {
-    player.pos.x *= RAD_MAX / rad;
-    player.pos.z *= RAD_MAX / rad;
+  if (rad > 70) {
+    player.pos.x *= 70 / rad;
+    player.pos.z *= 70 / rad;
   }
 
   const floor = floorAt(player.pos.x, player.pos.z);
@@ -2075,22 +2018,7 @@ function updatePlayer(dt) {
     player.pos.y = floor;
   }
 
-  if (SKATE) {
-    if (player.speed > 1.5 && player.onGround) {
-      player.stepTimer += dt;
-      if (player.stepTimer > 0.055) {
-        player.stepTimer = 0;
-        const ox = Math.cos(player.facing) * 0.16, oz = -Math.sin(player.facing) * 0.16;
-        addFoot(player.pos.x + ox, player.pos.z + oz);
-        addFoot(player.pos.x - ox, player.pos.z - oz);
-        if (player.speed > 4) {
-          puffs.spawn(player.pos.x + rndRange(-0.2, 0.2), player.pos.y + 0.08, player.pos.z + rndRange(-0.2, 0.2),
-            -skater.vx * 0.12 + rndRange(-0.5, 0.5), rndRange(0.3, 0.9), -skater.vz * 0.12 + rndRange(-0.5, 0.5),
-            rndRange(0.3, 0.55), rndRange(0.1, 0.2), 0xfdfdff, -1.0, 0.7);
-        }
-      }
-    } else player.stepTimer = 0.06;
-  } else if (player.moving && player.onGround) {
+  if (player.moving && player.onGround) {
     player.stepTimer += dt;
     if (player.stepTimer > 0.145) {
       player.stepTimer = 0;
@@ -2119,32 +2047,11 @@ function updateSheep(dt) {
   const sw = Math.sin(player.animT);
   const air = !player.onGround;
 
-  if (SKATE && !(state === 'play' && !air)) {
-    sheep.armL.rotation.z = lerp(sheep.armL.rotation.z, 0.18, dt * 8);
-    sheep.armR.rotation.z = lerp(sheep.armR.rotation.z, -0.18, dt * 8);
-    if (!flip.active) {
-      sheep.bob.rotation.x = lerp(sheep.bob.rotation.x, 0, dt * 8);
-      sheep.bob.rotation.z = lerp(sheep.bob.rotation.z, 0, dt * 8);
-    }
-  }
   if (air) {
     sheep.legL.rotation.x = lerp(sheep.legL.rotation.x, -0.55, dt * 10);
     sheep.legR.rotation.x = lerp(sheep.legR.rotation.x, 0.35, dt * 10);
     sheep.armL.rotation.x = lerp(sheep.armL.rotation.x, -1.5, dt * 10);
     sheep.armR.rotation.x = lerp(sheep.armR.rotation.x, -1.5, dt * 10);
-    sheep.bob.position.y = 0;
-  } else if (SKATE && state === 'play') {
-    const sk = clamp(player.speed / 12, 0, 1);
-    sheep.legL.rotation.x = lerp(sheep.legL.rotation.x, 0.08 + 0.42 * sk, dt * 8);
-    sheep.legR.rotation.x = lerp(sheep.legR.rotation.x, -0.32 * sk, dt * 8);
-    sheep.armL.rotation.x = lerp(sheep.armL.rotation.x, -0.25 - 0.3 * sk, dt * 8);
-    sheep.armR.rotation.x = lerp(sheep.armR.rotation.x, -0.25 - 0.3 * sk, dt * 8);
-    sheep.armL.rotation.z = lerp(sheep.armL.rotation.z, 0.18 - 0.7 * sk, dt * 8);
-    sheep.armR.rotation.z = lerp(sheep.armR.rotation.z, -0.18 + 0.7 * sk, dt * 8);
-    if (!flip.active) {
-      sheep.bob.rotation.x = lerp(sheep.bob.rotation.x, 0.08 + 0.2 * sk, dt * 6);
-      sheep.bob.rotation.z = lerp(sheep.bob.rotation.z, -player.steer * 0.32 * sk, dt * 6);
-    }
     sheep.bob.position.y = 0;
   } else if (moving) {
     sheep.legL.rotation.x = sw * 0.8 * spd;
@@ -2249,7 +2156,7 @@ function updateSheep(dt) {
 }
 
 /* ---------------- camera ---------------- */
-const camPos = new THREE.Vector3(START_X + Math.sin(0) * camDist, floorAt(START_X, START_Z) + 4, START_Z + (SKATE ? -camDist : camDist));
+const camPos = new THREE.Vector3(START_X + Math.sin(0) * camDist, floorAt(START_X, START_Z) + 4, START_Z + camDist);
 function updateCamera(dt) {
   /* 등불이 떠오를 때 : 양과 등불을 함께 담는 시네마틱 앵글 */
   if (cine.active) {
@@ -2271,14 +2178,6 @@ function updateCamera(dt) {
     return;
   }
 
-  if (SKATE && state === 'play') {
-    if (!dragging && performance.now() - lastDragT > 1200) {
-      camYaw = angleLerp(camYaw, player.facing + Math.PI, 1 - Math.exp(-dt * 2.6));
-    }
-    const tf = 55 + Math.min(player.speed, 15) * 0.9;
-    camera.fov += (tf - camera.fov) * (1 - Math.exp(-dt * 3));
-    if (Math.abs(camera.fov - lastFov) > 0.05) { camera.updateProjectionMatrix(); lastFov = camera.fov; }
-  }
   const tgt = new THREE.Vector3(player.pos.x, player.pos.y + 1.25, player.pos.z);
   /* 카메라는 0.06 rad 아래로는 내려가지 않고(땅에 파묻힘), 대신 바라보는 점을 위로 올려 하늘을 올려다본다 */
   const effPitch = Math.max(camPitch, 0.06);
@@ -2326,8 +2225,7 @@ function updateItems(dt, t) {
       const dx = it.x - player.pos.x;
       const dz = it.z - player.pos.z;
       const dy = bobY - (player.pos.y + 0.8);
-      const pr = SKATE ? 2.1 : 1.55;
-      if (dx * dx + dz * dz < pr * pr && Math.abs(dy) < 1.5) collect(it);
+      if (dx * dx + dz * dz < 1.55 * 1.55 && Math.abs(dy) < 1.5) collect(it);
     }
   });
 
@@ -2473,7 +2371,6 @@ function openWish() {
   state = 'wish';
   player.moving = false;
   player.speed = 0;
-  skater.vx = 0; skater.vz = 0;
   player.facing = Math.atan2(CAMP_X - player.pos.x, CAMP_Z - player.pos.z);
   camYaw = player.facing + Math.PI;
   camPitch = 0.26;
@@ -2484,16 +2381,6 @@ function openWish() {
   /* 키보드가 있는 기기에서만 입력창에 바로 포커스(터치 기기는 키보드가 불쑥 뜨는 걸 피함) */
   trapOpen(elWishOverlay, window.matchMedia && window.matchMedia('(hover:hover) and (pointer:fine)').matches ? elWishInput : null);
   document.getElementById('app').classList.add('cinema');
-  if (SKATE) {
-    /* 한 판 기록 · 최고 기록 (이 기기에만 저장) */
-    const t = player.playTime;
-    let best = 0;
-    try { best = parseFloat(localStorage.getItem('wl_best')) || 0; } catch (e) { best = 0; }
-    const isBest = !best || t < best;
-    if (isBest) { try { localStorage.setItem('wl_best', t.toFixed(2)); } catch (e) { /* silent */ } }
-    document.querySelector('#wishOverlay .eyebrow').textContent =
-      '불빛 5개 · 기록 ' + t.toFixed(1) + '초 · ' + (isBest ? '최고 기록!' : '최고 ' + best.toFixed(1) + '초');
-  }
   hideBubble();
   sfxIgnite();
   showToast('모닥불에 도착했어요 · 소원을 적어 보세요', 2600);
@@ -2795,7 +2682,7 @@ function renderBoard() {
     empty.className = 'board-empty';
     empty.textContent = board.loading
       ? '마을 사람들 소원을 모으는 중…'
-      : (SKATE ? '아직 붙은 소원이 없어요. 모닥불에서 첫 소원을 남겨 보세요.' : '아직 붙은 소원이 없어요. 정상 모닥불에서 첫 소원을 남겨 보세요.');
+      : '아직 붙은 소원이 없어요. 정상 모닥불에서 첫 소원을 남겨 보세요.';
     elBoardNotes.appendChild(empty);
     return;
   }
@@ -2914,17 +2801,6 @@ document.getElementById('boardRefresh').addEventListener('click', () => { refres
 elBoardOverlay.addEventListener('click', (e) => { if (e.target === elBoardOverlay) closeBoard(); });
 
 /* ---------------- reset / sound / start ---------------- */
-/* 불빛을 다 못 모으고 모닥불에 닿으면 언덕 위로 되돌려 보낸다(모은 불빛은 유지) */
-function respawnTop() {
-  player.pos.set(START_X, floorAt(START_X, START_Z), START_Z);
-  player.vy = 0; player.onGround = true;
-  player.facing = 0; player.speed = 0;
-  skater.vx = 0; skater.vz = 0;
-  camYaw = Math.PI;
-  camPos.set(START_X, floorAt(START_X, START_Z) + 4.2, START_Z - camDist);
-  showToast('놓친 불빛이 있어요 · 다시 언덕 위로!', 2800);
-}
-
 function resetGame() {
   collectedCount = 0;
   updateHUD();
@@ -2938,14 +2814,13 @@ function resetGame() {
   player.pos.set(START_X, floorAt(START_X, START_Z), START_Z);
   player.vy = 0;
   player.onGround = true;
-  player.facing = SKATE ? 0 : Math.PI;
+  player.facing = Math.PI;
   player.speed = 0;
-  skater.vx = 0; skater.vz = 0;
   player.playTime = 0;
   player.stepTimer = 0;
-  camYaw = SKATE ? Math.PI : 0;
+  camYaw = 0;
   camPitch = 0.30;
-  camPos.set(START_X, floorAt(START_X, START_Z) + 4.2, START_Z + (SKATE ? -camDist : camDist));
+  camPos.set(START_X, floorAt(START_X, START_Z) + 4.2, START_Z + camDist);
   endingStarted = false;
   flameLevel = 0.6;
   document.getElementById('cardOverlay').hidden = true;
@@ -2975,21 +2850,6 @@ document.getElementById('againBtn').addEventListener('click', resetGame);
 /* ---------------- 배경음악 (BGM) → bgm.js ---------------- */
 const bgm = createBgm({ isMuted, isHidden: () => pageHidden });
 
-/* 스케이트 모드 안내 문구 */
-if (SKATE) {
-  const q = (sel) => document.querySelector(sel);
-  q('#intro .kicker').textContent = '2027 정미년 · 겨울마을 3D 스케이트 게임';
-  q('#intro h1').innerHTML = '스케이트로 달려<br><em>불빛 다섯</em>을 모아요';
-  q('#intro .lead').textContent = '언덕 위에서 스케이트를 타고 내려가며 불빛 5개를 모아요. 아래 모닥불에서 새해 소원을 적으면 등불이 밤하늘로 떠오릅니다.';
-  const how = document.querySelectorAll('#intro .howto > div');
-  how[0].innerHTML = '<i>⛸</i>위로 밀어 출발 · 좌우로 방향 · 아래로 브레이크 (화면을 끌면 시점 회전)';
-  q('#intro .pc-note').textContent = '컴퓨터에서는 W 밀기 · A/D 방향 · S 브레이크 · Space 점프';
-  q('.footnote').textContent = 'W 밀기 · A/D 방향 · S 브레이크 · Space 점프';
-  q('#wishOverlay .eyebrow').textContent = '불빛 5개 · 모닥불 도착';
-  q('#boardFoot').textContent = '모닥불에서 적은 소원이 여기에도 붙어요';
-  q('#againBtn').textContent = '한 번 더 타기';
-}
-
 const soundBtn = document.getElementById('soundBtn');
 soundBtn.addEventListener('click', () => {
   const nowMuted = setMuted(!isMuted());
@@ -3007,9 +2867,9 @@ document.getElementById('startBtn').addEventListener('click', () => {
   intro.style.opacity = '0';
   setTimeout(() => { intro.hidden = true; }, 520);
   state = 'play';
-  player.facing = SKATE ? 0 : Math.PI;
-  camYaw = SKATE ? Math.PI : 0;
-  showToast(SKATE ? '위로 밀어 출발 · 좌우로 방향 · 아래로 브레이크' : '불빛 5개를 모아 보세요', SKATE ? 4200 : undefined);
+  player.facing = Math.PI;
+  camYaw = 0;
+  showToast('불빛 5개를 모아 보세요');
 });
 
 /* ---------------- wish input UI ---------------- */
@@ -3126,11 +2986,7 @@ function loop() {
 
   if (state === 'play' && collectedCount >= 5) {
     const d = Math.hypot(player.pos.x - CAMP_X, player.pos.z - CAMP_Z);
-    if (d < (SKATE ? 5.4 : 3.8) || (SKATE && d < 11 && player.speed < 1.2)) openWish();
-  }
-  if (SKATE) {
-    if (state === 'play' && collectedCount < 5 && Math.hypot(player.pos.x - CAMP_X, player.pos.z - CAMP_Z) < 6) respawnTop();
-    sfxSkateUpdate(state === 'play' ? player.speed : 0, player.onGround);
+    if (d < 3.8) openWish();
   }
 
   sun.position.set(player.pos.x + 26, player.pos.y + 42, player.pos.z + 22);
@@ -3183,7 +3039,6 @@ window.__WW = {
 
   /* 2026-12-16 업그레이드 검증용 */
   speed: MOVE_SPEED,
-  pathX,
   flip,
   idle,
   jumpState,
