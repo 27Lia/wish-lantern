@@ -1,4 +1,5 @@
 /* 클리어 증명서 카드 (캔버스 1080×1350) — game.js에서 분리 */
+import { getStyle, hexToRgba, drawPattern } from './lantern-style.js?v=20261216zh';
 
 export const DEFAULT_WISH = '올 겨울, 원하는 모든 일이 이루어지길';
 
@@ -94,15 +95,16 @@ function lanternBodyPath(g) {
 }
 
 /* 카드 속 소원 등불 : 굵은 먹선의 게임 아이콘 */
-function drawLanternArt(g, cx, cy, s) {
+export function drawLanternArt(g, cx, cy, s) {
+  const st = getStyle();
   g.save();
   g.translate(cx, cy);
   g.scale(s, s);
 
   /* 빛무리 (동심원) */
-  g.fillStyle = 'rgba(255,201,74,.22)';
+  g.fillStyle = hexToRgba(st.color.paper, 0.22);
   g.beginPath(); g.arc(0, 4, 246, 0, 7); g.fill();
-  g.fillStyle = 'rgba(255,201,74,.3)';
+  g.fillStyle = hexToRgba(st.color.paper, 0.3);
   g.beginPath(); g.arc(0, 4, 178, 0, 7); g.fill();
 
   /* 매다는 줄 · 고리 */
@@ -127,7 +129,7 @@ function drawLanternArt(g, cx, cy, s) {
 
   /* 몸통 */
   lanternBodyPath(g);
-  g.fillStyle = YELLOW;
+  g.fillStyle = st.color.paper;
   g.fill();
   g.strokeStyle = INK;
   g.lineWidth = 8;
@@ -140,6 +142,13 @@ function drawLanternArt(g, cx, cy, s) {
   g.clip();
   g.fillStyle = '#FFF1C6';
   g.beginPath(); g.ellipse(0, 8, 92, 108, 0, 0, 7); g.fill();
+  /* 고른 무늬 : 몸통 좌우에 하나씩 */
+  if (st.pattern !== 'none') {
+    drawPattern(g, st.pattern, -76, -18, 28, hexToRgba(st.color.paper, 0.95));
+    drawPattern(g, st.pattern, 76, -18, 28, hexToRgba(st.color.paper, 0.95));
+    drawPattern(g, st.pattern, -60, 56, 21, hexToRgba(st.color.paper, 0.9));
+    drawPattern(g, st.pattern, 60, 56, 21, hexToRgba(st.color.paper, 0.9));
+  }
   /* 촛불 */
   g.beginPath();
   g.moveTo(0, -40);
@@ -166,7 +175,7 @@ function drawLanternArt(g, cx, cy, s) {
   g.beginPath();
   g.moveTo(-16, 144); g.lineTo(16, 144); g.lineTo(7, 182); g.lineTo(-7, 182);
   g.closePath();
-  g.fillStyle = ORANGE;
+  g.fillStyle = st.tassel.color;
   g.fill();
   g.lineWidth = 6;
   g.stroke();
