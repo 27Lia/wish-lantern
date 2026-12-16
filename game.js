@@ -4,25 +4,25 @@
    Three.js 3D winter village walking mini-game
    ========================================================= */
 
-import { loadLanterns, postLantern, validateWish, isConfigured } from './lanterns.js?v=20261216ze';
+import { loadLanterns, postLantern, validateWish, isConfigured } from './lanterns.js?v=20261216zf';
 import {
   audioInit, bell, sfxCollect, sfxStep, sfxJump, sfxFlip, sfxIgnite, sfxFinale,
   isMuted, setMuted, audioSuspend, audioResume, sfxSkateUpdate
-} from './audio.js?v=20261216ze';
+} from './audio.js?v=20261216zf';
 
-import { cardCanvas, buildWishCard, wrapBalanced, getCardUrl, clearCardUrl, DEFAULT_WISH } from './card.js?v=20261216ze';
-import { createBgm } from './bgm.js?v=20261216ze';
-import { initShare } from './share.js?v=20261216ze';
-import { createSheep } from './sheep.js?v=20261216ze';
-import { createLambs } from './lambs.js?v=20261216ze';
-import { buildProps } from './props.js?v=20261216ze';
+import { cardCanvas, buildWishCard, wrapBalanced, getCardUrl, clearCardUrl, DEFAULT_WISH } from './card.js?v=20261216zf';
+import { createBgm } from './bgm.js?v=20261216zf';
+import { initShare } from './share.js?v=20261216zf';
+import { createSheep } from './sheep.js?v=20261216zf';
+import { createLambs } from './lambs.js?v=20261216zf';
+import { buildProps } from './props.js?v=20261216zf';
 import {
   clamp, lerp, smooth, easeInOut, rnd, rndRange, STREAM_Z, STREAM_HALF, pathX, groundHeightBase, groundHeight,
   BX, BZ, BRIDGE_LEN, BRIDGE_W, BY, CABIN_Z, CABIN_X, CAMP_Z, CAMP_X, CAMP_GY, START_Z, START_X,
   BOARD_Z, BOARD_OFF, BOARD_X, BOARD_GY, BOARD_RADIUS, BOARD_YAW, MOVE_SPEED, SNOW_Z, SNOW_X, CABIN_GY,
   onBridge, floorAt, SKATE
-} from './world.js?v=20261216ze';
-import { stepSkate } from './skate.js?v=20261216ze';
+} from './world.js?v=20261216zf';
+import { stepSkate } from './skate.js?v=20261216zf';
 
 const SOURCES = [
   './vendor/three.module.min.js',   /* r170 최소화(≈0.7MB) → 실패 시 원본 */
@@ -1564,11 +1564,11 @@ function buildEmber() {
 }
 
 const ITEM_SPOTS = SKATE ? [
-  { x: pathX(-74) - 4.6, z: -74, name: '출발 언덕' },
-  { x: pathX(-54) + 4.8, z: -54, name: '긴 내리막' },
-  { x: pathX(-32) - 4.6, z: -32, name: '소나무 사이' },
+  { x: pathX(-74) - 3.7, z: -74, name: '출발 언덕' },
+  { x: pathX(-54) + 3.7, z: -54, name: '긴 내리막' },
+  { x: pathX(-32) - 3.7, z: -32, name: '소나무 사이' },
   { x: BX, z: BZ + 0.4, name: '나무다리 위' },
-  { x: pathX(27) + 4.2, z: 27, name: '모닥불 앞 활강' }
+  { x: pathX(27) + 3.7, z: 27, name: '모닥불 앞 활강' }
 ] : [
   { x: pathX(30) + 2.8, z: 30, name: '숲길 입구' },
   { x: pathX(16) - 3.4, z: 16, name: '소나무 아래' },
@@ -1970,7 +1970,10 @@ function skateMove(dt, playing) {
     return;
   }
   skater.x = player.pos.x; skater.z = player.pos.z; skater.facing = player.facing;
-  let steer = inputVec.x, thrust = inputVec.y;
+  /* 조이스틱 보정 : 좌우 조향 중 엄지가 살짝 위아래로 쏠려도 밀기/브레이크가 걸리지 않게 한다 */
+  const iy = inputVec.y;
+  let steer = Math.abs(inputVec.x) < 0.1 ? 0 : clamp(inputVec.x * 1.25, -1, 1);
+  let thrust = iy > 0.4 ? (iy - 0.4) / 0.6 : (iy < -0.65 ? (iy + 0.65) / 0.35 : 0);
   if (collectedCount >= 5) {
     /* 불빛을 다 모은 뒤 모닥불이 가까워지면 알아서 방향을 맞추고 감속해 불 앞에 선다 */
     const ddx = CAMP_X - player.pos.x, ddz = CAMP_Z - player.pos.z;
@@ -1983,7 +1986,11 @@ function skateMove(dt, playing) {
     }
   }
   player.steer = steer;
-  player.speed = stepSkate(skater, steer, thrust, dt, SKATE_TERRAIN, player.onGround);
+  const pz = player.pos.z;
+  const assist = Math.atan2(pathX(pz + 7) - player.pos.x, 7);   /* 길 앞쪽 7m 지점을 향하도록 */
+  /* 출발 직후 평평한 구간에서는 아무것도 안 눌러도 살짝 굴러 내려가게 */
+  if (thrust === 0 && pz < START_Z + 8 && skater.vz < 3) thrust = 0.4;
+  player.speed = stepSkate(skater, steer, thrust, dt, SKATE_TERRAIN, player.onGround, assist);
   player.pos.x = skater.x; player.pos.z = skater.z; player.facing = skater.facing;
   player.moving = player.speed > 0.4;
 
@@ -2319,7 +2326,8 @@ function updateItems(dt, t) {
       const dx = it.x - player.pos.x;
       const dz = it.z - player.pos.z;
       const dy = bobY - (player.pos.y + 0.8);
-      if (dx * dx + dz * dz < 1.55 * 1.55 && Math.abs(dy) < 1.5) collect(it);
+      const pr = SKATE ? 2.1 : 1.55;
+      if (dx * dx + dz * dz < pr * pr && Math.abs(dy) < 1.5) collect(it);
     }
   });
 
