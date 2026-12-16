@@ -29,14 +29,24 @@
 
 ```
 index.html                 페이지(마크업 + 게임기 UI CSS)
-game.js                    Three.js 씬·게임 로직·말풍선·엔딩 시네마틱·클리어 증명서 캔버스
+game.js                    Three.js 씬·게임 로직·말풍선·엔딩 시네마틱·클리어 증명서 캔버스·품질 단계
 lanterns.js                모두의 등불 : Supabase REST(GET 목록·카운트 / POST 등록) + 시드 폴백
-supabase/schema.sql        wish_lanterns 테이블·RLS 정책 (적용본)
-vendor/three.module.js     three r170
-og.jpg                     1200×900 공유 이미지(게임 패키지/타이틀 카드)
-tools/og-winter.html       og 텍스트 레이아웃
-tools/smoke-winter.py      Playwright 스모크 테스트
-screenshots/               검증 캡처
+supabase/schema.sql        wish_lanterns 테이블·RLS·서버 스팸 방어 트리거(금칙어·속도 제한)
+vendor/three.module.min.js three r170 최소화 빌드(≈0.7MB, 우선 로드)
+vendor/three.module.js     three r170 원본(최소화 빌드 로드 실패 시 폴백)
+og.jpg                     1200×900 공유 이미지
+make_og.py                 og 이미지 생성 스크립트
+tools/smoke.py             Playwright 스모크 테스트 (이동·탭 숨김·앞구르기·품질·콘솔 에러)
+tools/bump-version.sh      캐시 버스팅 ?v= 한 번에 올리기
+```
+
+### 개발 도구
+
+```sh
+python3 -m http.server 8765        # 로컬 실행
+tools/bump-version.sh              # 배포 전 ?v= 올리기 (index.html · game.js)
+pip install playwright && playwright install chromium
+python3 tools/smoke.py             # 스모크 테스트 (설치된 크롬은 CHROME_PATH 로 지정)
 ```
 
 ## 모두의 등불 (Supabase)
@@ -69,4 +79,4 @@ screenshots/               검증 캡처
 ## 배포 메모
 
 - GitHub Pages(main / root)에서 index.html을 그대로 서빙합니다. og 이미지 URL은 `https://27lia.github.io/wish-lantern/og.jpg`.
-- 정적 파일 캐시 대비 `game.js`·`lanterns.js` 모두 `?v=` 쿼리로 버전을 올려 주세요.
+- 정적 파일 캐시 대비 `tools/bump-version.sh` 로 `?v=` 를 올려 주세요(index.html · game.js의 모든 `?v=`가 함께 바뀝니다).

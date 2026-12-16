@@ -4,9 +4,10 @@
    Three.js 3D winter village walking mini-game
    ========================================================= */
 
-import { loadLanterns, postLantern, validateWish, isConfigured } from './lanterns.js?v=20261216o';
+import { loadLanterns, postLantern, validateWish, isConfigured } from './lanterns.js?v=20261216q';
 
 const SOURCES = [
+  './vendor/three.module.min.js',   /* r170 최소화(≈0.7MB) → 실패 시 원본 → CDN */
   './vendor/three.module.js',
   'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js',
   'https://unpkg.com/three@0.170.0/build/three.module.js'
@@ -99,11 +100,43 @@ function floorAt(x, z) {
   return y;
 }
 
+/* 움직임 줄이기 설정(OS) : 눈 내림 속도·반짝이 연출을 줄인다 */
+const REDUCE_MOTION = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+/* 모달 접근성 : 열 때 포커스 이동 → Tab 순환 → 닫으면 원래 자리로 */
+const focusTrap = { el: null, prev: null };
+function trapOpen(overlay, focusEl) {
+  focusTrap.el = overlay;
+  focusTrap.prev = document.activeElement;
+  if (focusEl) { try { focusEl.focus({ preventScroll: true }); } catch (e) { /* silent */ } }
+}
+function trapClose() {
+  const prev = focusTrap.prev;
+  focusTrap.el = null; focusTrap.prev = null;
+  if (prev && prev.focus) { try { prev.focus({ preventScroll: true }); } catch (e) { /* silent */ } }
+}
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Tab' || !focusTrap.el || focusTrap.el.hidden) return;
+  const f = Array.from(focusTrap.el.querySelectorAll('button, [href], input, [tabindex]:not([tabindex="-1"])'))
+    .filter((n) => !n.disabled && n.offsetParent !== null);
+  if (!f.length) return;
+  const first = f[0], last = f[f.length - 1];
+  if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  else if (!focusTrap.el.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+});
+
 /* ---------------- renderer / scene ---------------- */
 const canvas = document.getElementById('scene');
 let renderer;
 try {
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  /* 안티앨리어싱은 렌더러 생성 시에만 정할 수 있어서, 이전 방문에서 품질이 2단계 이하로 내려갔다면 처음부터 끈다 */
+  let savedQ = 0;
+  try {
+    const m = /[?&]q=([0-3])\b/.exec(location.search);
+    savedQ = m ? +m[1] : (parseInt(localStorage.getItem('wl_q') || '0', 10) || 0);
+  } catch (e) { savedQ = 0; }
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: savedQ < 2, powerPreference: 'high-performance' });
 } catch (e) {
   document.getElementById('fatal').style.display = 'flex';
   throw e;
@@ -2086,7 +2119,7 @@ function startFlip() {
   flip.t = 0;
   jumpState.taps = 0;
   sfxFlip();
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < (REDUCE_MOTION ? 0 : 12); i++) {
     sparks.spawn(
       player.pos.x + rndRange(-0.35, 0.35), player.pos.y + rndRange(0.3, 1.2), player.pos.z + rndRange(-0.35, 0.35),
       rndRange(-1.1, 1.1), rndRange(0.1, 1.3), rndRange(-1.1, 1.1),
@@ -2524,6 +2557,7 @@ function updateCampfire(dt, t) {
 
 /* ---------------- snow fall ---------------- */
 function updateSnow(dt) {
+  if (REDUCE_MOTION) dt *= 0.35;
   const px = player.pos.x, pz = player.pos.z;
   for (let i = 0; i < SNOW_N; i++) {
     const i3 = i * 3;
@@ -2617,6 +2651,8 @@ function openWish() {
   elWishCount.textContent = '0/40';
   document.querySelectorAll('#wishChips .chip').forEach((c) => c.classList.remove('on'));
   elWishOverlay.hidden = false;
+  /* 키보드가 있는 기기에서만 입력창에 바로 포커스(터치 기기는 키보드가 불쑥 뜨는 걸 피함) */
+  trapOpen(elWishOverlay, window.matchMedia && window.matchMedia('(hover:hover) and (pointer:fine)').matches ? elWishInput : null);
   document.getElementById('app').classList.add('cinema');
   hideBubble();
   sfxIgnite();
@@ -2632,8 +2668,19 @@ function currentWish() {
 function startWishFlight() {
   if (state !== 'wish') return;
   wishText = currentWish();
+  /* 모두의 등불에 올라갈 수 없는 문구(욕설·링크 등)는 연출 전에 미리 알려 준다 */
+  const chk = validateWish(wishText);
+  if (!chk.ok && (chk.reason === 'blocked' || chk.reason === 'link')) {
+    showToast(chk.reason === 'link'
+      ? '링크나 연락처는 적을 수 없어요. 소원만 적어 주세요'
+      : '이 표현은 쓸 수 없어요. 다른 말로 적어 주세요', 2800);
+    elWishInput.classList.remove('bad'); void elWishInput.offsetWidth; elWishInput.classList.add('bad');
+    try { elWishInput.focus(); } catch (err) {}
+    return;
+  }
   hideBubble();
   elWishOverlay.hidden = true;
+  trapClose();
   try { elWishInput.blur(); } catch (err) {}
   publishOwnWish(wishText);
 
@@ -3398,6 +3445,7 @@ function openBoard() {
   elBoardPrompt.classList.remove('show');
   document.getElementById('app').classList.remove('nearboard');
   elBoardOverlay.hidden = false;
+  trapOpen(elBoardOverlay, document.getElementById('boardClose'));
   elBoardScroll.scrollTop = 0;
   renderBoard();
   updateBoardFoot();
@@ -3408,6 +3456,7 @@ function closeBoard() {
   if (!board.open) return;
   board.open = false;
   elBoardOverlay.hidden = true;
+  trapClose();
   if (state === 'board') state = 'play';
 }
 
@@ -3482,7 +3531,7 @@ document.getElementById('againBtn').addEventListener('click', resetGame);
 /* ---------------- 배경음악 (BGM) ----------------
    브라우저 자동재생 정책 때문에 '게임 시작' 클릭(첫 사용자 제스처) 순간에 재생을 시작한다.
    사운드 토글·탭 숨김과 연동: 음소거/숨김 → pause, 해제/복귀 → 이어서 재생. */
-const BGM_SRC = './bgm-wish-lantern.mp3?v=20261216o';
+const BGM_SRC = './bgm-wish-lantern.mp3?v=20261216q';
 const BGM_VOLUME = 0.3;
 let bgm = null;
 let bgmWanted = false;       /* 게임 시작 버튼을 누른 뒤 = BGM 재생 의도 있음 */

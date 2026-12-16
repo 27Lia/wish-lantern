@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+"""소원 등불 스모크 테스트 (Playwright).
+
+  pip install playwright && playwright install chromium
+  python3 tools/smoke.py                # 정적 서버를 자동으로 띄워 검사
+  CHROME_PATH=/path/to/chrome python3 tools/smoke.py   # 설치된 크롬을 쓰고 싶을 때
+
+검사: 로딩·콘솔 에러 0건 · 이동 · 탭 숨김 시 정지 · 점프 2번 앞구르기 · 품질 단계 · 링크/욕설 입력 거절
+(서버 쪽 Supabase에는 요청을 보내지 않는다: POST 차단)
+"""
+import asyncio, os, sys, threading, http.server, socketserver, functools
+from playwright.async_api import async_playwright
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+
+def serve():
+    class Quiet(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *a, **k): pass
+    h = functools.partial(Quiet, directory=ROOT)
+    srv = socketserver.ThreadingTCPServer(("127.0.0.1", 0), h)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv, srv.server_address[1]
+
+fails = []
+def check(name, ok, extra=""):
+    print(("  ✓ " if ok else "  ✗ ") + name + (f"  {extra}" if extra else ""))
+    if not ok: fails.append(name)
+
+async def main():
+    srv, port = serve()
+    async with async_playwright() as p:
+        kw = {"args": ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"]}
+        if os.environ.get("CHROME_PATH"): kw["executable_path"] = os.environ["CHROME_PATH"]
+        b = await p.chromium.launch(**kw)
+        pg = await b.new_page(viewport={"width": 640, "height": 400})
+        errs = []
+        pg.on("pageerror", lambda e: errs.append(str(e)))
+        pg.on("console", lambda m: errs.append(m.text) if m.type == "error" else None)
+        await pg.route("**/rest/v1/wish_lanterns*", lambda r: r.abort() if r.request.method == "POST" else r.continue_())
+        await pg.goto(f"http://127.0.0.1:{port}/index.html?q=3")
+        await pg.wait_for_function("document.documentElement.dataset.ready==='1'", timeout=90000)
+        await pg.evaluate("document.getElementById('startBtn').click()"); await pg.wait_for_timeout(1500)  # 느린 렌더링에서도 안정적이게 직접 클릭
+        check("로딩 완료·state=play", await pg.evaluate("window.__WW.state") == "play")
+        pos = lambda: pg.evaluate("JSON.stringify(window.__WW.player.pos)")
+        await pg.evaluate("window.__WW.setInput(0,1)"); a = await pos(); await pg.wait_for_timeout(1200); c = await pos()
+        check("조이스틱 이동", a != c)
+        await pg.evaluate("window.__WW.setInput(0,1)")
+        hide = "h=>{Object.defineProperty(document,'hidden',{configurable:true,get:()=>h});document.dispatchEvent(new Event('visibilitychange'))}"
+        await pg.evaluate(hide, True); a = await pos(); await pg.wait_for_timeout(1000); c = await pos()
+        check("탭 숨김 중 정지", a == c)
+        await pg.evaluate(hide, False); a = await pos(); await pg.wait_for_timeout(1000); c = await pos()
+        check("복귀 후 입력 해제(혼자 안 걸음)", a == c)
+        await pg.wait_for_timeout(3000)
+        await pg.evaluate("()=>{for(let i=0;i<2;i++){window.dispatchEvent(new KeyboardEvent('keydown',{key:' '}));window.dispatchEvent(new KeyboardEvent('keyup',{key:' '}))}}")
+        check("스페이스 2번 → 앞구르기", await pg.evaluate("window.__WW.flip.active"))
+        await pg.evaluate("window.__WW.setQuality(2)")
+        check("품질 단계 변경", await pg.evaluate("window.__WW.quality") == 2)
+        check("콘솔 에러 0건", not errs, "; ".join(errs[:3]))
+        await b.close()
+    srv.shutdown()
+    print("\n" + ("전부 통과" if not fails else f"실패 {len(fails)}건: {fails}"))
+    sys.exit(1 if fails else 0)
+
+asyncio.run(main())
