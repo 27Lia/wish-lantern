@@ -4,22 +4,24 @@
    Three.js 3D winter village walking mini-game
    ========================================================= */
 
-import { loadLanterns, postLantern, validateWish, isConfigured } from './lanterns.js?v=20261216z';
+import { loadLanterns, postLantern, validateWish, isConfigured } from './lanterns.js?v=20261216za';
 import {
   audioInit, bell, sfxCollect, sfxStep, sfxJump, sfxFlip, sfxIgnite, sfxFinale,
   isMuted, setMuted, audioSuspend, audioResume
-} from './audio.js?v=20261216z';
+} from './audio.js?v=20261216za';
 
-import { cardCanvas, buildWishCard, wrapBalanced, getCardUrl, clearCardUrl, DEFAULT_WISH } from './card.js?v=20261216z';
-import { createSheep } from './sheep.js?v=20261216z';
-import { createLambs } from './lambs.js?v=20261216z';
-import { buildProps } from './props.js?v=20261216z';
+import { cardCanvas, buildWishCard, wrapBalanced, getCardUrl, clearCardUrl, DEFAULT_WISH } from './card.js?v=20261216za';
+import { createBgm } from './bgm.js?v=20261216za';
+import { initShare } from './share.js?v=20261216za';
+import { createSheep } from './sheep.js?v=20261216za';
+import { createLambs } from './lambs.js?v=20261216za';
+import { buildProps } from './props.js?v=20261216za';
 import {
   clamp, lerp, smooth, easeInOut, rnd, rndRange, STREAM_Z, STREAM_HALF, pathX, groundHeightBase, groundHeight,
   BX, BZ, BRIDGE_LEN, BRIDGE_W, BY, CABIN_Z, CABIN_X, CAMP_Z, CAMP_X, CAMP_GY, START_Z, START_X,
   BOARD_Z, BOARD_OFF, BOARD_X, BOARD_GY, BOARD_RADIUS, BOARD_YAW, MOVE_SPEED, SNOW_Z, SNOW_X, CABIN_GY,
   onBridge, floorAt
-} from './world.js?v=20261216z';
+} from './world.js?v=20261216za';
 
 const SOURCES = [
   './vendor/three.module.min.js',   /* r170 최소화(≈0.7MB) → 실패 시 원본 */
@@ -2491,138 +2493,8 @@ function finishFlight() {
   document.getElementById('cardEyebrow').textContent = 'GAME CLEAR ★ WINTER';
 }
 
-/* ---------------- share / save ---------------- */
-const CARD_FILE = 'wish-lantern-card.jpg';
-const SHARE_URL = 'https://27lia.github.io/wish-lantern/';
-
-function dataUrlToBlob(dataUrl) {
-  const parts = dataUrl.split(',');
-  const mime = parts[0].match(/:(.*?);/)[1];
-  const bin = atob(parts[1]);
-  const len = bin.length;
-  const bytes = new Uint8Array(len);
-  for (let i = 0; i < len; i++) bytes[i] = bin.charCodeAt(i);
-  return new Blob([bytes], { type: mime });
-}
-
-function isIOS() {
-  const ua = navigator.userAgent || '';
-  return /iP(hone|ad|od)/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-}
-
-function openPreview() {
-  document.getElementById('pvImg').src = getCardUrl();
-  document.getElementById('pvDl').href = getCardUrl();
-  document.getElementById('preview').hidden = false;
-}
-
-/* 화면 위 어느 덮개가 떠 있어도 보이는 안내 */
-const elCardToast = document.getElementById('cardToast');
-let cardToastTimer = 0;
-function showCardToast(msg, ms) {
-  elCardToast.textContent = msg;
-  elCardToast.classList.add('show');
-  clearTimeout(cardToastTimer);
-  cardToastTimer = setTimeout(() => elCardToast.classList.remove('show'), ms || 2200);
-}
-function toastAnywhere(msg, ms) {
-  if (!document.getElementById('cardOverlay').hidden || !document.getElementById('preview').hidden) showCardToast(msg, ms);
-  else showToast(msg, ms);
-}
-
-/* ① 사진 저장 : <a download> + iOS는 길게 눌러 저장 안내 모달 */
-function downloadCardFile() {
-  try {
-    const a = document.createElement('a');
-    a.href = getCardUrl();
-    a.download = CARD_FILE;
-    a.rel = 'noopener';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    return true;
-  } catch (err) {
-    return false;
-  }
-}
-
-document.getElementById('saveBtn').addEventListener('click', () => {
-  if (!getCardUrl()) return;
-  if (isIOS()) {
-    /* iOS Safari는 <a download>가 막혀서 카드를 크게 열고 길게 눌러 저장하는 길을 바로 보여 줍니다 */
-    document.getElementById('pvGuide').innerHTML = '카드를 <b>길게 눌러</b> ‘사진에 저장’을 눌러 주세요.';
-    openPreview();
-    showCardToast('카드를 길게 눌러 사진에 저장해요', 2600);
-    return;
-  }
-  const ok = downloadCardFile();
-  if (ok) showCardToast('사진 폴더에 저장했어요', 2400);
-  else {
-    openPreview();
-    showCardToast('카드를 길게 눌러 저장해요', 2400);
-  }
-});
-
-/* ② 친구에게 공유 : 파일 공유 → 링크/문구 공유 → 링크 복사 */
-async function copyText(text) {
-  try {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      await navigator.clipboard.writeText(text);
-      return true;
-    }
-  } catch (err) { /* fall through */ }
-  try {
-    const ta = document.createElement('textarea');
-    ta.value = text;
-    ta.setAttribute('readonly', '');
-    ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;';
-    document.body.appendChild(ta);
-    ta.select();
-    const ok = document.execCommand('copy');
-    ta.remove();
-    return ok;
-  } catch (err) {
-    return false;
-  }
-}
-
-document.getElementById('shareBtn').addEventListener('click', async () => {
-  if (!getCardUrl()) return;
-  const text = wishText ? '내 소원: ' + wishText : '소원 등불에서 소원을 띄웠어요';
-  let file = null;
-  try { file = new File([dataUrlToBlob(getCardUrl())], CARD_FILE, { type: 'image/jpeg' }); } catch (err) { file = null; }
-
-  if (navigator.share) {
-    try {
-      if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
-        try {
-          await navigator.share({ files: [file], title: '나의 소원 등불', text, url: SHARE_URL });
-          return;
-        } catch (err) {
-          if (err && err.name === 'AbortError') return;
-        }
-      }
-      await navigator.share({ title: '나의 소원 등불', text, url: SHARE_URL });
-      return;
-    } catch (err) {
-      if (err && err.name === 'AbortError') return;
-    }
-  }
-
-  const ok = await copyText(text + '\n' + SHARE_URL);
-  if (ok) showCardToast('링크를 복사했어요 · 친구에게 붙여넣기', 2800);
-  else {
-    openPreview();
-    showCardToast('카드를 길게 눌러 공유해 주세요', 2800);
-  }
-});
-
-document.getElementById('pvClose').addEventListener('click', () => {
-  document.getElementById('preview').hidden = true;
-});
-document.getElementById('pvDl').addEventListener('click', () => {
-  setTimeout(() => { document.getElementById('preview').hidden = true; }, 700);
-});
+/* ---------------- share / save → share.js ---------------- */
+initShare({ getWishText: () => wishText });
 
 /* ---------------- 모두의 등불 : 카운터 · 하늘 등불 · 내 소원 등록 ---------------- */
 const elLanternBadge = document.getElementById('lanternBadge');
@@ -2975,56 +2847,21 @@ function resetGame() {
 
 document.getElementById('againBtn').addEventListener('click', resetGame);
 
-/* ---------------- 배경음악 (BGM) ----------------
-   브라우저 자동재생 정책 때문에 '게임 시작' 클릭(첫 사용자 제스처) 순간에 재생을 시작한다.
-   사운드 토글·탭 숨김과 연동: 음소거/숨김 → pause, 해제/복귀 → 이어서 재생. */
-const BGM_SRC = './bgm-wish-lantern.mp3?v=20261216z';
-const BGM_VOLUME = 0.3;
-let bgm = null;
-let bgmWanted = false;       /* 게임 시작 버튼을 누른 뒤 = BGM 재생 의도 있음 */
-
-function bgmEnsure() {
-  if (bgm) return bgm;
-  try {
-    bgm = new Audio(BGM_SRC);
-    bgm.loop = true;
-    bgm.preload = 'auto';
-    bgm.volume = BGM_VOLUME;
-    bgm.addEventListener('error', () => { /* silent */ });
-  } catch (e) { bgm = null; }
-  return bgm;
-}
-function bgmPlay() {
-  if (!bgmWanted || isMuted() || pageHidden) return;
-  const a = bgmEnsure();
-  if (!a) return;
-  try {
-    a.volume = BGM_VOLUME;
-    const p = a.play();
-    if (p && typeof p.catch === 'function') p.catch(() => {});
-  } catch (e) { /* silent */ }
-}
-function bgmPause() {
-  if (!bgm) return;
-  try { bgm.pause(); } catch (e) { /* silent */ }
-}
-function bgmStart() {        /* 게임 시작(첫 사용자 제스처)에서만 호출 */
-  bgmWanted = true;
-  bgmPlay();
-}
+/* ---------------- 배경음악 (BGM) → bgm.js ---------------- */
+const bgm = createBgm({ isMuted, isHidden: () => pageHidden });
 
 const soundBtn = document.getElementById('soundBtn');
 soundBtn.addEventListener('click', () => {
   const nowMuted = setMuted(!isMuted());
   document.getElementById('sndOn').hidden = nowMuted;
   document.getElementById('sndOff').hidden = !nowMuted;
-  if (!nowMuted) { audioInit(); bgmPlay(); showToast('소리를 켰어요'); }
-  else { bgmPause(); showToast('소리를 껐어요'); }
+  if (!nowMuted) { audioInit(); bgm.play(); showToast('소리를 켰어요'); }
+  else { bgm.pause(); showToast('소리를 껐어요'); }
 });
 
 document.getElementById('startBtn').addEventListener('click', () => {
   audioInit();
-  bgmStart();
+  bgm.start();
   document.getElementById('app').classList.add('playing');
   const intro = document.getElementById('intro');
   intro.style.opacity = '0';
@@ -3085,7 +2922,7 @@ function onPageHide() {
   keys.clear();
   joyEnd();
   if (audioSuspend()) audioSuspendedByHide = true;
-  bgmPause();                             /* 탭 숨김 → BGM 정지(bgmWanted 유지) */
+  bgm.pause();                            /* 탭 숨김 → BGM 정지(재생 의도는 유지) */
 }
 function onPageShow() {
   if (!pageHidden) return;
@@ -3096,7 +2933,7 @@ function onPageShow() {
   if (cine.active && !cine.done) cine.t0 += away;   /* 엔딩 연출은 멈춘 지점에서 이어서 */
   if (audioSuspendedByHide && !isMuted()) audioResume();
   audioSuspendedByHide = false;
-  bgmPlay();                              /* 복귀 시 음소거가 아니면 BGM 재개 */
+  bgm.play();                             /* 복귀 시 음소거가 아니면 BGM 재개 */
 }
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) onPageHide(); else onPageShow();
@@ -3177,11 +3014,8 @@ window.__WW = {
   get state() { return state; },
   get count() { return collectedCount; },
   get muted() { return isMuted(); },
-  bgm: () => (bgm ? {
-    paused: bgm.paused, muted: bgm.muted, volume: bgm.volume, loop: bgm.loop, ended: bgm.ended,
-    currentTime: bgm.currentTime, duration: bgm.duration, readyState: bgm.readyState, src: bgm.src
-  } : null),
-  bgmSeek(t) { if (bgm) bgm.currentTime = t; },
+  bgm: bgm.debugInfo,
+  bgmSeek: bgm.seek,
   get camYaw() { return camYaw; },
   player, items,
   camp: { x: CAMP_X, z: CAMP_Z },
