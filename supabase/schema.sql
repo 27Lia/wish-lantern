@@ -33,12 +33,61 @@ create table if not exists public.wish_banned_words (
 alter table public.wish_banned_words enable row level security;
 
 insert into public.wish_banned_words (word) values
-  ('씨발'), ('시발'), ('씨팔'), ('시팔'), ('ㅅㅂ'), ('ㅆㅂ'), ('ㅅㅍ'),
-  ('병신'), ('ㅂㅅ'), ('븅신'), ('좆'), ('조까'), ('지랄'), ('ㅈㄹ'),
-  ('개새끼'), ('미친놈'), ('미친년'), ('느금마'),
-  ('엠창'), ('앰창'), ('섹스'), ('야동'),
-  ('fuck'), ('shit'), ('bitch'), ('asshole'), ('dick'), ('porn'), ('nigg')
+  -- 시발 계열
+  ('씨발'), ('시발'), ('씨팔'), ('시팔'), ('씨바'), ('쉬발'), ('쒸발'), ('씨빨'), ('시빨'),
+  ('씨벌'), ('시벌'), ('씨이발'), ('시이발'), ('씨부랄'), ('씨봉'), ('쌍놈'), ('쌍년'), ('썅'),
+  ('ㅅㅂ'), ('ㅆㅂ'), ('ㅅㅍ'), ('ㅆㅍ'), ('ㅅㅂㄴ'), ('ㅆㅂㄴ'),
+  -- 병신·좆·지랄 계열
+  ('병신'), ('븅신'), ('빙신'), ('병쉰'), ('등신'), ('ㅂㅅ'), ('ㅄ'),
+  ('좆'), ('좇같'), ('조까'), ('존나'), ('존니'), ('조낸'), ('ㅈㄴ'),
+  ('지랄'), ('ㅈㄹ'), ('염병'), ('옘병'), ('씹새'), ('씹년'), ('씹할'), ('씹창'), ('개씹'), ('씹덕'),
+  -- 새끼·인격 모독
+  ('개새끼'), ('개새기'), ('개년'), ('개놈'), ('미친놈'), ('미친년'), ('미친새끼'), ('또라이'), ('ㅁㅊ'),
+  ('느금'), ('니애미'), ('니미럴'), ('엠창'), ('앰창'), ('걸레년'), ('닥쳐'), ('ㄷㅊ'),
+  -- 성적 표현
+  ('섹스'), ('쎅스'), ('쌕스'), ('야동'), ('야설'), ('포르노'), ('딸딸이'), ('자위'), ('불알'),
+  ('강간'), ('몰카'), ('창녀'), ('갈보'), ('근친'),
+  -- 혐오·비하
+  ('한남충'), ('김치녀'), ('된장녀'), ('맘충'), ('틀딱'), ('급식충'), ('일베'), ('운지'),
+  ('짱깨'), ('쪽바리'), ('깜둥이'), ('똥남아'), ('장애인새끼'),
+  -- 영어
+  ('fuck'), ('fuk'), ('fck'), ('shit'), ('bitch'), ('asshole'), ('dick'), ('porn'), ('nigg'),
+  ('cunt'), ('whore'), ('slut'), ('pussy'), ('bastard'), ('faggot'), ('retard'), ('nazi'),
+  ('sex'), ('penis'), ('vagina'), ('boobs'), ('nude'), ('hentai'), ('orgasm'), ('masturbat'),
+  ('milf'), ('xxx'), ('killyourself')
 on conflict do nothing;
+
+-- 우회 대응 헬퍼 ----------------------------------------------------
+-- 같은 글자 반복 줄이기 : 시이이발·fuuuck → 이이이→이 (반복 글자만 줄임)
+create or replace function public.wish_squash(t text)
+returns text language sql immutable as $$
+  select regexp_replace(t, '(.)\1+', '\1', 'g')
+$$;
+
+-- 한글 음절을 자모로 풀기 : '시발' → 'ㅅㅣㅂㅏㄹ'  (자모를 띄어 쓴 'ㅅ ㅣ ㅂ ㅏ ㄹ' 우회와 같은 형태가 됨)
+create or replace function public.wish_to_jamo(t text)
+returns text language plpgsql immutable as $$
+declare
+  lead  constant text := 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+  vowel constant text := 'ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ';
+  tail  constant text := '_ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ';
+  out text := '';
+  i int; c int; idx int; ti int;
+begin
+  for i in 1..coalesce(char_length(t), 0) loop
+    c := ascii(substr(t, i, 1));
+    if c between 44032 and 55203 then
+      idx := c - 44032;
+      out := out || substr(lead, idx / 588 + 1, 1) || substr(vowel, (idx % 588) / 28 + 1, 1);
+      ti := idx % 28;
+      if ti > 0 then out := out || substr(tail, ti + 1, 1); end if;
+    else
+      out := out || substr(t, i, 1);
+    end if;
+  end loop;
+  return out;
+end;
+$$;
 
 -- 등록 시도 로그 (속도 제한용). IP 원문은 저장하지 않고 salt 해시만, 하루 뒤 자동 삭제.
 create table if not exists public.wish_insert_log (
@@ -91,6 +140,8 @@ declare
   v_limday int;
   w      text;
   v_flat text;
+  v_sq   text;
+  v_jamo text;
 begin
   -- (1) 정규화 : 제어문자·제로폭 제거, 공백 정리, 서버 값 강제
   w := regexp_replace(coalesce(new.wish, ''), '[\u0001-\u001f\u007f​-‍﻿]', ' ', 'g');
@@ -107,7 +158,20 @@ begin
   end if;
 
   -- (2) 금칙어 (DB 테이블)
-  if exists (select 1 from public.wish_banned_words b where position(b.word in v_flat) > 0) then
+  --   a) 원문 형태      : 글자 반복을 줄인 뒤 비교   (시이이발 → 시이발, fuuuck → fuck)
+  --   b) 자모로 푼 형태 : 음절이 든 금칙어만 비교    (ㅅ ㅣ ㅂ ㅏ ㄹ 같은 풀어쓰기 우회, 단독 모음이 있을 때만)
+  v_sq   := public.wish_squash(v_flat);
+  -- 자모 풀어쓰기는 '단독 모음 자모(ㅏ~ㅣ)'가 들어 있을 때만 검사 :
+  --   일반 글자까지 풀면 받침+다음 초성이 이어져 '조지'(ㅈㅗㅈㅣ)가 '좆'에 걸리는 식의 오탐이 생긴다.
+  if v_flat ~ '[ㅏ-ㅣ]' then
+    v_jamo := public.wish_squash(public.wish_to_jamo(v_flat));
+  end if;
+  if exists (
+    select 1 from public.wish_banned_words b
+     where position(public.wish_squash(b.word) in v_sq) > 0
+        or (v_jamo is not null and b.word ~ '[가-힣]'
+            and position(public.wish_squash(public.wish_to_jamo(b.word)) in v_jamo) > 0)
+  ) then
     raise exception 'wish_blocked' using errcode = 'PT422';
   end if;
 
@@ -225,5 +289,5 @@ revoke all on public.wish_insert_log   from anon, authenticated;
 -- ------------------------------------------------------------------
 -- 신고된 소원 숨기기 :  update public.wish_lanterns set hidden = true where id = 123;
 -- 숨김 해제          :  update public.wish_lanterns set hidden = false where id = 123;
--- 금칙어 추가        :  insert into public.wish_banned_words values ('단어');   -- 소문자만
+-- 금칙어 추가        :  insert into public.wish_banned_words values ('단어') on conflict do nothing;   -- 소문자만
 -- 이미 올라간 스팸 일괄 숨김 예: update public.wish_lanterns set hidden = true where wish ~* 'https?://';

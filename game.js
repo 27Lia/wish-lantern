@@ -4,7 +4,7 @@
    Three.js 3D winter village walking mini-game
    ========================================================= */
 
-import { loadLanterns, postLantern, validateWish, isConfigured } from './lanterns.js?v=20261216n';
+import { loadLanterns, postLantern, validateWish, isConfigured } from './lanterns.js?v=20261216o';
 
 const SOURCES = [
   './vendor/three.module.js',
@@ -2005,7 +2005,7 @@ const player = {
 fox.root.position.copy(player.pos);
 fox.root.rotation.y = player.facing;
 
-/* 점프 연속(공중제비) · 가만히 있을 때 장난 모션 */
+/* 점프 두 번(앞구르기) · 가만히 있을 때 장난 모션 */
 const jumpState = { lastTap: -9, taps: 0 };
 const flip = { active: false, t: 0, dur: 0.66 };
 const IDLE_MOVES = ['tilt', 'tail', 'look', 'hop'];
@@ -2056,11 +2056,11 @@ joyEl.addEventListener('pointerleave', (e) => { if (joy.active && e.pointerId ==
 function doJump() {
   if (state !== 'play') return;
 
-  /* 점프를 연달아 누르면(3번째) 공중제비 */
+  /* 점프(스페이스)를 0.6초 안에 두 번 누르면 앞구르기(공중제비) */
   const now = performance.now() / 1000;
-  jumpState.taps = now - jumpState.lastTap < 1.15 ? jumpState.taps + 1 : 0;
+  jumpState.taps = now - jumpState.lastTap < 0.6 ? jumpState.taps + 1 : 0;
   jumpState.lastTap = now;
-  const wantFlip = jumpState.taps >= 2 && !flip.active;
+  const wantFlip = jumpState.taps >= 1 && !flip.active;
 
   if (!player.onGround) {
     if (wantFlip) startFlip();
@@ -3482,7 +3482,7 @@ document.getElementById('againBtn').addEventListener('click', resetGame);
 /* ---------------- 배경음악 (BGM) ----------------
    브라우저 자동재생 정책 때문에 '게임 시작' 클릭(첫 사용자 제스처) 순간에 재생을 시작한다.
    사운드 토글·탭 숨김과 연동: 음소거/숨김 → pause, 해제/복귀 → 이어서 재생. */
-const BGM_SRC = './bgm-wish-lantern.mp3?v=20261216n';
+const BGM_SRC = './bgm-wish-lantern.mp3?v=20261216o';
 const BGM_VOLUME = 0.3;
 let bgm = null;
 let bgmWanted = false;       /* 게임 시작 버튼을 누른 뒤 = BGM 재생 의도 있음 */
