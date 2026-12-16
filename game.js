@@ -4,7 +4,7 @@
    Three.js 3D winter village walking mini-game
    ========================================================= */
 
-import { loadLanterns, postLantern, validateWish, isConfigured } from './lanterns.js?v=20261216l';
+import { loadLanterns, postLantern, validateWish, isConfigured } from './lanterns.js?v=20261216m';
 
 const SOURCES = [
   './vendor/three.module.js',
@@ -3496,8 +3496,44 @@ if (window.visualViewport) {
 /* ---------------- main loop ---------------- */
 const clock = new THREE.Clock();
 let perfAcc = 0, perfN = 0, perfDone = false;
+
+/* ---------------- 탭 비활성 처리 ----------------
+   rAF는 숨겨진 탭에서 브라우저가 대부분 멈추지만, 그 사이 오디오는 계속 나고
+   performance.now() 기반 엔딩 시계는 흘러가 버린다. 숨김 → 렌더·소리·입력 정지,
+   복귀 → 흘러간 시간을 시계에서 빼고 이어서 재생. */
+let pageHidden = document.hidden;
+let hiddenAt = 0;
+let audioSuspendedByHide = false;
+function onPageHide() {
+  if (pageHidden) return;
+  pageHidden = true;
+  hiddenAt = performance.now();
+  keys.clear();
+  joyEnd();
+  try {
+    if (actx && actx.state === 'running') { actx.suspend(); audioSuspendedByHide = true; }
+  } catch (e) { /* silent */ }
+}
+function onPageShow() {
+  if (!pageHidden) return;
+  pageHidden = false;
+  const away = performance.now() - hiddenAt;
+  clock.getDelta();                       /* 숨겨 있던 시간이 dt로 들어가지 않게 버림 */
+  if (cine.active && !cine.done) cine.t0 += away;   /* 엔딩 연출은 멈춘 지점에서 이어서 */
+  try {
+    if (actx && audioSuspendedByHide && !muted) actx.resume();
+  } catch (e) { /* silent */ }
+  audioSuspendedByHide = false;
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) onPageHide(); else onPageShow();
+});
+window.addEventListener('pagehide', onPageHide);
+window.addEventListener('pageshow', () => { if (!document.hidden) onPageShow(); });
+
 function loop() {
   requestAnimationFrame(loop);
+  if (pageHidden) return;
   const dt = Math.min(0.05, clock.getDelta());
   const t = clock.elapsedTime;
 
