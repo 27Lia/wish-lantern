@@ -169,6 +169,43 @@ sun.shadow.normalBias = 0.03;
 scene.add(sun);
 scene.add(sun.target);
 
+/* ---------------- 품질 단계 (저사양 대응) ----------------
+   0 최고 → 3 최저. 프레임이 계속 느리면 한 단계씩 내려가고(올라가진 않음 = 깜빡임 방지),
+   마지막 단계를 localStorage에 기억해 다음 방문은 처음부터 그 단계로 시작한다.
+   ?q=0~3 으로 강제 지정 가능(저장값도 덮어씀). */
+const QUALITY = [
+  { dpr: Math.min(DPR, 2),    shadow: 1024 },
+  { dpr: Math.min(DPR, 1.5),  shadow: 1024 },
+  { dpr: Math.min(DPR, 1.25), shadow: 512 },
+  { dpr: 1,                   shadow: 0 }
+];
+let qLevel = 0;
+function applyQuality(level) {
+  qLevel = Math.max(0, Math.min(QUALITY.length - 1, level | 0));
+  const q = QUALITY[qLevel];
+  renderer.setPixelRatio(q.dpr);
+  renderer.setSize(window.innerWidth, window.innerHeight, false);
+  if (q.shadow === 0) {
+    sun.castShadow = false;
+  } else {
+    sun.castShadow = true;
+    if (sun.shadow.mapSize.x !== q.shadow) {
+      sun.shadow.mapSize.set(q.shadow, q.shadow);
+      if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
+    }
+  }
+  try { localStorage.setItem('wl_q', String(qLevel)); } catch (e) { /* silent */ }
+}
+(function initQuality() {
+  let lv = 0;
+  const m = /[?&]q=([0-3])\b/.exec(location.search);
+  if (m) lv = +m[1];
+  else {
+    try { lv = parseInt(localStorage.getItem('wl_q') || '0', 10) || 0; } catch (e) { lv = 0; }
+  }
+  if (lv > 0) applyQuality(lv);
+})();
+
 const rimLight = new THREE.DirectionalLight(0x9fc3f0, 0.5);
 rimLight.position.set(-26, 18, -30);
 scene.add(rimLight);
@@ -3534,7 +3571,9 @@ if (window.visualViewport) {
 
 /* ---------------- main loop ---------------- */
 const clock = new THREE.Clock();
-let perfAcc = 0, perfN = 0, perfDone = false;
+/* 프레임 모니터 : 워밍업(셰이더 컴파일·탭 복귀 직후)을 건너뛰고 60프레임 평균이
+   25ms(40fps 미만)를 넘으면 한 단계 내린다. */
+let perfAcc = 0, perfN = 0, perfWarm = 90;
 
 /* ---------------- 탭 비활성 처리 ----------------
    rAF는 숨겨진 탭에서 브라우저가 대부분 멈추지만, 그 사이 오디오는 계속 나고
@@ -3559,6 +3598,7 @@ function onPageShow() {
   pageHidden = false;
   const away = performance.now() - hiddenAt;
   clock.getDelta();                       /* 숨겨 있던 시간이 dt로 들어가지 않게 버림 */
+  perfWarm = 60; perfAcc = 0; perfN = 0;   /* 복귀 직후 프레임은 품질 판단에서 제외 */
   if (cine.active && !cine.done) cine.t0 += away;   /* 엔딩 연출은 멈춘 지점에서 이어서 */
   try {
     if (actx && audioSuspendedByHide && !muted) actx.resume();
@@ -3575,15 +3615,20 @@ window.addEventListener('pageshow', () => { if (!document.hidden) onPageShow(); 
 function loop() {
   requestAnimationFrame(loop);
   if (pageHidden) return;
-  const dt = Math.min(0.05, clock.getDelta());
+  const rawDt = clock.getDelta();
+  const dt = Math.min(0.05, rawDt);
   const t = clock.elapsedTime;
 
-  /* one-time adaptive quality: slow device -> lighter render */
-  if (!perfDone && state === 'play') {
-    perfAcc += dt; perfN++;
-    if (perfN === 80) {
-      perfDone = true;
-      if (perfAcc / perfN > 0.03) renderer.setPixelRatio(Math.min(DPR, 1.25));
+  /* adaptive quality : 느리면 단계적으로 낮춤 */
+  if (qLevel < QUALITY.length - 1 && state !== 'board') {
+    if (perfWarm > 0) { perfWarm--; }
+    else {
+      perfAcc += Math.min(rawDt, 0.25); perfN++;   /* 한 프레임 이상치가 평균을 독차지하지 않게 상한 */
+      if (perfN >= 60) {
+        const avg = perfAcc / perfN;
+        perfAcc = 0; perfN = 0;
+        if (avg > 0.025) { applyQuality(qLevel + 1); perfWarm = 90; }
+      }
     }
   }
 
@@ -3646,6 +3691,8 @@ window.__WW = {
   get camYaw() { return camYaw; },
   player, items,
   camp: { x: CAMP_X, z: CAMP_Z },
+  get quality() { return qLevel; },
+  setQuality(l) { applyQuality(l); },
   setInput(x, y) { joy.x = x; joy.y = y; joy.active = false; },
   setCam(yaw, pitch) { camYaw = yaw; if (pitch !== undefined) camPitch = pitch; },
   setFacing(f) { player.facing = f; },
