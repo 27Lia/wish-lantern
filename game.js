@@ -4,7 +4,7 @@
    Three.js 3D winter village walking mini-game
    ========================================================= */
 
-import { loadLanterns, postLantern, validateWish, isConfigured } from './lanterns.js?v=20261216e';
+import { loadLanterns, postLantern, validateWish, isConfigured } from './lanterns.js?v=20261216f';
 
 const SOURCES = [
   './vendor/three.module.js',
@@ -65,8 +65,8 @@ const CAMP_GY = groundHeight(CAMP_X, CAMP_Z);
 const START_Z = 38;
 const START_X = pathX(START_Z);
 
-/* 걷기 속도 : 이전보다 1.44배 빠르게 (3.6 → 5.2) */
-const MOVE_SPEED = 5.2;
+/* 달리기 속도 : 답답하지 않게 경쾌한 속도로 상향 */
+const MOVE_SPEED = 8.4;
 
 /* 말풍선·연출용 월드 좌표 */
 const SNOW_Z = 33;
@@ -1991,7 +1991,7 @@ function updatePlayer(dt) {
   if (wl > 0.0001) { wx /= wl; wz /= wl; }
 
   const targetSpeed = player.moving ? MOVE_SPEED * Math.min(1, inLen) : 0;
-  player.speed += (targetSpeed - player.speed) * Math.min(1, dt * 9);
+  player.speed += (targetSpeed - player.speed) * Math.min(1, dt * 14);
   if (player.speed > 0.02 && wl > 0.0001) {
     player.pos.x += wx * player.speed * dt;
     player.pos.z += wz * player.speed * dt;
@@ -2026,7 +2026,7 @@ function updatePlayer(dt) {
 
   if (player.moving && player.onGround) {
     player.stepTimer += dt;
-    if (player.stepTimer > 0.205) {
+    if (player.stepTimer > 0.145) {
       player.stepTimer = 0;
       sfxStep();
       const side = Math.sin(player.animT) > 0 ? 1 : -1;
