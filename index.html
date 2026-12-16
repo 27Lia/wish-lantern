@@ -286,6 +286,20 @@
   #boardPrompt:active{transform:translate(-50%,3px) scale(.99);box-shadow:0 1px 0 var(--ink);}
   #app.nearboard #toast{bottom:calc(var(--safe-b) + 214px);}
   #app.cinema #boardPrompt{opacity:0;visibility:hidden;pointer-events:none;}
+  #sitPrompt{
+    position:absolute;left:50%;bottom:calc(var(--safe-b) + 158px);z-index:14;
+    transform:translate(-50%, 10px) scale(.94);
+    display:flex;align-items:center;gap:7px;
+    padding:10px 15px 11px;border-radius:13px;
+    background:var(--cream);border:var(--line);box-shadow:var(--hard);
+    font-size:13px;font-weight:900;color:var(--ink);white-space:nowrap;
+    opacity:0;visibility:hidden;pointer-events:none;
+    transition:opacity .18s ease, transform .22s cubic-bezier(.2,.9,.3,1.4), visibility .18s;
+  }
+  #sitPrompt.show{opacity:1;visibility:visible;pointer-events:auto;transform:translate(-50%,0) scale(1);}
+  #sitPrompt .key{display:none;min-width:19px;height:19px;padding:0 4px;border-radius:6px;background:var(--green);color:var(--cream);border:2px solid var(--ink);font-size:10.5px;line-height:15px;text-align:center;}
+  @media (hover:hover) and (pointer:fine){ #sitPrompt .key{display:inline-block;} }
+  #app.cinema #sitPrompt{opacity:0;visibility:hidden;pointer-events:none;}
 
   /* ---------------- 소원 게시판 (모달) ---------------- */
   #boardOverlay{
@@ -675,6 +689,8 @@
       <span class="blink">▼</span>
     </div>
   </div>
+
+  <button id="sitPrompt" aria-label="벤치에 앉기"><span>🪑</span><span>앉아서 쉬기</span><span class="key">E</span></button>
 
   <button id="boardPrompt" aria-label="소원 게시판 보기">
     <span class="sign">🪧</span>

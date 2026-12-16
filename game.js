@@ -1786,6 +1786,7 @@ joyEl.addEventListener('pointerleave', (e) => { if (joy.active && e.pointerId ==
 
 function doJump() {
   if (state !== 'play') return;
+  if (sit.on) { standUp(); return; }
 
   /* 점프(스페이스)를 0.6초 안에 두 번 누르면 앞구르기(공중제비) */
   const now = performance.now() / 1000;
@@ -1838,6 +1839,7 @@ window.addEventListener('keydown', (e) => {
   if (k === ' ') { if (!e.repeat) doJump(); return; }
   /* E : 가까이 있으면 소원 게시판 열기/닫기 */
   if (k === 'e' && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) {
+    if (state === 'play' && sit.near >= 0 && !sit.on) { e.preventDefault(); sitDown(sit.near); return; }
     if (state === 'play' && board.near) { e.preventDefault(); openBoard(); return; }
     if (state === 'board') { e.preventDefault(); closeBoard(); return; }
   }
@@ -1958,6 +1960,18 @@ function updatePlayer(dt) {
   if (inputVec.length() > 1) inputVec.normalize();
   const inLen = inputVec.length();
   player.moving = inLen > 0.06 && playing;
+  if (sit.on) {
+    if (inLen > 0.25 || !playing) standUp();
+    else {
+      const S = SEATS[sit.idx];
+      player.pos.x = lerp(player.pos.x, S.x, Math.min(1, dt * 10));
+      player.pos.z = lerp(player.pos.z, S.z, Math.min(1, dt * 10));
+      player.pos.y = lerp(player.pos.y, S.y, Math.min(1, dt * 10));
+      player.facing = angleLerp(player.facing, S.yaw, Math.min(1, dt * 8));
+      player.vy = 0; player.speed = 0; player.moving = false; player.onGround = true;
+      return;
+    }
+  }
 
   const fx = -Math.sin(camYaw);
   const fz = -Math.cos(camYaw);
@@ -2127,6 +2141,14 @@ function updateSheep(dt) {
     }
   }
 
+  if (sit.on) {
+    sheep.legL.rotation.x = lerp(sheep.legL.rotation.x, -1.45, dt * 12);
+    sheep.legR.rotation.x = lerp(sheep.legR.rotation.x, -1.45, dt * 12);
+    sheep.armL.rotation.x = lerp(sheep.armL.rotation.x, -0.25, dt * 8);
+    sheep.armR.rotation.x = lerp(sheep.armR.rotation.x, -0.25, dt * 8);
+    sheep.bob.position.y = Math.sin(player.animT * 0.9) * 0.012;
+    sheep.head.rotation.y = Math.sin(player.animT * 0.35) * 0.25;
+  }
   sheep.root.position.set(player.pos.x, player.pos.y, player.pos.z);
   sheep.root.rotation.y = player.facing;
 }
@@ -2720,6 +2742,38 @@ function tapSkyLantern(e) {
   showSkyWish(skyField.pick(raycaster));
 }
 
+/* ---------------- 모닥불 벤치에 앉기 ---------------- */
+const SEATS = [0, 1].map((i) => {
+  const a = 0.9 + i * Math.PI;
+  const x = CAMP_X + Math.cos(a) * 2.6 * 1.3, z = CAMP_Z + Math.sin(a) * 2.6 * 1.3;
+  return { x, z, yaw: -a + Math.PI / 2 + Math.PI, y: groundHeight(x, z) + 0.72 - 0.3 };
+});
+const sit = { on: false, idx: 0, near: -1 };
+const elSitPrompt = document.getElementById('sitPrompt');
+function sitDown(i) {
+  sit.on = true; sit.idx = i;
+  elSitPrompt.classList.remove('show');
+  bell(520, null, 0.3, 0.03);
+}
+function standUp() {
+  if (!sit.on) return;
+  sit.on = false;
+  const S = SEATS[sit.idx];
+  player.pos.x += Math.sin(S.yaw) * 1.1; player.pos.z += Math.cos(S.yaw) * 1.1;
+  player.pos.y = floorAt(player.pos.x, player.pos.z);
+  player.onGround = true; player.vy = 0;
+}
+function updateSit() {
+  if (state !== 'play' && sit.on) { sit.on = false; }
+  let near = -1;
+  if (state === 'play' && !sit.on) {
+    SEATS.forEach((S, i) => { if (Math.hypot(player.pos.x - S.x, player.pos.z - S.z) < 1.9 && player.pos.y < S.y + 1) near = i; });
+  }
+  sit.near = near;
+  elSitPrompt.classList.toggle('show', near >= 0);
+}
+elSitPrompt.addEventListener('click', () => { if (sit.near >= 0) sitDown(sit.near); });
+
 /* ---------------- 소원 게시판 : 다가가면 열리는 모두의 소원 ---------------- */
 const elBoardPrompt = document.getElementById('boardPrompt');
 const elBoardOverlay = document.getElementById('boardOverlay');
@@ -3079,6 +3133,7 @@ function loop() {
   updateSheep(dt);
   lambsCrew.update(dt, t, player, state !== 'intro');
   updateBoardProximity();
+  updateSit();
   updateCine(dt, t);
   updateCamera(dt);
   updateItems(dt, t);
