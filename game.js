@@ -4,24 +4,24 @@
    Three.js 3D winter village walking mini-game
    ========================================================= */
 
-import { loadLanterns, postLantern, validateWish, isConfigured } from './lanterns.js?v=20261216zb';
+import { loadLanterns, postLantern, validateWish, isConfigured } from './lanterns.js?v=20261216zc';
 import {
   audioInit, bell, sfxCollect, sfxStep, sfxJump, sfxFlip, sfxIgnite, sfxFinale,
   isMuted, setMuted, audioSuspend, audioResume
-} from './audio.js?v=20261216zb';
+} from './audio.js?v=20261216zc';
 
-import { cardCanvas, buildWishCard, wrapBalanced, getCardUrl, clearCardUrl, DEFAULT_WISH } from './card.js?v=20261216zb';
-import { createBgm } from './bgm.js?v=20261216zb';
-import { initShare } from './share.js?v=20261216zb';
-import { createSheep } from './sheep.js?v=20261216zb';
-import { createLambs } from './lambs.js?v=20261216zb';
-import { buildProps } from './props.js?v=20261216zb';
+import { cardCanvas, buildWishCard, wrapBalanced, getCardUrl, clearCardUrl, DEFAULT_WISH } from './card.js?v=20261216zc';
+import { createBgm } from './bgm.js?v=20261216zc';
+import { initShare } from './share.js?v=20261216zc';
+import { createSheep } from './sheep.js?v=20261216zc';
+import { createLambs } from './lambs.js?v=20261216zc';
+import { buildProps } from './props.js?v=20261216zc';
 import {
   clamp, lerp, smooth, easeInOut, rnd, rndRange, STREAM_Z, STREAM_HALF, pathX, groundHeightBase, groundHeight,
   BX, BZ, BRIDGE_LEN, BRIDGE_W, BY, CABIN_Z, CABIN_X, CAMP_Z, CAMP_X, CAMP_GY, START_Z, START_X,
   BOARD_Z, BOARD_OFF, BOARD_X, BOARD_GY, BOARD_RADIUS, BOARD_YAW, MOVE_SPEED, SNOW_Z, SNOW_X, CABIN_GY,
   onBridge, floorAt
-} from './world.js?v=20261216zb';
+} from './world.js?v=20261216zc';
 
 const SOURCES = [
   './vendor/three.module.min.js',   /* r170 최소화(≈0.7MB) → 실패 시 원본 */

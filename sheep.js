@@ -8,8 +8,8 @@ export function createSheep(THREE, scene) {
   const M = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.9, metalness: 0, flatShading: true }, o));
   const wool = M(0xfffaf0, { roughness: 0.97 });
   const woolShade = M(0xf1e8da, { roughness: 0.97 });
-  const skin = M(0x4b3d42);          // 얼굴·다리 (검은 양)
-  const skinSoft = M(0x5a4a50);
+  const skin = M(0x6b575c);          // 얼굴·다리 (검은 양, 이목구비가 보이도록 살짝 밝힘)
+  const skinSoft = M(0x866f70);
   const dark = M(0x241b20);
   const red = M(0xbe4234);
 
@@ -53,7 +53,8 @@ export function createSheep(THREE, scene) {
   bob.add(armL, armR);
 
   const head = new THREE.Group();
-  head.position.set(0, 1.3, 0.01);
+  head.position.set(0, 1.34, 0.01);
+  head.scale.setScalar(1.16);
   bob.add(head);
 
   const skull = new THREE.Mesh(new THREE.SphereGeometry(0.29, 12, 10), skin);
@@ -65,42 +66,54 @@ export function createSheep(THREE, scene) {
   muzzle.position.set(0, -0.07, 0.21);
   head.add(muzzle);
 
-  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), M(0xe9a0a6));
-  nose.position.set(0, -0.03, 0.355);
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.036, 8, 6), M(0xe9a0a6));
+  nose.position.set(0, -0.035, 0.355);
   nose.scale.set(1.3, 0.85, 0.9);
   head.add(nose);
 
+  const eyeMat = new THREE.MeshBasicMaterial({ color: 0x120b0f });
+  const shineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
   [-1, 1].forEach((s) => {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 6), M(0xfffaf0, { roughness: 0.4 }));
-    eye.position.set(s * 0.115, 0.065, 0.245);
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), eyeMat);
+    eye.position.set(s * 0.125, 0.025, 0.255);
+    eye.scale.set(0.92, 1.12, 0.6);
     head.add(eye);
-    const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.03, 7, 6), dark);
-    pupil.position.set(s * 0.12, 0.062, 0.29);
-    head.add(pupil);
-    const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.05, 7, 6), M(0xf0a994, { transparent: true, opacity: 0.5 }));
-    cheek.position.set(s * 0.19, -0.04, 0.2);
+    const shineBig = new THREE.Mesh(new THREE.SphereGeometry(0.028, 7, 6), shineMat);
+    shineBig.position.set(s * 0.125 + 0.026, 0.025 + 0.036, 0.3);
+    head.add(shineBig);
+    const shineSmall = new THREE.Mesh(new THREE.SphereGeometry(0.014, 6, 5), shineMat);
+    shineSmall.position.set(s * 0.125 - 0.024, 0.025 - 0.032, 0.3);
+    head.add(shineSmall);
+    const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.062, 8, 6), M(0xf59aa8, { transparent: true, opacity: 0.7 }));
+    cheek.position.set(s * 0.2, -0.055, 0.2);
+    cheek.scale.set(1.15, 0.8, 0.5);
     head.add(cheek);
 
     /* 옆으로 살짝 처진 귀 */
-    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), skin);
-    ear.scale.set(1.5, 0.5, 0.8);
-    ear.position.set(s * 0.33, 0.04, -0.01);
-    ear.rotation.z = s * -0.45;
+    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.115, 8, 6), skin);
+    ear.scale.set(1.5, 0.55, 0.85);
+    ear.position.set(s * 0.34, 0.03, -0.01);
+    ear.rotation.z = s * -0.5;
     head.add(ear);
+    const earIn = new THREE.Mesh(new THREE.SphereGeometry(0.07, 7, 5), M(0xe9a0a6));
+    earIn.scale.set(1.3, 0.4, 0.6);
+    earIn.position.set(s * 0.335, 0.025, 0.04);
+    earIn.rotation.z = s * -0.5;
+    head.add(earIn);
   });
 
   const beanie = new THREE.Mesh(
     new THREE.SphereGeometry(0.305, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55),
     red
   );
-  beanie.position.y = 0.12;
+  beanie.position.y = 0.145;
   head.add(beanie);
   const brim = new THREE.Mesh(new THREE.TorusGeometry(0.283, 0.055, 7, 16), M(0xf4e4cd));
-  brim.position.y = 0.115;
+  brim.position.y = 0.14;
   brim.rotation.x = Math.PI / 2;
   head.add(brim);
   const pom = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 6), wool);
-  pom.position.set(0, 0.42, 0.02);
+  pom.position.set(0, 0.445, 0.02);
   head.add(pom);
 
   const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.255, 0.075, 7, 16), M(0x2f5b4f, { roughness: 0.95 }));
