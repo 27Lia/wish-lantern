@@ -257,14 +257,148 @@
   #app.cinema .footnote,
   #app.cinema #compass{opacity:0;pointer-events:none;transition:opacity .4s ease;}
 
+  /* ------- 소원 게시판 : 다가가면 뜨는 상호작용 버튼 ------- */
+  #boardPrompt{
+    position:absolute;left:50%;bottom:calc(var(--safe-b) + 158px);z-index:14;
+    transform:translate(-50%, 10px) scale(.94);
+    display:flex;align-items:center;gap:7px;
+    padding:10px 15px 11px;border-radius:13px;
+    background:var(--cream);border:var(--line);box-shadow:var(--hard);
+    font-size:13px;font-weight:900;color:var(--ink);white-space:nowrap;
+    opacity:0;visibility:hidden;pointer-events:none;
+    transition:opacity .18s ease, transform .22s cubic-bezier(.2,.9,.3,1.4), visibility .18s;
+  }
+  #boardPrompt.show{opacity:1;visibility:visible;pointer-events:auto;transform:translate(-50%,0) scale(1);}
+  #boardPrompt .sign{font-size:15px;line-height:1;}
+  #boardPrompt .key{
+    display:none;min-width:19px;height:19px;padding:0 4px;border-radius:6px;
+    background:var(--green);color:var(--cream);border:2px solid var(--ink);
+    font-size:10.5px;line-height:15px;text-align:center;letter-spacing:0;
+  }
+  @media (hover:hover) and (pointer:fine){ #boardPrompt .key{display:inline-block;} }
+  #boardPrompt:active{transform:translate(-50%,3px) scale(.99);box-shadow:0 1px 0 var(--ink);}
+  #app.nearboard #toast{bottom:calc(var(--safe-b) + 214px);}
+  #app.cinema #boardPrompt{opacity:0;visibility:hidden;pointer-events:none;}
+
+  /* ---------------- 소원 게시판 (모달) ---------------- */
+  #boardOverlay{
+    position:absolute;inset:0;z-index:38;
+    display:flex;align-items:flex-end;justify-content:center;
+    padding:calc(var(--safe-t) + 14px) 12px calc(var(--safe-b) + 12px);
+    background:rgba(36,32,30,.44);
+  }
+  .board-panel{
+    width:100%;max-width:430px;max-height:100%;
+    display:flex;flex-direction:column;gap:9px;
+    padding:24px 12px 12px;
+    animation:sheetUp .3s cubic-bezier(.2,.9,.25,1) both;
+  }
+  .board-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:0 4px;}
+  .board-head .kicker{margin:0 0 4px;font-size:10px;letter-spacing:.12em;color:var(--orange);font-weight:900;}
+  .board-head h2{margin:0;font-size:17.5px;font-weight:900;letter-spacing:-.02em;color:var(--ink);}
+  .board-head h2 b{color:var(--orange);font-variant-numeric:tabular-nums;}
+  .board-close{
+    flex:0 0 auto;width:38px;height:38px;border-radius:11px;display:grid;place-items:center;
+    background:var(--cream-3);border:3px solid var(--ink);box-shadow:0 3px 0 var(--ink);
+    font-size:14px;font-weight:900;line-height:1;
+  }
+  .board-close:active{transform:translateY(3px);box-shadow:none;}
+
+  /* 코르크 판 : 톱밥 알갱이 느낌 (반복 패턴 없이 노이즈 텍스처) */
+  .cork{
+    position:relative;border-radius:12px;border:3px solid var(--ink);overflow:hidden;
+    background-color:#C1934F;
+    background-image:
+      radial-gradient(120% 90% at 26% 14%, rgba(255,235,190,.30) 0%, rgba(255,235,190,0) 60%),
+      radial-gradient(90% 80% at 82% 92%, rgba(72,44,16,.34) 0%, rgba(72,44,16,0) 62%);
+    box-shadow:inset 0 0 0 6px rgba(88,56,28,.24), inset 0 10px 22px rgba(58,34,12,.26);
+  }
+  .cork::before{
+    content:"";position:absolute;inset:0;border-radius:9px;pointer-events:none;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='c'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.62' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23c)'/%3E%3C/svg%3E");
+    background-size:140px 140px;
+    opacity:.42;mix-blend-mode:multiply;
+  }
+  .cork::after{
+    content:"";position:absolute;inset:0;border-radius:9px;pointer-events:none;
+    box-shadow:inset 0 0 0 3px rgba(255,240,205,.18), inset 0 0 26px rgba(60,36,12,.22);
+  }
+  .board-scroll{
+    position:relative;z-index:1;
+    overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+    padding:15px 10px 13px;max-height:min(62vh, 530px);
+  }
+  .board-notes{display:grid;grid-template-columns:1fr 1fr;gap:14px 11px;align-items:start;}
+
+  /* 포스트잇 메모지 */
+  .wnote{
+    position:relative;min-height:72px;
+    display:flex;flex-direction:column;gap:5px;
+    padding:14px 9px 9px;
+    color:#33291e;background:#FFF3B0;
+    border:2.5px solid var(--ink);border-radius:2px;
+    box-shadow:2px 3px 0 rgba(58,34,12,.42);
+    transform:rotate(var(--tilt,-1deg));
+  }
+  .wnote.c0{background:#FFF1A6;}
+  .wnote.c1{background:#D6EFCE;}
+  .wnote.c2{background:#FAD7DE;}
+  .wnote.c3{background:#D5E5F7;}
+  .wnote.c4{background:#FFFBE9;}
+  .wnote .pin{
+    position:absolute;left:50%;top:-6px;width:12px;height:12px;margin-left:-6px;border-radius:50%;
+    background:#D8442F;border:2px solid #7d1f14;box-shadow:0 2px 0 rgba(0,0,0,.22);
+  }
+  .wnote.tape::after{
+    content:"";position:absolute;left:50%;top:-8px;width:46px;height:16px;margin-left:-23px;
+    background:rgba(255,255,255,.62);border:1px solid rgba(120,90,50,.26);
+    transform:rotate(-3deg);
+  }
+  .wnote .meta{
+    display:flex;align-items:center;justify-content:space-between;gap:4px;
+    font-size:9px;letter-spacing:.02em;color:rgba(58,42,26,.6);font-weight:900;
+  }
+  .wnote .meta b{font-size:9.5px;color:rgba(58,42,26,.86);}
+  .wnote .txt{margin:0;font-size:12.5px;line-height:1.5;font-weight:900;word-break:keep-all;letter-spacing:-.01em;}
+  .wnote .mineBadge{
+    align-self:flex-start;margin-top:auto;
+    padding:2px 6px;border-radius:6px;
+    background:var(--green);color:var(--cream);border:2px solid var(--ink);
+    font-size:8.5px;font-weight:900;letter-spacing:.02em;
+  }
+  .board-empty{
+    grid-column:1 / -1;margin:0;padding:26px 12px;text-align:center;
+    font-size:12px;line-height:1.7;font-weight:900;color:#4a3520;
+    background:rgba(255,249,236,.84);border:2.5px dashed rgba(58,38,18,.42);border-radius:8px;
+  }
+  .board-foot{
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+    padding:0 4px 2px;font-size:10px;line-height:1.4;font-weight:700;color:rgba(36,32,30,.55);
+  }
+  .board-refresh{
+    flex:0 0 auto;padding:4px 8px;border-radius:8px;
+    background:var(--cream-3);border:2.5px solid var(--ink);box-shadow:0 2px 0 var(--ink);
+    font-size:9.5px;font-weight:900;color:var(--ink);
+  }
+  .board-refresh:active{transform:translateY(2px);box-shadow:none;}
+
   /* ---------------- intro ---------------- */
   #intro{
-    position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;justify-content:flex-end;
+    position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;justify-content:flex-start;
     padding:0 14px calc(var(--safe-b) + 22px);
+    overflow-y:auto;-webkit-overflow-scrolling:touch;
     background:linear-gradient(180deg, rgba(8,15,22,.28) 0%, rgba(8,15,22,0) 26%, rgba(8,15,22,.12) 60%, rgba(8,15,22,.4) 100%);
     transition:opacity .45s ease;
   }
-  .intro-win{padding:26px 18px 20px;}
+  .intro-win{margin-top:auto;flex:0 0 auto;padding:26px 18px 20px;}
+  @media (max-height:720px){
+    .intro-win{padding:20px 16px 16px;}
+    .intro-win h1{font-size:19px;}
+    .intro-win .lead{font-size:11.5px;margin-bottom:10px;}
+    .howto{gap:5px;margin-bottom:12px;}
+    .howto div{font-size:11px;}
+    .btn{height:46px;}
+  }
   .intro-win .kicker{
     margin:0 0 8px;font-size:10.5px;letter-spacing:.14em;font-weight:900;color:var(--orange);
   }
@@ -418,6 +552,9 @@
 
   /* wide screens */
   @media (min-width:820px){
+    #boardOverlay{align-items:center;}
+    .board-panel{max-width:470px;}
+    .board-scroll{max-height:58vh;}
     #joy{width:140px;height:140px;left:26px;}
     #jump{width:94px;height:94px;right:28px;}
     #intro{justify-content:center;align-items:center;}
@@ -494,6 +631,7 @@
         <div><i>↑</i>점프를 연달아 세 번 누르면 공중제비를 돌아요</div>
         <div><i>✦</i>빛나는 불빛에 부딪히면 주워져요</div>
         <div><i>🏮</i>하늘의 등불을 누르면 다른 사람 소원이 보여요</div>
+        <div><i>🪧</i>마을 입구 소원 게시판에서 모두의 소원을 구경해요</div>
       </div>
       <button id="startBtn" class="btn primary">게임 시작</button>
       <p class="pc-note">컴퓨터에서는 WASD · Space로 움직여요</p>
@@ -520,6 +658,34 @@
       </div>
       <button id="flyBtn" class="btn primary">등불 날리기</button>
       <span class="blink">▼</span>
+    </div>
+  </div>
+
+  <button id="boardPrompt" aria-label="소원 게시판 보기">
+    <span class="sign">🪧</span>
+    <span>소원 게시판 보기</span>
+    <span class="key">E</span>
+  </button>
+
+  <div id="boardOverlay" hidden>
+    <div class="win board-panel">
+      <div class="tab">🪧 소원 게시판</div>
+      <div class="board-head">
+        <div>
+          <p class="kicker">마을 입구 · 나무 판</p>
+          <h2>모두의 소원 <b id="boardTotal">—</b>개</h2>
+        </div>
+        <button id="boardClose" class="board-close" aria-label="게시판 닫기">✕</button>
+      </div>
+      <div class="cork">
+        <div class="board-scroll" id="boardScroll">
+          <div class="board-notes" id="boardNotes"></div>
+        </div>
+      </div>
+      <div class="board-foot">
+        <span id="boardFoot">정상 모닥불에서 적은 소원이 여기에도 붙어요</span>
+        <button id="boardRefresh" class="board-refresh">새로고침</button>
+      </div>
     </div>
   </div>
 
@@ -568,6 +734,6 @@
   </div>
 </div>
 
-<script type="module" src="./game.js?v=20261216f"></script>
+<script type="module" src="./game.js?v=20261216g"></script>
 </body>
 </html>

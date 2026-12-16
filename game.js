@@ -4,7 +4,7 @@
    Three.js 3D winter village walking mini-game
    ========================================================= */
 
-import { loadLanterns, postLantern, validateWish, isConfigured } from './lanterns.js?v=20261216f';
+import { loadLanterns, postLantern, validateWish, isConfigured } from './lanterns.js?v=20261216g';
 
 const SOURCES = [
   './vendor/three.module.js',
@@ -64,6 +64,14 @@ const CAMP_X = pathX(CAMP_Z);
 const CAMP_GY = groundHeight(CAMP_X, CAMP_Z);
 const START_Z = 38;
 const START_X = pathX(START_Z);
+
+/* 마을 초입 소원 게시판 (사람들 소원을 모아 붙여 둔 나무 판) */
+const BOARD_Z = 26;
+const BOARD_OFF = -5.0;
+const BOARD_X = pathX(BOARD_Z) + BOARD_OFF;
+const BOARD_GY = groundHeight(BOARD_X, BOARD_Z);
+const BOARD_RADIUS = 3.6;
+const BOARD_YAW = 0.86;
 
 /* 달리기 속도 : 답답하지 않게 경쾌한 속도로 상향 */
 const MOVE_SPEED = 8.4;
@@ -244,6 +252,7 @@ const treeData = [];
       if (Math.abs(x - BX) < 7 && Math.abs(zz - BZ) < 8) continue;
       if (Math.abs(x - pathX(zz)) < 5.4) continue;
       if (Math.hypot(x - CABIN_X, zz - CABIN_Z) < 7.5) continue;
+      if (Math.hypot(x - BOARD_X, zz - BOARD_Z) < 6.4) continue;
       const campD = Math.hypot(x - CAMP_X, zz - CAMP_Z);
       if (campD < 6.8) continue;
       if (Math.abs(x) > 74 || Math.abs(zz) > 74) continue;
@@ -318,6 +327,7 @@ function makeInstanced(geo, mat, list, place, castShadow = true) {
     const x = pathX(z) + rndRange(-24, 24);
     if (Math.abs(x - pathX(z)) < 4) continue;
     if (Math.hypot(x - CABIN_X, z - CABIN_Z) < 5) continue;
+    if (Math.hypot(x - BOARD_X, z - BOARD_Z) < 5) continue;
     rocks.push({ x, z, s: rndRange(0.5, 1.5), r: rnd() * 6.28 });
   }
   makeInstanced(rockGeo, rockMat, rocks, (d, p, s, q) => {
@@ -400,13 +410,149 @@ function addLantern(x, z, withLight) {
   addLantern(pathX(z) + side * 3.4, z, i % 2 === 0);
 });
 
+/* ---------------- 소원 게시판 : 마을 입구 나무 판 ---------------- */
+const wishBoard = (() => {
+  const g = new THREE.Group();
+  g.position.set(BOARD_X, BOARD_GY - 0.05, BOARD_Z);
+  g.rotation.y = BOARD_YAW;
+
+  const woodA = new THREE.MeshStandardMaterial({ color: 0x6b4830, roughness: 0.93, flatShading: true });
+  const woodB = new THREE.MeshStandardMaterial({ color: 0x4e3220, roughness: 0.95, flatShading: true });
+  const corkM = new THREE.MeshStandardMaterial({ color: 0xb3844c, roughness: 1, flatShading: true });
+  const roofM = new THREE.MeshStandardMaterial({ color: 0x7b4630, roughness: 0.9, flatShading: true });
+  const snowM = new THREE.MeshStandardMaterial({ color: 0xf8fbff, roughness: 0.86, flatShading: true });
+
+  /* 기둥 두 개 + 받침 */
+  [-1.66, 1.66].forEach((x) => {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 2.92, 7), woodA);
+    post.position.set(x, 1.48, 0); post.castShadow = true; g.add(post);
+    const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 0.22, 7), woodB);
+    foot.position.set(x, 0.09, 0); g.add(foot);
+  });
+
+  /* 위 가로대 + 지붕 */
+  const beam = new THREE.Mesh(new THREE.BoxGeometry(3.86, 0.17, 0.17), woodB);
+  beam.position.set(0, 2.84, 0); beam.castShadow = true; g.add(beam);
+
+  [-1, 1].forEach((s) => {
+    const plane = new THREE.Mesh(new THREE.BoxGeometry(4.3, 0.11, 1.16), roofM);
+    plane.position.set(0, 3.02, s * 0.44);
+    plane.rotation.x = -s * 0.4;
+    plane.castShadow = true; g.add(plane);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(4.34, 0.1, 1.2), snowM);
+    cap.position.set(0, 3.12, s * 0.45);
+    cap.rotation.x = -s * 0.4;
+    cap.castShadow = true; g.add(cap);
+  });
+  const ridge = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 4.34, 6), woodB);
+  ridge.position.set(0, 3.28, 0); ridge.rotation.z = Math.PI / 2; g.add(ridge);
+
+  /* 코르크 판 + 나무 테두리 */
+  const panel = new THREE.Mesh(new THREE.BoxGeometry(3.3, 1.72, 0.12), corkM);
+  panel.position.set(0, 1.72, 0.03); panel.castShadow = true; panel.receiveShadow = true; g.add(panel);
+  [[3.46, 0.14, 2.62], [3.46, 0.14, 0.82]].forEach(([w, h, yy]) => {
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.2), woodA);
+    bar.position.set(0, yy, 0.02); g.add(bar);
+  });
+  [-1, 1].forEach((s) => {
+    const side = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.86, 0.2), woodA);
+    side.position.set(s * 1.66, 1.72, 0.02); g.add(side);
+  });
+
+  /* 따뜻한 불빛 : 지붕 아래 작은 등 */
+  const bulb = new THREE.Mesh(
+    new THREE.SphereGeometry(0.15, 10, 8),
+    new THREE.MeshStandardMaterial({ color: 0xffd9a2, emissive: 0xffa04a, emissiveIntensity: 2.4, roughness: 0.5 })
+  );
+  bulb.position.set(0, 2.6, 0.16); g.add(bulb);
+  const bulbCap = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.16, 0.1, 7), woodB);
+  bulbCap.position.set(0, 2.73, 0.16); g.add(bulbCap);
+  const bulbGlow = glowSprite(0xffb066, 1.85);
+  bulbGlow.material.opacity = 0.6;
+  bulbGlow.position.set(0, 2.6, 0.2);
+  g.add(bulbGlow);
+  const bulbLight = new THREE.PointLight(0xffa860, 5.5, 13, 2);
+  bulbLight.position.set(0, 2.6, 0.5);
+  g.add(bulbLight);
+
+  /* 간판 : 소원 게시판 */
+  const plateTex = (() => {
+    const c = document.createElement('canvas'); c.width = 320; c.height = 84;
+    const q = c.getContext('2d');
+    q.fillStyle = '#FFF3D6'; q.fillRect(0, 0, 320, 84);
+    q.strokeStyle = '#3A2A1B'; q.lineWidth = 8; q.strokeRect(5, 5, 310, 74);
+    q.fillStyle = '#3A2A1B';
+    q.textAlign = 'center'; q.textBaseline = 'middle';
+    q.font = '900 38px "Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+    q.fillText('소원 게시판', 160, 46);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  })();
+  const plate = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.36, 0.36),
+    new THREE.MeshStandardMaterial({ map: plateTex, roughness: 0.88, emissive: 0x2a1e12, emissiveIntensity: 0.6 })
+  );
+  plate.position.set(0, 2.35, 0.1);
+  g.add(plate);
+
+  /* 판에 붙은 소원 메모지들 */
+  const notePalette = [
+    ['#FFF0A8', '#8a6a2a'], ['#CFE9C6', '#3f6a37'], ['#F8D3DA', '#8a4356'],
+    ['#CFE0F5', '#3a587f'], ['#FFF9E4', '#7a6440'], ['#F3D8B8', '#7a5230'],
+    ['#E6D9F3', '#5d477e'], ['#FBE3C2', '#8a5a24']
+  ];
+  function noteTexture(bg, ink) {
+    const c = document.createElement('canvas'); c.width = 96; c.height = 112;
+    const q = c.getContext('2d');
+    q.fillStyle = bg; q.fillRect(0, 0, 96, 112);
+    q.strokeStyle = 'rgba(58,40,22,.22)'; q.lineWidth = 3; q.strokeRect(1.5, 1.5, 93, 109);
+    q.fillStyle = ink; q.globalAlpha = 0.5;
+    let y = 28;
+    for (let i = 0; i < 5; i++) {
+      q.fillRect(12, y, 32 + ((i * 31) % 42), 4);
+      y += 15;
+    }
+    q.globalAlpha = 1;
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }
+  const noteTexs = notePalette.map(([bg, ink]) => noteTexture(bg, ink));
+  const noteGeo = new THREE.PlaneGeometry(0.44, 0.5);
+  const noteMeshes = [];
+  for (let i = 0; i < 12; i++) {
+    const col = i % 4, row = Math.floor(i / 4);
+    const tex = noteTexs[(i * 3 + row) % noteTexs.length];
+    const m = new THREE.Mesh(noteGeo, new THREE.MeshStandardMaterial({
+      map: tex, roughness: 0.95, emissive: 0x352614, emissiveIntensity: 0.28
+    }));
+    m.position.set(-1.11 + col * 0.74, 1.94 - row * 0.5, 0.1);
+    m.rotation.z = (rnd() - 0.5) * 0.18;
+    g.add(m);
+    noteMeshes.push(m);
+  }
+
+  /* 아래쪽 : 눈 쌓인 받침 · 작은 화분 같은 소품 */
+  const drift = new THREE.Mesh(new THREE.SphereGeometry(1.1, 10, 7), snowM);
+  drift.position.set(0, 0.02, 0.18);
+  drift.scale.set(2.5, 0.16, 0.9);
+  g.add(drift);
+
+  scene.add(g);
+  return { group: g, light: bulbLight, glow: bulbGlow, notes: noteMeshes };
+})();
+
 /* ---------------- path fences ---------------- */
 {
   const posts = [];
+  const boardSide = BOARD_OFF < 0 ? -1 : 1;
   for (let z = 42; z > -58; z -= 3.1) {
     if (Math.abs(z - BZ) < 6.4) continue;
     const cx = pathX(z);
     [-1, 1].forEach((side) => {
+      /* 소원 게시판 앞은 울타리를 벌려 둔다(들어가려는 자리) */
+      if (side === boardSide && Math.abs(z - BOARD_Z) < 4.6) return;
       posts.push({ x: cx + side * 3.3, z: z + side * 0.25, h: 1 + rnd() * 0.28 });
     });
   }
@@ -918,6 +1064,7 @@ let wishText = '';
     const x = pathX(z) + off;
     if (Math.abs(x - BX) < 5 && Math.abs(z - BZ) < 6) continue;
     if (Math.hypot(x - CABIN_X, z - CABIN_Z) < 4.5) continue;
+    if (Math.hypot(x - BOARD_X, z - BOARD_Z) < 5.2) continue;
     if (Math.hypot(x - CAMP_X, z - CAMP_Z) < 4.5) continue;
     mounds.push({ x, z, s: rndRange(0.5, 1.7), r: rnd() * 6.28 });
   }
@@ -976,13 +1123,14 @@ const skyField = (() => {
   const root = new THREE.Group();
   scene.add(root);
 
+  /* 하늘 등불은 안개를 무시하고 스스로 빛나게 (멀리 있어도 또렷하게 보이도록) */
   const paperMat = new THREE.MeshStandardMaterial({
-    color: 0xffcf8c, emissive: 0xff9a38, emissiveIntensity: 1.4,
-    roughness: 0.58, metalness: 0.02, transparent: true, opacity: 0.9
+    color: 0xffc47a, emissive: 0xff7c1c, emissiveIntensity: 1.15,
+    roughness: 0.58, metalness: 0.02, transparent: true, opacity: 0.9, fog: false
   });
-  const bellyMat = new THREE.MeshBasicMaterial({ color: 0xfff4d8, transparent: true, opacity: 0.92 });
+  const bellyMat = new THREE.MeshBasicMaterial({ color: 0xffd98f, transparent: true, opacity: 0.88, fog: false });
   const rimMat = new THREE.MeshStandardMaterial({
-    color: 0xd8a24e, emissive: 0x5a3208, emissiveIntensity: 1.0, roughness: 0.5, metalness: 0.3
+    color: 0xd8a24e, emissive: 0x6a3a0a, emissiveIntensity: 1.2, roughness: 0.5, metalness: 0.3, fog: false
   });
   const hitGeo = new THREE.SphereGeometry(2.3, 8, 6);
   const hitMat = new THREE.MeshBasicMaterial({ visible: false });
@@ -1007,28 +1155,44 @@ const skyField = (() => {
     const capBot = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.17, 0.24, 8), rimMat);
     capBot.position.y = -0.72;
     g.add(capBot);
-    const halo = glowSprite(0xffb05e, 2.4);
-    halo.material.opacity = 0.32;
+    /* 후광 : 안쪽 진한 불빛 + 바깥 넓은 번짐 (안개 무시하고 밤하늘에서 또렷하게) */
+    const halo = glowSprite(0xffa94f, 2.5);
+    halo.material.opacity = 0.5;
+    halo.material.fog = false;
+    halo.renderOrder = 2;
     g.add(halo);
+    const haloOut = glowSprite(0xffc27a, 5.6);
+    haloOut.material.opacity = 0.26;
+    haloOut.material.fog = false;
+    haloOut.renderOrder = 1;
+    g.add(haloOut);
     const hit = new THREE.Mesh(hitGeo, hitMat);
     g.add(hit);
 
     root.add(g);
 
-    const n = ++order;
+    const base = (o.angle !== undefined && o.radius !== undefined)
+      ? {
+        x: CAMP_X + Math.cos(o.angle) * o.radius,
+        z: CAMP_Z + Math.sin(o.angle) * o.radius * 0.82
+      }
+      : { x: o.bx !== undefined ? o.bx : CAMP_X, z: o.bz !== undefined ? o.bz : CAMP_Z };
+
     const item = {
       data,
       group: g,
       body,
       halo,
+      haloOut,
       hit,
-      angle: o.angle !== undefined ? o.angle : rnd() * Math.PI * 2,
-      radius: o.radius !== undefined ? o.radius : rndRange(18, 48),
-      baseY: o.baseY !== undefined ? o.baseY : CAMP_GY + rndRange(2.5, 9),
+      bx: base.x,
+      bz: base.z,
+      radius: o.radius !== undefined ? o.radius : 0,
+      baseY: o.baseY !== undefined ? o.baseY : CAMP_GY + rndRange(4, 9),
       phase: rnd() * 6.283,
-      drift: rndRange(0.5, 1.4) * (rnd() < 0.5 ? -1 : 1) * 0.02,
       bob: rndRange(0.5, 1.4),
-      scale: o.scale !== undefined ? o.scale : rndRange(1.6, 2.4),
+      scale: o.scale !== undefined ? o.scale : rndRange(3.0, 3.9),
+      sway: o.sway !== undefined ? o.sway : rndRange(0.9, 1.8),
       enter: o.enter !== undefined ? o.enter : 0,
       own: !!data.mine
     };
@@ -1042,12 +1206,11 @@ const skyField = (() => {
   }
 
   function position(it, t) {
-    const a = it.angle;
-    const gx = CAMP_X + Math.cos(a) * it.radius;
-    const gz = CAMP_Z + Math.sin(a) * it.radius * 0.82;
+    const gx = it.bx + Math.sin(t * 0.21 + it.phase) * it.sway;
+    const gz = it.bz + Math.cos(t * 0.17 + it.phase) * it.sway * 0.85;
     const lift = it.enter > 0 ? -it.enter * 2.1 : 0;
     const y = it.baseY + lift + Math.sin(t * 0.11 + it.phase) * 1.6 + Math.sin(t * 0.9 + it.phase) * 0.35;
-    it.group.position.set(gx + Math.sin(t * 0.21 + it.phase) * 1.3, y, gz + Math.cos(t * 0.17 + it.phase) * 1.1);
+    it.group.position.set(gx, y, gz);
   }
 
   return {
@@ -1059,30 +1222,59 @@ const skyField = (() => {
       items.length = 0;
       hits.length = 0;
       root.clear();
+      order = 0;
+      /* 정상 하늘 몫은 30%만 (나머지는 산길을 따라) */
+      const summitCount = Math.min(8, Math.max(2, Math.round(n * 0.3)));
+      const summitFrom = Math.max(0, n - summitCount);
       for (let i = 0; i < n; i++) {
-        /* 정상 앞 하늘에 부채꼴로 — 정상에서도, 등불 피날레 각도에서도 한두 개가 프레임에 들어오게 */
-        const off = n === 1 ? 0 : (i / (n - 1) - 0.5) * 1.15;
-        const r = rndRange(22, 46);
-        add(list[i], {
-          angle: -Math.PI / 2 + off + rndRange(-0.05, 0.05),
-          radius: r,
-          baseY: CAMP_GY + 4 + r * 0.06
-        });
+        const u = summitFrom <= 1 ? 0.5 : Math.min(1, i / (summitFrom - 1));
+        if (i >= summitFrom) {
+          /* 정상 위 하늘 : 등불 피날레에서도 프레임에 들어오게 부채꼴로 */
+          const k = (summitCount <= 1) ? 0.5 : (i - summitFrom) / (summitCount - 1);
+          const off = (k - 0.5) * 1.5 + rndRange(-0.06, 0.06);
+          const r = rndRange(26, 48);
+          add(list[i], {
+            angle: -Math.PI / 2 + off,
+            radius: r,
+            baseY: CAMP_GY + 4 + r * 0.07,
+            scale: rndRange(2.9, 3.6)
+          });
+        } else if (i % 4 === 1) {
+          /* 산 중턱 : 길에서 떨어진 비탈 위에 낮게 떠 있는 등불 */
+          const z = lerp(START_Z - 12, CAMP_Z + 10, u) + rndRange(-4, 4);
+          const side = (i % 2 === 0) ? 1 : -1;
+          const bx = pathX(z) + side * rndRange(10, 20);
+          const gy = groundHeight(bx, z);
+          add(list[i], { bx, bz: z, baseY: gy + rndRange(3.5, 6.5), scale: rndRange(2.8, 3.4), sway: rndRange(1.4, 2.4) });
+        } else {
+          /* 산길 하늘 : 출발 지점에서 정상까지 길 위 하늘에 기둥처럼 이어지게.
+             마을에서 멀수록 조금 더 높이 띄워, 걷는 동안 늘 같은 하늘 띠에 보이도록 */
+          const z = lerp(START_Z - 40, CAMP_Z + 2, u) + rndRange(-3, 3);
+          const side = (i % 2 === 0) ? -1 : 1;
+          const bx = pathX(z) + side * rndRange(3, 11);
+          const gy = groundHeight(bx, z);
+          const far = clamp((START_Z - z) / 100, 0, 1);
+          add(list[i], {
+            bx, bz: z,
+            baseY: gy + 7 + far * 9 + rndRange(-2.2, 4.2),
+            scale: rndRange(3.3, 4.2), sway: rndRange(1.0, 2.0)
+          });
+        }
       }
     },
     update(dt, t, night) {
       const nrm = clamp(night, 0, 1);
-      paperMat.opacity = 0.42 + 0.55 * nrm;
-      paperMat.emissiveIntensity = 1.2 + 1.7 * nrm;
-      bellyMat.opacity = 0.5 + 0.48 * nrm;
+      paperMat.opacity = 0.66 + 0.3 * nrm;
+      paperMat.emissiveIntensity = 1.05 + 0.95 * nrm;
+      bellyMat.opacity = 0.55 + 0.35 * nrm;
       for (const it of items) {
-        it.angle += it.drift * dt;
         if (it.enter > 0) it.enter = Math.max(0, it.enter - dt * 0.9);
         position(it, t);
         it.group.rotation.y += dt * 0.12;
         const fl = 0.86 + Math.sin(t * 2.3 + it.phase) * 0.14;
-        it.halo.material.opacity = (0.14 + 0.3 * nrm) * fl;
-        it.halo.material.opacity *= it.own ? 1.25 : 1;
+        const boost = it.own ? 1.25 : 1;
+        it.halo.material.opacity = (0.3 + 0.24 * nrm) * fl * boost;
+        it.haloOut.material.opacity = (0.16 + 0.16 * nrm) * fl * boost;
         it.body.material = paperMat;
       }
     },
@@ -1864,6 +2056,12 @@ window.addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase();
   if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) e.preventDefault();
   if (k === ' ') { if (!e.repeat) doJump(); return; }
+  /* E : 가까이 있으면 소원 게시판 열기/닫기 */
+  if (k === 'e' && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) {
+    if (state === 'play' && board.near) { e.preventDefault(); openBoard(); return; }
+    if (state === 'board') { e.preventDefault(); closeBoard(); return; }
+  }
+  if (k === 'escape' && state === 'board') { closeBoard(); return; }
   keys.add(k);
 });
 window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
@@ -2929,6 +3127,17 @@ const elLanternNum = document.getElementById('lanternNum');
 let lanternTotal = 0;
 let lanternSource = 'seed';
 
+/* 게시판과 공유하는 최신 목록 */
+const board = {
+  items: [],
+  count: 0,
+  source: 'seed',
+  mine: [],
+  loading: false,
+  near: false,
+  open: false
+};
+
 function setLanternTotal(n, bump) {
   lanternTotal = Math.max(0, n | 0);
   elLanternNum.textContent = lanternTotal.toLocaleString('ko-KR');
@@ -2940,10 +3149,14 @@ function setLanternTotal(n, bump) {
 }
 
 async function loadSkyLanterns() {
-  const res = await loadLanterns({ limit: 40 });
+  const res = await loadLanterns({ limit: 30 });
   lanternSource = res.source;
-  skyField.build(res.items || [], 20);
+  skyField.build(res.items || [], 24);
   setLanternTotal(res.count || (res.items || []).length);
+  board.items = res.items || [];
+  board.source = res.source;
+  board.count = res.count || board.items.length;
+  if (board.open) renderBoard();
   if (res.source === 'supabase') elLanternBadge.classList.add('pulse');
 }
 
@@ -2953,12 +3166,22 @@ async function publishOwnWish(text) {
   if (!v.ok) return;
   skyField.add(
     { id: 'me-' + Date.now(), wish: v.wish, nickname: '', mine: true },
-    { angle: -Math.PI / 2 + rndRange(-0.3, 0.3), radius: 18, baseY: CAMP_GY + 8, enter: 3.2, scale: rndRange(1.7, 2.2) }
+    { angle: -Math.PI / 2 + rndRange(-0.3, 0.3), radius: 17, baseY: CAMP_GY + 8, enter: 3.2, scale: rndRange(3.1, 3.8) }
   );
   setLanternTotal(lanternTotal + 1, true);
   if (!isConfigured()) return;
   const res = await postLantern({ wish: v.wish });
-  if (!res.ok) console.warn('[lanterns] 내 소원 등록 실패', res.reason);
+  if (!res.ok) { console.warn('[lanterns] 내 소원 등록 실패', res.reason); return; }
+  /* 게시판에도 바로 붙도록 (서버가 돌려준 행을 그대로 기억) */
+  const row = res.item || {};
+  board.mine.unshift({
+    id: String(row.id || ('me-' + Date.now())),
+    wish: row.wish || res.wish || v.wish,
+    created_at: row.created_at || new Date().toISOString(),
+    mine: true
+  });
+  if (board.mine.length > 8) board.mine.length = 8;
+  if (board.open) renderBoard();
 }
 
 function skyWho(d) {
@@ -2995,6 +3218,158 @@ function tapSkyLantern(e) {
   showSkyWish(skyField.pick(raycaster));
 }
 
+/* ---------------- 소원 게시판 : 다가가면 열리는 모두의 소원 ---------------- */
+const elBoardPrompt = document.getElementById('boardPrompt');
+const elBoardOverlay = document.getElementById('boardOverlay');
+const elBoardNotes = document.getElementById('boardNotes');
+const elBoardTotal = document.getElementById('boardTotal');
+const elBoardFoot = document.getElementById('boardFoot');
+const elBoardScroll = document.getElementById('boardScroll');
+
+function boardList() {
+  const own = board.mine.map((m) => Object.assign({}, m));
+  const ownIds = new Set(own.map((o) => String(o.id)));
+  const rest = board.items.filter((it) => !ownIds.has(String(it.id)));
+  return own.concat(rest);
+}
+
+function boardCount() {
+  return Math.max(lanternTotal | 0, board.count | 0, boardList().length);
+}
+
+function shortDate(iso) {
+  const d = new Date(iso);
+  if (!iso || isNaN(d.getTime())) return '';
+  const p = (n) => (n < 10 ? '0' + n : '' + n);
+  return (d.getMonth() + 1) + '.' + p(d.getDate());
+}
+
+function renderBoard() {
+  const items = boardList();
+  elBoardTotal.textContent = boardCount().toLocaleString('ko-KR');
+  elBoardNotes.textContent = '';
+
+  if (!items.length) {
+    const empty = document.createElement('p');
+    empty.className = 'board-empty';
+    empty.textContent = board.loading
+      ? '마을 사람들 소원을 모으는 중…'
+      : '아직 붙은 소원이 없어요. 정상 모닥불에서 첫 소원을 남겨 보세요.';
+    elBoardNotes.appendChild(empty);
+    return;
+  }
+
+  const frag = document.createDocumentFragment();
+  items.forEach((it, i) => {
+    const card = document.createElement('article');
+    const taped = i % 3 === 1;
+    card.className = 'wnote c' + (i % 5) + (taped ? ' tape' : '');
+    card.style.setProperty('--tilt', (((i * 41) % 17) / 10 - 0.8).toFixed(2) + 'deg');
+
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    const no = document.createElement('b');
+    no.textContent = '#' + (i + 1);
+    const when = document.createElement('span');
+    when.textContent = it.mine ? '방금' : shortDate(it.created_at);
+    meta.appendChild(no);
+    meta.appendChild(when);
+
+    const txt = document.createElement('p');
+    txt.className = 'txt';
+    txt.textContent = it.wish;
+
+    card.appendChild(meta);
+    card.appendChild(txt);
+
+    if (it.mine) {
+      const badge = document.createElement('span');
+      badge.className = 'mineBadge';
+      badge.textContent = '내 소원';
+      card.appendChild(badge);
+    } else if (!taped) {
+      const pin = document.createElement('span');
+      pin.className = 'pin';
+      card.appendChild(pin);
+    }
+    frag.appendChild(card);
+  });
+  elBoardNotes.appendChild(frag);
+}
+
+async function refreshBoard() {
+  if (board.loading) return;
+  board.loading = true;
+  try {
+    const res = await loadLanterns({ limit: 60 });
+    if (res.items && res.items.length) {
+      board.items = res.items;
+      board.source = res.source;
+      board.count = Math.max(res.count || 0, res.items.length);
+    }
+  } catch (err) {
+    console.warn('[board] refresh failed', err);
+  } finally {
+    board.loading = false;
+  }
+  renderBoard();
+  updateBoardFoot();
+}
+
+function updateBoardFoot() {
+  if (board.source === 'supabase') {
+    elBoardFoot.textContent = '방금 띄운 소원도 바로 붙어요 · 최신순';
+  } else {
+    elBoardFoot.textContent = '연결이 잠시 쉬는 중 · 마을 사람들 소원으로 보여 드려요';
+  }
+}
+
+function openBoard() {
+  if (state !== 'play') return;
+  state = 'board';
+  board.open = true;
+  player.moving = false;
+  player.speed = 0;
+  audioInit();
+  bell(784, null, 0.75, 0.05);
+  board.near = false;
+  elBoardPrompt.classList.remove('show');
+  document.getElementById('app').classList.remove('nearboard');
+  elBoardOverlay.hidden = false;
+  elBoardScroll.scrollTop = 0;
+  renderBoard();
+  updateBoardFoot();
+  refreshBoard();
+}
+
+function closeBoard() {
+  if (!board.open) return;
+  board.open = false;
+  elBoardOverlay.hidden = true;
+  if (state === 'board') state = 'play';
+}
+
+function updateBoardProximity() {
+  const d = Math.hypot(player.pos.x - BOARD_X, player.pos.z - BOARD_Z);
+  const near = state === 'play' && d < BOARD_RADIUS;
+  if (near !== board.near) {
+    board.near = near;
+    elBoardPrompt.classList.toggle('show', near);
+    document.getElementById('app').classList.toggle('nearboard', near);
+    if (near) bell(660, null, 0.4, 0.035);
+  }
+  /* 게시판 위 작은 불빛은 살짝씩 흔들리게 */
+  const t = performance.now() / 1000;
+  const fl = 0.9 + Math.sin(t * 3.4) * 0.06 + Math.sin(t * 8.1) * 0.04;
+  wishBoard.light.intensity = 5.5 * fl;
+  wishBoard.glow.material.opacity = 0.52 * fl;
+}
+
+elBoardPrompt.addEventListener('click', () => { openBoard(); });
+document.getElementById('boardClose').addEventListener('click', closeBoard);
+document.getElementById('boardRefresh').addEventListener('click', () => { refreshBoard(); });
+elBoardOverlay.addEventListener('click', (e) => { if (e.target === elBoardOverlay) closeBoard(); });
+
 /* ---------------- reset / sound / start ---------------- */
 function resetGame() {
   collectedCount = 0;
@@ -3021,6 +3396,11 @@ function resetGame() {
   document.getElementById('cardOverlay').hidden = true;
   document.getElementById('preview').hidden = true;
   document.getElementById('wishOverlay').hidden = true;
+  document.getElementById('boardOverlay').hidden = true;
+  board.open = false;
+  board.near = false;
+  elBoardPrompt.classList.remove('show');
+  document.getElementById('app').classList.remove('nearboard');
   document.getElementById('app').classList.remove('cinema');
   wishText = '';
   cardDataUrl = '';
@@ -3112,6 +3492,7 @@ function loop() {
 
   updatePlayer(dt);
   updateFox(dt);
+  updateBoardProximity();
   updateCine(dt, t);
   updateCamera(dt);
   updateItems(dt, t);
@@ -3183,6 +3564,16 @@ window.__WW = {
   talkState,
   forceIdle(name) { idle.action = String(name); idle.time = 0; idle.dur = 1.1; },
   sky: skyField,
+  board: () => ({
+    open: board.open, near: board.near, source: board.source,
+    count: boardCount(), items: boardList().length,
+    pos: { x: BOARD_X, z: BOARD_Z }, radius: BOARD_RADIUS
+  }),
+  boardOpen: openBoard,
+  boardClose: closeBoard,
+  boardRefresh: refreshBoard,
+  boardList,
+  boardNotes: () => Array.from(document.querySelectorAll('#boardNotes .wnote')).map((n) => n.textContent.replace(/\s+/g, ' ').trim()),
   skyInfo: () => ({ total: lanternTotal, source: lanternSource }),
   publishOwnWish,
   loadSkyLanterns,
