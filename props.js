@@ -1,6 +1,6 @@
 /* 마을 소품 : 선물·썰매·눈토끼·우체통·벤치·장작·항아리 (game.js에서 분리)
    난수를 쓰지 않아 다른 장식의 배치가 바뀌지 않는다 */
-import { pathX, groundHeight, CABIN_X, CABIN_Z, CAMP_Z, SKATE, START_Z } from './world.js?v=20261216zd';
+import { pathX, groundHeight, CABIN_X, CABIN_Z, CAMP_Z, SKATE, START_Z } from './world.js?v=20261216ze';
 
 export function buildProps(THREE, scene) {
   const MS = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.88, flatShading: true }, o));

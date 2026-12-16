@@ -4,25 +4,25 @@
    Three.js 3D winter village walking mini-game
    ========================================================= */
 
-import { loadLanterns, postLantern, validateWish, isConfigured } from './lanterns.js?v=20261216zd';
+import { loadLanterns, postLantern, validateWish, isConfigured } from './lanterns.js?v=20261216ze';
 import {
   audioInit, bell, sfxCollect, sfxStep, sfxJump, sfxFlip, sfxIgnite, sfxFinale,
   isMuted, setMuted, audioSuspend, audioResume, sfxSkateUpdate
-} from './audio.js?v=20261216zd';
+} from './audio.js?v=20261216ze';
 
-import { cardCanvas, buildWishCard, wrapBalanced, getCardUrl, clearCardUrl, DEFAULT_WISH } from './card.js?v=20261216zd';
-import { createBgm } from './bgm.js?v=20261216zd';
-import { initShare } from './share.js?v=20261216zd';
-import { createSheep } from './sheep.js?v=20261216zd';
-import { createLambs } from './lambs.js?v=20261216zd';
-import { buildProps } from './props.js?v=20261216zd';
+import { cardCanvas, buildWishCard, wrapBalanced, getCardUrl, clearCardUrl, DEFAULT_WISH } from './card.js?v=20261216ze';
+import { createBgm } from './bgm.js?v=20261216ze';
+import { initShare } from './share.js?v=20261216ze';
+import { createSheep } from './sheep.js?v=20261216ze';
+import { createLambs } from './lambs.js?v=20261216ze';
+import { buildProps } from './props.js?v=20261216ze';
 import {
   clamp, lerp, smooth, easeInOut, rnd, rndRange, STREAM_Z, STREAM_HALF, pathX, groundHeightBase, groundHeight,
   BX, BZ, BRIDGE_LEN, BRIDGE_W, BY, CABIN_Z, CABIN_X, CAMP_Z, CAMP_X, CAMP_GY, START_Z, START_X,
   BOARD_Z, BOARD_OFF, BOARD_X, BOARD_GY, BOARD_RADIUS, BOARD_YAW, MOVE_SPEED, SNOW_Z, SNOW_X, CABIN_GY,
   onBridge, floorAt, SKATE
-} from './world.js?v=20261216zd';
-import { stepSkate } from './skate.js?v=20261216zd';
+} from './world.js?v=20261216ze';
+import { stepSkate } from './skate.js?v=20261216ze';
 
 const SOURCES = [
   './vendor/three.module.min.js',   /* r170 최소화(≈0.7MB) → 실패 시 원본 */
@@ -2476,6 +2476,16 @@ function openWish() {
   /* 키보드가 있는 기기에서만 입력창에 바로 포커스(터치 기기는 키보드가 불쑥 뜨는 걸 피함) */
   trapOpen(elWishOverlay, window.matchMedia && window.matchMedia('(hover:hover) and (pointer:fine)').matches ? elWishInput : null);
   document.getElementById('app').classList.add('cinema');
+  if (SKATE) {
+    /* 한 판 기록 · 최고 기록 (이 기기에만 저장) */
+    const t = player.playTime;
+    let best = 0;
+    try { best = parseFloat(localStorage.getItem('wl_best')) || 0; } catch (e) { best = 0; }
+    const isBest = !best || t < best;
+    if (isBest) { try { localStorage.setItem('wl_best', t.toFixed(2)); } catch (e) { /* silent */ } }
+    document.querySelector('#wishOverlay .eyebrow').textContent =
+      '불빛 5개 · 기록 ' + t.toFixed(1) + '초 · ' + (isBest ? '최고 기록!' : '최고 ' + best.toFixed(1) + '초');
+  }
   hideBubble();
   sfxIgnite();
   showToast('모닥불에 도착했어요 · 소원을 적어 보세요', 2600);

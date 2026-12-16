@@ -1,6 +1,6 @@
 /* 클리어 증명서 카드 (캔버스 1080×1350) — game.js에서 분리 */
 
-import { SKATE } from './world.js?v=20261216zd';
+import { SKATE } from './world.js?v=20261216ze';
 export const DEFAULT_WISH = '올 겨울, 원하는 모든 일이 이루어지길';
 
 /* ---------------- wish card (canvas 1080×1350) : 게임 클리어 증명서 ---------------- */
