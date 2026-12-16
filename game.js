@@ -4,11 +4,11 @@
    Three.js 3D winter village walking mini-game
    ========================================================= */
 
-import { loadLanterns, postLantern, validateWish, isConfigured } from './lanterns.js?v=20261216s';
+import { loadLanterns, postLantern, validateWish, isConfigured } from './lanterns.js?v=20261216t';
 import {
   audioInit, bell, sfxCollect, sfxStep, sfxJump, sfxFlip, sfxIgnite, sfxFinale,
   isMuted, setMuted, audioSuspend, audioResume
-} from './audio.js?v=20261216s';
+} from './audio.js?v=20261216t';
 
 const SOURCES = [
   './vendor/three.module.min.js',   /* r170 최소화(≈0.7MB) → 실패 시 원본 */
@@ -1426,7 +1426,7 @@ const talkSpots = [
     lines: [
       '올해도 잘 버텼다',
       '내 코 당근 먹지 마',
-      '여우는 겨울이 더 잘 어울려',
+      '양털은 겨울이 더 잘 어울려',
       '눈만 오면 다 좋아',
       '가기 전에 사진 한 장' 
     ]
@@ -1527,50 +1527,54 @@ const snowPts = new THREE.Points(snowGeo, new THREE.PointsMaterial({
 snowPts.frustumCulled = false;
 scene.add(snowPts);
 
-/* ---------------- character : 겨울 아기 여우 ---------------- */
-const fox = (() => {
+/* ---------------- character : 겨울 아기 양 (2027 정미년) ---------------- */
+const sheep = (() => {
   const root = new THREE.Group();
   const bob = new THREE.Group();
   root.add(bob);
-  const M = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.86, metalness: 0, flatShading: true }, o));
-  const orange = M(0xe07c3c);
-  const orangeDeep = M(0xc8662c);
-  const cream = M(0xfdf2e2);
-  const dark = M(0x2b2028);
+  const M = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.9, metalness: 0, flatShading: true }, o));
+  const wool = M(0xfffaf0, { roughness: 0.97 });
+  const woolShade = M(0xf1e8da, { roughness: 0.97 });
+  const skin = M(0x4b3d42);          // 얼굴·다리 (검은 양)
+  const skinSoft = M(0x5a4a50);
+  const dark = M(0x241b20);
   const red = M(0xbe4234);
-  const redDeep = M(0xa3352a);
 
   function limb(len, rTop, rBot, mat, x, y, z) {
     const pivot = new THREE.Group();
     pivot.position.set(x, y, z);
     const mesh = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, len, 6), mat);
     mesh.position.y = -len / 2;
-    mesh.castShadow = true;
     pivot.add(mesh);
-    const end = new THREE.Mesh(new THREE.SphereGeometry(rBot * 1.25, 7, 6), mat);
+    const end = new THREE.Mesh(new THREE.SphereGeometry(rBot * 1.3, 7, 6), skin);
     end.position.y = -len;
-    end.castShadow = true;
     pivot.add(end);
     return pivot;
   }
 
-  const legL = limb(0.42, 0.095, 0.085, orangeDeep, -0.135, 0.47, 0.02);
-  const legR = limb(0.42, 0.095, 0.085, orangeDeep, 0.135, 0.47, 0.02);
+  const legL = limb(0.42, 0.085, 0.075, skin, -0.135, 0.47, 0.02);
+  const legR = limb(0.42, 0.085, 0.075, skin, 0.135, 0.47, 0.02);
   bob.add(legL, legR);
 
-  const torso = new THREE.Mesh(new THREE.SphereGeometry(0.36, 12, 10), orange);
-  torso.scale.set(1.02, 1.12, 0.9);
+  /* 양털 몸통 : 큰 구 + 몽실몽실한 털 뭉치 */
+  const torso = new THREE.Mesh(new THREE.SphereGeometry(0.38, 12, 10), wool);
+  torso.scale.set(1.05, 1.1, 0.95);
   torso.position.y = 0.82;
-  torso.castShadow = true;
   bob.add(torso);
+  const puffs = [
+    [-0.30, 0.98, 0.10, 0.17], [0.30, 0.98, 0.10, 0.17], [-0.33, 0.78, 0.04, 0.18], [0.33, 0.78, 0.04, 0.18],
+    [-0.22, 0.60, 0.12, 0.16], [0.22, 0.60, 0.12, 0.16], [0, 0.56, 0.22, 0.17], [0, 0.98, 0.28, 0.16],
+    [-0.20, 0.72, -0.26, 0.17], [0.20, 0.72, -0.26, 0.17], [0, 0.92, -0.30, 0.18], [0, 0.62, -0.28, 0.15],
+    [-0.16, 0.86, 0.30, 0.15], [0.16, 0.86, 0.30, 0.15]
+  ];
+  puffs.forEach(([x, y, z, r], i) => {
+    const p = new THREE.Mesh(new THREE.SphereGeometry(r, 8, 6), i % 3 === 0 ? woolShade : wool);
+    p.position.set(x, y, z);
+    bob.add(p);
+  });
 
-  const belly = new THREE.Mesh(new THREE.SphereGeometry(0.27, 10, 8), cream);
-  belly.scale.set(0.95, 1.05, 0.62);
-  belly.position.set(0, 0.76, 0.21);
-  bob.add(belly);
-
-  const armL = limb(0.33, 0.078, 0.07, orange, -0.355, 0.96, 0.02);
-  const armR = limb(0.33, 0.078, 0.07, orange, 0.355, 0.96, 0.02);
+  const armL = limb(0.33, 0.07, 0.062, skinSoft, -0.37, 0.96, 0.02);
+  const armR = limb(0.33, 0.07, 0.062, skinSoft, 0.37, 0.96, 0.02);
   armL.rotation.z = 0.18;
   armR.rotation.z = -0.18;
   bob.add(armL, armR);
@@ -1579,91 +1583,79 @@ const fox = (() => {
   head.position.set(0, 1.3, 0.01);
   bob.add(head);
 
-  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 10), orange);
-  skull.scale.set(1, 0.96, 0.98);
-  skull.castShadow = true;
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.29, 12, 10), skin);
+  skull.scale.set(0.98, 1.0, 1.0);
   head.add(skull);
 
-  const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), cream);
-  muzzle.scale.set(1, 0.8, 1.05);
-  muzzle.position.set(0, -0.06, 0.22);
+  const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), skinSoft);
+  muzzle.scale.set(1, 0.82, 1.05);
+  muzzle.position.set(0, -0.07, 0.21);
   head.add(muzzle);
 
-  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.052, 8, 6), dark);
-  nose.position.set(0, -0.015, 0.37);
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), M(0xe9a0a6));
+  nose.position.set(0, -0.03, 0.355);
+  nose.scale.set(1.3, 0.85, 0.9);
   head.add(nose);
 
   [-1, 1].forEach((s) => {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.047, 8, 6), dark);
-    eye.position.set(s * 0.115, 0.055, 0.26);
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 6), M(0xfffaf0, { roughness: 0.4 }));
+    eye.position.set(s * 0.115, 0.065, 0.245);
     head.add(eye);
-    const shine = new THREE.Mesh(new THREE.SphereGeometry(0.016, 6, 5), M(0xffffff, { emissive: 0xffffff, emissiveIntensity: 0.4 }));
-    shine.position.set(s * 0.128, 0.075, 0.295);
-    head.add(shine);
-    const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.055, 7, 6), M(0xf0a994, { transparent: true, opacity: 0.55 }));
-    cheek.position.set(s * 0.19, -0.03, 0.2);
+    const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.03, 7, 6), dark);
+    pupil.position.set(s * 0.12, 0.062, 0.29);
+    head.add(pupil);
+    const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.05, 7, 6), M(0xf0a994, { transparent: true, opacity: 0.5 }));
+    cheek.position.set(s * 0.19, -0.04, 0.2);
     head.add(cheek);
 
-    const ear = new THREE.Mesh(new THREE.ConeGeometry(0.105, 0.3, 5), orange);
-    ear.position.set(s * 0.185, 0.29, -0.02);
-    ear.rotation.z = s * 0.3;
-    ear.castShadow = true;
+    /* 옆으로 살짝 처진 귀 */
+    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), skin);
+    ear.scale.set(1.5, 0.5, 0.8);
+    ear.position.set(s * 0.33, 0.04, -0.01);
+    ear.rotation.z = s * -0.45;
     head.add(ear);
-    const earIn = new THREE.Mesh(new THREE.ConeGeometry(0.062, 0.2, 5), M(0xf6d9c4));
-    earIn.position.set(s * 0.185, 0.28, 0.03);
-    earIn.rotation.z = s * 0.3;
-    head.add(earIn);
   });
 
   const beanie = new THREE.Mesh(
     new THREE.SphereGeometry(0.305, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55),
     red
   );
-  beanie.position.y = 0.1;
-  beanie.castShadow = true;
+  beanie.position.y = 0.12;
   head.add(beanie);
   const brim = new THREE.Mesh(new THREE.TorusGeometry(0.283, 0.055, 7, 16), M(0xf4e4cd));
-  brim.position.y = 0.095;
+  brim.position.y = 0.115;
   brim.rotation.x = Math.PI / 2;
   head.add(brim);
-  const pom = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 6), M(0xf4e4cd));
-  pom.position.set(0, 0.4, 0.02);
-  pom.castShadow = true;
+  const pom = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 6), wool);
+  pom.position.set(0, 0.42, 0.02);
   head.add(pom);
 
-  const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.245, 0.075, 7, 16), M(0x2f5b4f, { roughness: 0.95 }));
+  const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.255, 0.075, 7, 16), M(0x2f5b4f, { roughness: 0.95 }));
   scarf.position.y = 1.06;
   scarf.rotation.x = Math.PI / 2;
   scarf.scale.set(1, 1, 1.15);
   bob.add(scarf);
 
   const scarfTail = new THREE.Group();
-  scarfTail.position.set(0.12, 1.02, 0.18);
+  scarfTail.position.set(0.12, 1.02, 0.2);
   const scarfPiece = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.34, 0.06), M(0x2f5b4f, { roughness: 0.95 }));
   scarfPiece.position.y = -0.16;
-  scarfPiece.castShadow = true;
   scarfTail.add(scarfPiece);
   bob.add(scarfTail);
 
+  /* 짧고 동그란 꼬리 털뭉치 */
   const tail = new THREE.Group();
-  tail.position.set(0, 0.72, -0.28);
-  const tailMain = new THREE.Mesh(new THREE.SphereGeometry(0.19, 10, 8), orange);
-  tailMain.scale.set(0.92, 0.92, 2.05);
-  tailMain.position.z = -0.3;
-  tailMain.rotation.x = 0.32;
-  tailMain.castShadow = true;
+  tail.position.set(0, 0.72, -0.34);
+  const tailMain = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), wool);
+  tailMain.position.set(0, 0, -0.12);
   tail.add(tailMain);
-  const tailTip = new THREE.Mesh(new THREE.SphereGeometry(0.155, 9, 7), cream);
-  tailTip.position.set(0, 0.09, -0.62);
-  tailTip.scale.set(0.9, 0.9, 0.8);
-  tail.add(tailTip);
   bob.add(tail);
 
   const satchel = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), M(0xd9a04c, { emissive: 0x3a2408, emissiveIntensity: 0.4 }));
-  satchel.position.set(-0.26, 0.68, -0.16);
+  satchel.position.set(-0.3, 0.68, -0.16);
   satchel.scale.set(1, 1.05, 0.8);
   bob.add(satchel);
-  const satchelStrap = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.022, 5, 14), M(0x7a5233));
+  const satchelStrap = new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.022, 5, 14), M(0x7a5233));
   satchelStrap.position.set(0, 0.86, 0.0);
   satchelStrap.rotation.set(Math.PI / 2, 0, 0.5);
   bob.add(satchelStrap);
@@ -1903,8 +1895,8 @@ const player = {
   stepTimer: 0,
   playTime: 0
 };
-fox.root.position.copy(player.pos);
-fox.root.rotation.y = player.facing;
+sheep.root.position.copy(player.pos);
+sheep.root.rotation.y = player.facing;
 
 /* 점프 두 번(앞구르기) · 가만히 있을 때 장난 모션 */
 const jumpState = { lastTap: -9, taps: 0 };
@@ -1998,7 +1990,7 @@ function startFlip() {
 function endFlip() {
   flip.active = false;
   flip.t = 0;
-  fox.bob.rotation.x = 0;
+  sheep.bob.rotation.x = 0;
 }
 document.getElementById('jump').addEventListener('pointerdown', (e) => { e.preventDefault(); doJump(); });
 
@@ -2192,8 +2184,8 @@ function updatePlayer(dt) {
   if (state === 'play') player.playTime += dt;
 }
 
-/* ---------------- fox animation ---------------- */
-function updateFox(dt) {
+/* ---------------- sheep animation ---------------- */
+function updateSheep(dt) {
   const moving = player.moving;
   const spd = clamp(player.speed / MOVE_SPEED, 0, 1);
   player.animT += dt * (moving ? 12.4 * (0.55 + spd * 0.55) : 2.2);
@@ -2202,52 +2194,52 @@ function updateFox(dt) {
   const air = !player.onGround;
 
   if (air) {
-    fox.legL.rotation.x = lerp(fox.legL.rotation.x, -0.55, dt * 10);
-    fox.legR.rotation.x = lerp(fox.legR.rotation.x, 0.35, dt * 10);
-    fox.armL.rotation.x = lerp(fox.armL.rotation.x, -1.5, dt * 10);
-    fox.armR.rotation.x = lerp(fox.armR.rotation.x, -1.5, dt * 10);
-    fox.bob.position.y = 0;
+    sheep.legL.rotation.x = lerp(sheep.legL.rotation.x, -0.55, dt * 10);
+    sheep.legR.rotation.x = lerp(sheep.legR.rotation.x, 0.35, dt * 10);
+    sheep.armL.rotation.x = lerp(sheep.armL.rotation.x, -1.5, dt * 10);
+    sheep.armR.rotation.x = lerp(sheep.armR.rotation.x, -1.5, dt * 10);
+    sheep.bob.position.y = 0;
   } else if (moving) {
-    fox.legL.rotation.x = sw * 0.8 * spd;
-    fox.legR.rotation.x = -sw * 0.8 * spd;
-    fox.armL.rotation.x = -sw * 0.66 * spd;
-    fox.armR.rotation.x = sw * 0.66 * spd;
-    fox.bob.position.y = Math.abs(Math.sin(player.animT)) * 0.065 * spd;
+    sheep.legL.rotation.x = sw * 0.8 * spd;
+    sheep.legR.rotation.x = -sw * 0.8 * spd;
+    sheep.armL.rotation.x = -sw * 0.66 * spd;
+    sheep.armR.rotation.x = sw * 0.66 * spd;
+    sheep.bob.position.y = Math.abs(Math.sin(player.animT)) * 0.065 * spd;
   } else {
-    fox.legL.rotation.x = lerp(fox.legL.rotation.x, 0, dt * 8);
-    fox.legR.rotation.x = lerp(fox.legR.rotation.x, 0, dt * 8);
-    fox.armL.rotation.x = lerp(fox.armL.rotation.x, Math.sin(player.animT) * 0.05, dt * 6);
-    fox.armR.rotation.x = lerp(fox.armR.rotation.x, -Math.sin(player.animT) * 0.05, dt * 6);
-    fox.bob.position.y = Math.sin(player.animT) * 0.014;
+    sheep.legL.rotation.x = lerp(sheep.legL.rotation.x, 0, dt * 8);
+    sheep.legR.rotation.x = lerp(sheep.legR.rotation.x, 0, dt * 8);
+    sheep.armL.rotation.x = lerp(sheep.armL.rotation.x, Math.sin(player.animT) * 0.05, dt * 6);
+    sheep.armR.rotation.x = lerp(sheep.armR.rotation.x, -Math.sin(player.animT) * 0.05, dt * 6);
+    sheep.bob.position.y = Math.sin(player.animT) * 0.014;
   }
 
-  fox.tail.rotation.y = Math.sin(player.animT * 0.62) * 0.22;
-  fox.tail.rotation.x = Math.sin(player.animT * 0.45) * 0.08 + (air ? 0.2 : 0);
-  fox.scarfTail.rotation.x = Math.sin(player.animT * 0.9) * 0.22 - (moving ? 0.28 : 0) - (air ? 0.3 : 0);
-  fox.head.rotation.z = Math.sin(player.animT * 0.5) * 0.035;
-  fox.head.rotation.x = air ? -0.12 : Math.sin(player.animT * 0.42) * 0.02;
+  sheep.tail.rotation.y = Math.sin(player.animT * 0.62) * 0.22;
+  sheep.tail.rotation.x = Math.sin(player.animT * 0.45) * 0.08 + (air ? 0.2 : 0);
+  sheep.scarfTail.rotation.x = Math.sin(player.animT * 0.9) * 0.22 - (moving ? 0.28 : 0) - (air ? 0.3 : 0);
+  sheep.head.rotation.z = Math.sin(player.animT * 0.5) * 0.035;
+  sheep.head.rotation.x = air ? -0.12 : Math.sin(player.animT * 0.42) * 0.02;
 
   /* 등불을 바라보며 두 손 흔들기 */
   if (cine.cheer) {
     const w = Math.sin(cine.t * 8.4);
-    fox.armR.rotation.x = -2.42 + w * 0.26;
-    fox.armL.rotation.x = -2.22 - w * 0.26;
-    fox.armR.rotation.z = -0.18 - Math.abs(w) * 0.3;
-    fox.armL.rotation.z = 0.18 + Math.abs(w) * 0.3;
-    fox.head.rotation.x = -0.32 + Math.sin(cine.t * 2.4) * 0.05;
-    fox.tail.rotation.y = Math.sin(cine.t * 3.4) * 0.34;
+    sheep.armR.rotation.x = -2.42 + w * 0.26;
+    sheep.armL.rotation.x = -2.22 - w * 0.26;
+    sheep.armR.rotation.z = -0.18 - Math.abs(w) * 0.3;
+    sheep.armL.rotation.z = 0.18 + Math.abs(w) * 0.3;
+    sheep.head.rotation.x = -0.32 + Math.sin(cine.t * 2.4) * 0.05;
+    sheep.tail.rotation.y = Math.sin(cine.t * 3.4) * 0.34;
   }
 
   /* 공중제비 : 몸을 앞으로 한 바퀴 */
   if (flip.active) {
     flip.t += dt;
     const fk = clamp(flip.t / flip.dur, 0, 1);
-    fox.bob.rotation.x = -Math.PI * 2 * smooth(fk);
-    fox.bob.position.y += Math.sin(fk * Math.PI) * 0.22;
-    fox.armL.rotation.x = -2.1;
-    fox.armR.rotation.x = -2.1;
-    fox.legL.rotation.x = -0.7;
-    fox.legR.rotation.x = -0.5;
+    sheep.bob.rotation.x = -Math.PI * 2 * smooth(fk);
+    sheep.bob.position.y += Math.sin(fk * Math.PI) * 0.22;
+    sheep.armL.rotation.x = -2.1;
+    sheep.armR.rotation.x = -2.1;
+    sheep.legL.rotation.x = -0.7;
+    sheep.legR.rotation.x = -0.5;
     if (Math.random() < dt * 46) {
       sparks.spawn(
         player.pos.x + rndRange(-0.32, 0.32), player.pos.y + rndRange(0.4, 1.35), player.pos.z + rndRange(-0.32, 0.32),
@@ -2278,38 +2270,38 @@ function updateFox(dt) {
     const ik = clamp(idle.time / idle.dur, 0, 1);
     const env = Math.sin(ik * Math.PI);
     if (idle.action === 'tilt') {
-      fox.head.rotation.z += env * 0.44;
-      fox.head.rotation.y = -env * 0.22;
+      sheep.head.rotation.z += env * 0.44;
+      sheep.head.rotation.y = -env * 0.22;
     } else if (idle.action === 'tail') {
-      fox.tail.rotation.y += Math.sin(ik * Math.PI * 4) * 0.52 * env;
-      fox.scarfTail.rotation.x -= env * 0.12;
+      sheep.tail.rotation.y += Math.sin(ik * Math.PI * 4) * 0.52 * env;
+      sheep.scarfTail.rotation.x -= env * 0.12;
     } else if (idle.action === 'look') {
-      fox.head.rotation.y = env * 0.62;
-      fox.head.rotation.z += -env * 0.06;
+      sheep.head.rotation.y = env * 0.62;
+      sheep.head.rotation.z += -env * 0.06;
     } else if (idle.action === 'hop') {
-      fox.bob.position.y += env * 0.075;
-      fox.scarfTail.rotation.x -= env * 0.26;
+      sheep.bob.position.y += env * 0.075;
+      sheep.scarfTail.rotation.x -= env * 0.26;
     }
     if (ik >= 1) {
       idle.action = null;
       idle.time = 0;
-      fox.head.rotation.y = 0;
+      sheep.head.rotation.y = 0;
     }
   }
 
-  fox.root.position.set(player.pos.x, player.pos.y, player.pos.z);
-  fox.root.rotation.y = player.facing;
+  sheep.root.position.set(player.pos.x, player.pos.y, player.pos.z);
+  sheep.root.rotation.y = player.facing;
 }
 
 /* ---------------- camera ---------------- */
 const camPos = new THREE.Vector3(START_X + Math.sin(0) * camDist, floorAt(START_X, START_Z) + 4, START_Z + camDist);
 function updateCamera(dt) {
-  /* 등불이 떠오를 때 : 여우와 등불을 함께 담는 시네마틱 앵글 */
+  /* 등불이 떠오를 때 : 양과 등불을 함께 담는 시네마틱 앵글 */
   if (cine.active) {
     const lant = wishLantern.group.position;
-    const foxPt = new THREE.Vector3(player.pos.x, player.pos.y + 1.32, player.pos.z);
+    const sheepPt = new THREE.Vector3(player.pos.x, player.pos.y + 1.32, player.pos.z);
     const k = clamp(cine.t / cine.dur, 0, 1);
-    const look = foxPt.clone().lerp(lant, smooth(k) * 0.58);
+    const look = sheepPt.clone().lerp(lant, smooth(k) * 0.58);
     cine.look.lerp(look, 1 - Math.exp(-dt * 3.4));
     const dist = 8.4 + Math.min(2.6, cine.t * 0.7);
     const pitch = 0.19;
@@ -2561,7 +2553,7 @@ function startWishFlight() {
   cine.night = 0;
   cine.hop = 0;
 
-  /* 여우 옆에서 시작해 여우가 올려다보는 구도 */
+  /* 양 옆에서 시작해 양이 올려다보는 구도 */
   cine.yaw = player.facing + Math.PI + 0.62;
   camYaw = cine.yaw;
   camPitch = 0.17;
@@ -2614,7 +2606,7 @@ function updateCine(dt, t) {
   cine.night = smooth(clamp((cine.t - 0.2) / 2.4, 0, 1));
   applyNight(cine.night);
 
-  /* 여우가 꽃잖게 껑충 */
+  /* 양이 꽃잖게 껑충 */
   cine.hop += dt;
   if (cine.cheer && cine.hop > 1.15 && player.onGround) {
     cine.hop = 0;
@@ -2920,7 +2912,7 @@ function buildWishCard(text) {
   g.fillStyle = 'rgba(36,32,30,.72)';
   g.font = '700 24px "Galmuri11","Noto Sans KR",sans-serif';
   g.fillText('정상 모닥불에서', 118, 1102);
-  g.fillText('여우와 함께 띄웠어요', 118, 1140);
+  g.fillText('양과 함께 띄웠어요', 118, 1140);
 
   /* 스탬프 도장 */
   g.save();
@@ -3399,7 +3391,7 @@ document.getElementById('againBtn').addEventListener('click', resetGame);
 /* ---------------- 배경음악 (BGM) ----------------
    브라우저 자동재생 정책 때문에 '게임 시작' 클릭(첫 사용자 제스처) 순간에 재생을 시작한다.
    사운드 토글·탭 숨김과 연동: 음소거/숨김 → pause, 해제/복귀 → 이어서 재생. */
-const BGM_SRC = './bgm-wish-lantern.mp3?v=20261216s';
+const BGM_SRC = './bgm-wish-lantern.mp3?v=20261216t';
 const BGM_VOLUME = 0.3;
 let bgm = null;
 let bgmWanted = false;       /* 게임 시작 버튼을 누른 뒤 = BGM 재생 의도 있음 */
@@ -3551,7 +3543,7 @@ function loop() {
   }
 
   updatePlayer(dt);
-  updateFox(dt);
+  updateSheep(dt);
   updateBoardProximity();
   updateCine(dt, t);
   updateCamera(dt);
