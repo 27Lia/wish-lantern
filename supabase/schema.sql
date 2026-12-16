@@ -28,7 +28,7 @@ create index if not exists wish_lanterns_created_idx
 -- ------------------------------------------------------------------
 -- 금칙어 : 관리자가 insert into wish_banned_words values ('...'); 으로 즉시 추가
 create table if not exists public.wish_banned_words (
-  word text primary key check (word = lower(word) and char_length(word) >= 2)
+  word text primary key check (word = lower(word) and char_length(word) >= 1)
 );
 alter table public.wish_banned_words enable row level security;
 
@@ -183,5 +183,5 @@ revoke all on public.wish_insert_log   from anon, authenticated;
 -- ------------------------------------------------------------------
 -- 신고된 소원 숨기기 :  update public.wish_lanterns set hidden = true where id = 123;
 -- 숨김 해제          :  update public.wish_lanterns set hidden = false where id = 123;
--- 금칙어 추가        :  insert into public.wish_banned_words values ('단어');   -- 소문자·2자 이상
+-- 금칙어 추가        :  insert into public.wish_banned_words values ('단어');   -- 소문자만
 -- 이미 올라간 스팸 일괄 숨김 예: update public.wish_lanterns set hidden = true where wish ~* 'https?://';
