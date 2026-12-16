@@ -118,6 +118,8 @@ async def main():
             await sk.wait_for_timeout(500)
         check("스케이트: 불빛 5개 수집 후 모닥불 도착 → 소원 입력", await sk.evaluate("window.__WW.count") == 5)
         check("스케이트: 도착 시 정지(속도 0)", await sk.evaluate("window.__WW.player.speed") == 0)
+        eb = await sk.evaluate("document.querySelector('#wishOverlay .eyebrow').textContent")
+        check("스케이트: 기록·최고 기록 표시", "기록" in eb and "초" in eb, eb)
         check("스케이트: 페이지 오류 0건", not serrs, "; ".join(serrs[:3]))
         await b.close()
     srv.shutdown()
