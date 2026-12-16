@@ -4,24 +4,26 @@
    Three.js 3D winter village walking mini-game
    ========================================================= */
 
-import { loadLanterns, postLantern, validateWish, isConfigured } from './lanterns.js?v=20261216zg';
+import { loadLanterns, postLantern, validateWish, isConfigured } from './lanterns.js?v=20261216zh';
 import {
   audioInit, bell, sfxCollect, sfxStep, sfxJump, sfxFlip, sfxIgnite, sfxFinale,
   isMuted, setMuted, audioSuspend, audioResume
-} from './audio.js?v=20261216zg';
+} from './audio.js?v=20261216zh';
 
-import { cardCanvas, buildWishCard, wrapBalanced, getCardUrl, clearCardUrl, DEFAULT_WISH } from './card.js?v=20261216zg';
-import { createBgm } from './bgm.js?v=20261216zg';
-import { initShare } from './share.js?v=20261216zg';
-import { createSheep } from './sheep.js?v=20261216zg';
-import { createLambs } from './lambs.js?v=20261216zg';
-import { buildProps } from './props.js?v=20261216zg';
+import { cardCanvas, buildWishCard, wrapBalanced, getCardUrl, clearCardUrl, DEFAULT_WISH } from './card.js?v=20261216zh';
+import { createBgm } from './bgm.js?v=20261216zh';
+import { getStyle, makePaperTexture } from './lantern-style.js?v=20261216zh';
+import { initCraft } from './craft.js?v=20261216zh';
+import { initShare } from './share.js?v=20261216zh';
+import { createSheep } from './sheep.js?v=20261216zh';
+import { createLambs } from './lambs.js?v=20261216zh';
+import { buildProps } from './props.js?v=20261216zh';
 import {
   clamp, lerp, smooth, easeInOut, rnd, rndRange, STREAM_Z, STREAM_HALF, pathX, groundHeightBase, groundHeight,
   BX, BZ, BRIDGE_LEN, BRIDGE_W, BY, CABIN_Z, CABIN_X, CAMP_Z, CAMP_X, CAMP_GY, START_Z, START_X,
   BOARD_Z, BOARD_OFF, BOARD_X, BOARD_GY, BOARD_RADIUS, BOARD_YAW, MOVE_SPEED, SNOW_Z, SNOW_X, CABIN_GY,
   onBridge, floorAt
-} from './world.js?v=20261216zg';
+} from './world.js?v=20261216zh';
 
 const SOURCES = [
   './vendor/three.module.min.js',   /* r170 최소화(≈0.7MB) → 실패 시 원본 */
@@ -1023,6 +1025,24 @@ const wishLantern = (() => {
   return { group: g, core, glowA, glowB, light, tassel, paper: body };
 })();
 
+/* 오두막에서 고른 색·무늬·술을 3D 소원 등불에 반영 */
+let paperTex = null;
+function applyLanternStyle() {
+  const st = getStyle();
+  const m = wishLantern.paper.material;
+  m.color.setHex(st.color.body3d);
+  m.emissive.setHex(st.color.emis);
+  if (paperTex) paperTex.dispose();
+  paperTex = makePaperTexture(THREE, st);
+  m.map = paperTex;
+  m.emissiveMap = paperTex;
+  m.needsUpdate = true;
+  wishLantern.tassel.material.color.setHex(st.tassel.c3d);
+  wishLantern.glowA.material.color.set(st.color.glow);
+  wishLantern.light.color.set(st.color.glow);
+}
+applyLanternStyle();
+
 /* 등불 날리기 시네마틱 상태 */
 const cine = {
   active: false, t: 0, t0: 0, dur: 3.6, done: false, cheer: false,
@@ -1841,11 +1861,15 @@ window.addEventListener('keydown', (e) => {
   if (k === ' ') { if (!e.repeat) doJump(); return; }
   /* E : 가까이 있으면 소원 게시판 열기/닫기 */
   if (k === 'e' && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) {
+    if (state === 'play' && camp.near) { e.preventDefault(); openWish(); return; }
+    if (state === 'play' && craft.near) { e.preventDefault(); openCraft(); return; }
+    if (state === 'craft') { e.preventDefault(); closeCraft(true); return; }
     if (state === 'play' && sit.near >= 0 && !sit.on) { e.preventDefault(); sitDown(sit.near); return; }
     if (state === 'play' && board.near) { e.preventDefault(); openBoard(); return; }
     if (state === 'board') { e.preventDefault(); closeBoard(); return; }
   }
   if (k === 'escape' && state === 'board') { closeBoard(); return; }
+  if (k === 'escape' && state === 'craft') { closeCraft(false); return; }
   keys.add(k);
 });
 window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
@@ -2369,6 +2393,7 @@ function openWish() {
   if (endingStarted) return;
   endingStarted = true;
   state = 'wish';
+  setCampNear(false);
   player.moving = false;
   player.speed = 0;
   player.facing = Math.atan2(CAMP_X - player.pos.x, CAMP_Z - player.pos.z);
@@ -2800,6 +2825,73 @@ document.getElementById('boardClose').addEventListener('click', closeBoard);
 document.getElementById('boardRefresh').addEventListener('click', () => { refreshBoard(); });
 elBoardOverlay.addEventListener('click', (e) => { if (e.target === elBoardOverlay) closeBoard(); });
 
+/* ---------------- 모닥불 버튼 · 오두막 등불 꾸미기 ---------------- */
+const CAMP_BTN_RADIUS = 4.6;
+const CRAFT_RADIUS = 3.4;
+const camp = { near: false };
+const craft = { open: false, near: false };
+const elCampPrompt = document.getElementById('campPrompt');
+const elCraftPrompt = document.getElementById('craftPrompt');
+const elCraftOverlay = document.getElementById('craftOverlay');
+const appEl = document.getElementById('app');
+
+function setCampNear(near) {
+  if (near === camp.near) return;
+  camp.near = near;
+  elCampPrompt.classList.toggle('show', near);
+  appEl.classList.toggle('nearcamp', near);
+  if (near) bell(660, null, 0.45, 0.04);
+}
+function updateCampProximity() {
+  const d = Math.hypot(player.pos.x - CAMP_X, player.pos.z - CAMP_Z);
+  setCampNear(state === 'play' && collectedCount >= 5 && d < CAMP_BTN_RADIUS);
+}
+
+function setCraftNear(near) {
+  if (near === craft.near) return;
+  craft.near = near;
+  elCraftPrompt.classList.toggle('show', near);
+  appEl.classList.toggle('nearcraft', near);
+  if (near) bell(587, null, 0.4, 0.035);
+}
+function updateCraftProximity() {
+  const d = Math.hypot(player.pos.x - CABIN_DOOR.x, player.pos.z - CABIN_DOOR.z);
+  setCraftNear(state === 'play' && d < CRAFT_RADIUS);
+}
+
+const craftUi = initCraft({
+  onChange: () => { applyLanternStyle(); bell(880, null, 0.3, 0.04); }
+});
+
+function openCraft() {
+  if (state !== 'play') return;
+  state = 'craft';
+  craft.open = true;
+  player.moving = false;
+  player.speed = 0;
+  audioInit();
+  bell(784, null, 0.75, 0.05);
+  setCraftNear(false);
+  setCampNear(false);
+  hideBubble();
+  craftUi.sync();
+  elCraftOverlay.hidden = false;
+  trapOpen(elCraftOverlay, document.getElementById('craftDone'));
+}
+function closeCraft(done) {
+  if (!craft.open) return;
+  craft.open = false;
+  elCraftOverlay.hidden = true;
+  trapClose();
+  if (state === 'craft') state = 'play';
+  if (done) showToast(collectedCount >= 5 ? '등불 완성 · 모닥불에서 띄워 보세요' : '등불 완성 · 불빛 5개를 모아 모닥불에서 띄워요', 2800);
+}
+elCampPrompt.addEventListener('click', () => { if (state === 'play' && camp.near) openWish(); });
+elCraftPrompt.addEventListener('click', () => { openCraft(); });
+document.getElementById('craftDone').addEventListener('click', () => closeCraft(true));
+document.getElementById('craftClose').addEventListener('click', () => closeCraft(false));
+elCraftOverlay.addEventListener('click', (e) => { if (e.target === elCraftOverlay) closeCraft(false); });
+
 /* ---------------- reset / sound / start ---------------- */
 function resetGame() {
   collectedCount = 0;
@@ -2832,6 +2924,10 @@ function resetGame() {
   elBoardPrompt.classList.remove('show');
   document.getElementById('app').classList.remove('nearboard');
   document.getElementById('app').classList.remove('cinema');
+  setCampNear(false);
+  craft.open = false;
+  setCraftNear(false);
+  elCraftOverlay.hidden = true;
   wishText = '';
   clearCardUrl();
   cine.active = false;
@@ -2970,6 +3066,8 @@ function loop() {
   updateSheep(dt);
   lambsCrew.update(dt, t, player, state !== 'intro');
   updateBoardProximity();
+  updateCampProximity();
+  updateCraftProximity();
   updateSit();
   updateCine(dt, t);
   updateCamera(dt);
@@ -2983,11 +3081,6 @@ function loop() {
   fireworks.update(dt);
   updateFootprints(dt);
   updateCompass();
-
-  if (state === 'play' && collectedCount >= 5) {
-    const d = Math.hypot(player.pos.x - CAMP_X, player.pos.z - CAMP_Z);
-    if (d < 3.8) openWish();
-  }
 
   sun.position.set(player.pos.x + 26, player.pos.y + 42, player.pos.z + 22);
   sun.target.position.set(player.pos.x, player.pos.y, player.pos.z);
@@ -3029,6 +3122,11 @@ window.__WW = {
   teleport(x, z) { player.pos.set(x, floorAt(x, z), z); player.vy = 0; player.onGround = true; },
   jump: doJump,
   openWish,
+  campBtn: () => ({ near: camp.near, shown: elCampPrompt.classList.contains('show') }),
+  craftBtn: () => ({ near: craft.near, open: craft.open, shown: elCraftPrompt.classList.contains('show') }),
+  openCraft,
+  closeCraft,
+  cabinDoor: { x: CABIN_DOOR.x, z: CABIN_DOOR.z },
   startWishFlight,
   lantern: wishLantern.group,
   cine,

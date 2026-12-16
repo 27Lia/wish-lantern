@@ -301,6 +301,65 @@
   @media (hover:hover) and (pointer:fine){ #sitPrompt .key{display:inline-block;} }
   #app.cinema #sitPrompt{opacity:0;visibility:hidden;pointer-events:none;}
 
+  /* ------- 모닥불 · 오두막 상호작용 버튼 (게시판 버튼과 같은 모양) ------- */
+  #campPrompt,#craftPrompt{
+    position:absolute;left:50%;bottom:calc(var(--safe-b) + 158px);z-index:14;
+    transform:translate(-50%, 10px) scale(.94);
+    display:flex;align-items:center;gap:7px;
+    padding:11px 16px 12px;border-radius:13px;
+    background:var(--cream);border:var(--line);box-shadow:var(--hard);
+    font-size:13.5px;font-weight:900;color:var(--ink);white-space:nowrap;
+    opacity:0;visibility:hidden;pointer-events:none;
+    transition:opacity .18s ease, transform .22s cubic-bezier(.2,.9,.3,1.4), visibility .18s;
+  }
+  #campPrompt{background:var(--orange);color:var(--cream);box-shadow:0 5px 0 var(--orange-d), 0 5px 0 3px var(--ink);}
+  #campPrompt.show,#craftPrompt.show{opacity:1;visibility:visible;pointer-events:auto;transform:translate(-50%,0) scale(1);}
+  #campPrompt:active,#craftPrompt:active{transform:translate(-50%,3px) scale(.99);}
+  #campPrompt .key,#craftPrompt .key{
+    display:none;min-width:19px;height:19px;padding:0 4px;border-radius:6px;
+    background:var(--green);color:var(--cream);border:2px solid var(--ink);
+    font-size:10.5px;line-height:15px;text-align:center;letter-spacing:0;
+  }
+  @media (hover:hover) and (pointer:fine){ #campPrompt .key,#craftPrompt .key{display:inline-block;} }
+  #app.nearcamp #sitPrompt{bottom:calc(var(--safe-b) + 222px);}
+  #app.nearcamp #toast{bottom:calc(var(--safe-b) + 282px);}
+  #app.nearcraft #toast{bottom:calc(var(--safe-b) + 214px);}
+  #app.cinema #campPrompt,#app.cinema #craftPrompt{opacity:0;visibility:hidden;pointer-events:none;}
+
+  /* ---------------- 오두막 : 소원 등불 꾸미기 (모달) ---------------- */
+  #craftOverlay{
+    position:absolute;inset:0;z-index:36;display:flex;flex-direction:column;align-items:center;
+    overflow-y:auto;overscroll-behavior:contain;
+    padding:calc(var(--safe-t) + 26px) 14px calc(var(--safe-b) + 14px);
+    background:rgba(36,32,30,.42);
+  }
+  .craft-sheet{
+    width:100%;max-width:424px;margin-top:auto;display:flex;flex-direction:column;gap:9px;flex:none;
+    padding:26px 16px 18px;
+    animation:sheetUp .34s cubic-bezier(.2,.9,.25,1) both;
+  }
+  .craft-sheet .eyebrow{margin:0;font-size:10.5px;letter-spacing:.1em;font-weight:900;color:var(--orange);}
+  .craft-sheet h2{margin:0;font-size:19px;font-weight:900;letter-spacing:-.02em;line-height:1.35;color:var(--ink);}
+  .craft-stage{
+    display:flex;justify-content:center;align-items:center;
+    border:var(--line);border-radius:14px;background:var(--cream-3);padding:4px 0;
+  }
+  #craftPreview{display:block;width:150px;height:175px;}
+  .craft-label{margin:2px 0 -3px;font-size:11px;font-weight:900;color:rgba(36,32,30,.6);}
+  .swatches{display:flex;gap:8px;flex-wrap:wrap;}
+  .swatch{
+    width:38px;height:38px;border-radius:12px;border:2.5px solid var(--ink);
+    box-shadow:0 3px 0 var(--ink);transition:transform .08s ease, box-shadow .08s ease;
+  }
+  .swatch:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink);}
+  .swatch.on{outline:3px solid var(--green);outline-offset:2px;}
+  #craftDone{margin-top:5px;}
+  #craftClose{
+    position:absolute;right:10px;top:10px;width:34px;height:34px;border-radius:10px;
+    border:2.5px solid var(--ink);background:var(--cream);font-size:14px;font-weight:900;color:var(--ink);
+    box-shadow:0 3px 0 var(--ink);
+  }
+
   /* ---------------- 소원 게시판 (모달) ---------------- */
   #boardOverlay{
     position:absolute;inset:0;z-index:38;
@@ -692,6 +751,27 @@
 
   <button id="sitPrompt" aria-label="벤치에 앉기"><span>🪑</span><span>앉아서 쉬기</span><span class="key">E</span></button>
 
+  <button id="campPrompt" aria-label="소원 등불 띄우기"><span>🔥</span><span>소원 적고 등불 띄우기</span><span class="key">E</span></button>
+
+  <button id="craftPrompt" aria-label="오두막에서 등불 꾸미기"><span>🏠</span><span>오두막 들어가기 · 등불 꾸미기</span><span class="key">E</span></button>
+
+  <div id="craftOverlay" hidden role="dialog" aria-modal="true" aria-label="소원 등불 꾸미기">
+    <div class="win craft-sheet">
+      <div class="tab">🏠 오두막</div>
+      <button id="craftClose" aria-label="닫기">✕</button>
+      <p class="eyebrow">소원 등불 꾸미기</p>
+      <h2>나만의 등불을 만들어요</h2>
+      <div class="craft-stage"><canvas id="craftPreview" width="480" height="560"></canvas></div>
+      <p class="craft-label">종이 색</p>
+      <div class="swatches" id="craftColors"></div>
+      <p class="craft-label">무늬</p>
+      <div class="chips" id="craftPatterns"></div>
+      <p class="craft-label">술 색</p>
+      <div class="chips" id="craftTassels"></div>
+      <button id="craftDone" class="btn primary">이 등불로 정했어요</button>
+    </div>
+  </div>
+
   <button id="boardPrompt" aria-label="소원 게시판 보기">
     <span class="sign">🪧</span>
     <span>소원 게시판 보기</span>
@@ -765,6 +845,6 @@
   </div>
 </div>
 
-<script type="module" src="./game.js?v=20261216zg"></script>
+<script type="module" src="./game.js?v=20261216zh"></script>
 </body>
 </html>
