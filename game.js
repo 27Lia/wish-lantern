@@ -1143,12 +1143,19 @@ const skyField = (() => {
     const o = opts || {};
     const g = new THREE.Group();
 
-    const body = new THREE.Mesh(new THREE.SphereGeometry(0.6, 10, 8), paperMat);
-    body.scale.set(0.92, 1.08, 0.92);
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.6, 18, 14), paperMat);
+    body.scale.set(0.9, 1.06, 0.9);
     g.add(body);
-    const belly = new THREE.Mesh(new THREE.SphereGeometry(0.31, 8, 6), bellyMat);
+    const belly = new THREE.Mesh(new THREE.SphereGeometry(0.31, 12, 9), bellyMat);
     belly.scale.set(1, 1.28, 1);
     g.add(belly);
+    /* 종이 등불의 가로 살 : 가까이 봐도 풍선이 아니라 등불로 보이게 */
+    [0.28, -0.28].forEach((y) => {
+      const band = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.013, 3, 24), rimMat);
+      band.position.y = y;
+      band.rotation.x = Math.PI / 2;
+      g.add(band);
+    });
     const capTop = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.27, 0.18, 8), rimMat);
     capTop.position.y = 0.7;
     g.add(capTop);
@@ -1241,15 +1248,15 @@ const skyField = (() => {
           });
         } else if (i % 4 === 1) {
           /* 산 중턱 : 길에서 떨어진 비탈 위에 낮게 떠 있는 등불 */
-          const z = lerp(START_Z - 12, CAMP_Z + 10, u) + rndRange(-4, 4);
+          const z = lerp(START_Z - 30, CAMP_Z + 10, u) + rndRange(-4, 4);
           const side = (i % 2 === 0) ? 1 : -1;
-          const bx = pathX(z) + side * rndRange(10, 20);
+          const bx = pathX(z) + side * rndRange(13, 22);
           const gy = groundHeight(bx, z);
-          add(list[i], { bx, bz: z, baseY: gy + rndRange(3.5, 6.5), scale: rndRange(2.8, 3.4), sway: rndRange(1.4, 2.4) });
+          add(list[i], { bx, bz: z, baseY: gy + rndRange(5.5, 8.5), scale: rndRange(2.8, 3.4), sway: rndRange(1.4, 2.4) });
         } else {
           /* 산길 하늘 : 출발 지점에서 정상까지 길 위 하늘에 기둥처럼 이어지게.
              마을에서 멀수록 조금 더 높이 띄워, 걷는 동안 늘 같은 하늘 띠에 보이도록 */
-          const z = lerp(START_Z - 40, CAMP_Z + 2, u) + rndRange(-3, 3);
+          const z = lerp(START_Z - 48, CAMP_Z + 2, u) + rndRange(-3, 3);
           const side = (i % 2 === 0) ? -1 : 1;
           const bx = pathX(z) + side * rndRange(3, 11);
           const gy = groundHeight(bx, z);
