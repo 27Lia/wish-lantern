@@ -4,7 +4,7 @@
    Three.js 3D winter village walking mini-game
    ========================================================= */
 
-import { loadLanterns, postLantern, validateWish, isConfigured } from './lanterns.js?v=20261216m';
+import { loadLanterns, postLantern, validateWish, isConfigured } from './lanterns.js?v=20261216n';
 
 const SOURCES = [
   './vendor/three.module.js',
@@ -3442,17 +3442,56 @@ function resetGame() {
 
 document.getElementById('againBtn').addEventListener('click', resetGame);
 
+/* ---------------- 배경음악 (BGM) ----------------
+   브라우저 자동재생 정책 때문에 '게임 시작' 클릭(첫 사용자 제스처) 순간에 재생을 시작한다.
+   사운드 토글·탭 숨김과 연동: 음소거/숨김 → pause, 해제/복귀 → 이어서 재생. */
+const BGM_SRC = './bgm-wish-lantern.mp3?v=20261216n';
+const BGM_VOLUME = 0.3;
+let bgm = null;
+let bgmWanted = false;       /* 게임 시작 버튼을 누른 뒤 = BGM 재생 의도 있음 */
+
+function bgmEnsure() {
+  if (bgm) return bgm;
+  try {
+    bgm = new Audio(BGM_SRC);
+    bgm.loop = true;
+    bgm.preload = 'auto';
+    bgm.volume = BGM_VOLUME;
+    bgm.addEventListener('error', () => { /* silent */ });
+  } catch (e) { bgm = null; }
+  return bgm;
+}
+function bgmPlay() {
+  if (!bgmWanted || muted || pageHidden) return;
+  const a = bgmEnsure();
+  if (!a) return;
+  try {
+    a.volume = BGM_VOLUME;
+    const p = a.play();
+    if (p && typeof p.catch === 'function') p.catch(() => {});
+  } catch (e) { /* silent */ }
+}
+function bgmPause() {
+  if (!bgm) return;
+  try { bgm.pause(); } catch (e) { /* silent */ }
+}
+function bgmStart() {        /* 게임 시작(첫 사용자 제스처)에서만 호출 */
+  bgmWanted = true;
+  bgmPlay();
+}
+
 const soundBtn = document.getElementById('soundBtn');
 soundBtn.addEventListener('click', () => {
   muted = !muted;
   document.getElementById('sndOn').hidden = muted;
   document.getElementById('sndOff').hidden = !muted;
-  if (!muted) { audioInit(); showToast('소리를 켰어요'); }
-  else showToast('소리를 껐어요');
+  if (!muted) { audioInit(); bgmPlay(); showToast('소리를 켰어요'); }
+  else { bgmPause(); showToast('소리를 껐어요'); }
 });
 
 document.getElementById('startBtn').addEventListener('click', () => {
   audioInit();
+  bgmStart();
   document.getElementById('app').classList.add('playing');
   const intro = document.getElementById('intro');
   intro.style.opacity = '0';
@@ -3513,6 +3552,7 @@ function onPageHide() {
   try {
     if (actx && actx.state === 'running') { actx.suspend(); audioSuspendedByHide = true; }
   } catch (e) { /* silent */ }
+  bgmPause();                             /* 탭 숨김 → BGM 정지(bgmWanted 유지) */
 }
 function onPageShow() {
   if (!pageHidden) return;
@@ -3524,6 +3564,7 @@ function onPageShow() {
     if (actx && audioSuspendedByHide && !muted) actx.resume();
   } catch (e) { /* silent */ }
   audioSuspendedByHide = false;
+  bgmPlay();                              /* 복귀 시 음소거가 아니면 BGM 재개 */
 }
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) onPageHide(); else onPageShow();
@@ -3596,6 +3637,12 @@ document.documentElement.dataset.ready = '1';
 window.__WW = {
   get state() { return state; },
   get count() { return collectedCount; },
+  get muted() { return muted; },
+  bgm: () => (bgm ? {
+    paused: bgm.paused, muted: bgm.muted, volume: bgm.volume, loop: bgm.loop, ended: bgm.ended,
+    currentTime: bgm.currentTime, duration: bgm.duration, readyState: bgm.readyState, src: bgm.src
+  } : null),
+  bgmSeek(t) { if (bgm) bgm.currentTime = t; },
   get camYaw() { return camYaw; },
   player, items,
   camp: { x: CAMP_X, z: CAMP_Z },
