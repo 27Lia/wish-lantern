@@ -44,7 +44,7 @@ screenshots/               검증 캡처
 - RLS: anon **SELECT(hidden=false만) / INSERT** 허용 (`supabase/schema.sql`)
 - **서버 스팸 방어** (`wish_lanterns_guard` 트리거, SQL Editor에서 `schema.sql` 실행 시 적용):
   공백·제어문자 정규화 → 금칙어(`wish_banned_words` 테이블, 자모/숫자/기호 끼워넣기 우회 대응) → 링크·연락처 차단 →
-  IP 해시 기준 10분 3개 / 하루 10개 / 같은 문구 1시간 1회 → 같은 문구 도배·전체 폭주 제한.
+  기기(브라우저 랜덤 ID) 기준 10분 5개 / 하루 30개 / 같은 문구 1시간 1회, IP는 공유망을 고려해 10분 30개 / 하루 150개 상한(기기 ID 없는 요청은 IP 5개·30개) → 같은 문구 도배·전체 폭주 제한.
   거절 시 HTTP 422(문구) / 429(너무 자주)를 돌려주며, 클라이언트는 토스트로 안내합니다.
 - 신고 숨김: `update wish_lanterns set hidden = true where id = ...` (삭제 대신 숨김)
 - `lanterns.js` 상단의 `SUPABASE_URL` / `SUPABASE_ANON_KEY`만 바꾸면 다른 프로젝트로 이동합니다.

@@ -4,7 +4,7 @@
    Three.js 3D winter village walking mini-game
    ========================================================= */
 
-import { loadLanterns, postLantern, validateWish, isConfigured } from './lanterns.js?v=20261216k';
+import { loadLanterns, postLantern, validateWish, isConfigured } from './lanterns.js?v=20261216l';
 
 const SOURCES = [
   './vendor/three.module.js',

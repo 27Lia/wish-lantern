@@ -69,6 +69,19 @@ function baseUrl() {
   return SUPABASE_URL.replace(/\/+$/, '');
 }
 
+/* 기기(브라우저) 랜덤 ID : 서버가 IP와 함께 기기별 등록 한도를 세는 데 쓴다 (개인정보 아님, 지워도 무방) */
+function deviceId() {
+  try {
+    let id = localStorage.getItem('wl_device');
+    if (!id || !/^[A-Za-z0-9-]{16,64}$/.test(id)) {
+      id = (crypto.randomUUID ? crypto.randomUUID() : (Date.now().toString(36) + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2)));
+      id = id.replace(/[^A-Za-z0-9-]/g, '').slice(0, 64).padEnd(16, '0');
+      localStorage.setItem('wl_device', id);
+    }
+    return id;
+  } catch (e) { return ''; }
+}
+
 function authHeaders(extra) {
   return Object.assign({
     apikey: SUPABASE_ANON_KEY,
@@ -170,7 +183,11 @@ export async function postLantern(entry) {
   try {
     const res = await request('/rest/v1/' + LANTERNS_TABLE + '?select=id,wish,created_at', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Prefer: 'return=representation' },
+      /* x-client-info 는 Supabase CORS가 기본 허용하는 헤더. 등록(POST)에만 붙여 GET 프리플라이트를 늘리지 않는다 */
+      headers: Object.assign(
+        { 'Content-Type': 'application/json', Prefer: 'return=representation' },
+        deviceId() ? { 'x-client-info': 'wl-' + deviceId() } : {}
+      ),
       body: JSON.stringify({ wish: v.wish })
     });
     if (!res.ok) {

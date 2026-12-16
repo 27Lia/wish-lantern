@@ -47,6 +47,8 @@ create table if not exists public.wish_insert_log (
   flat       text not null,
   created_at timestamptz not null default now()
 );
+alter table public.wish_insert_log add column if not exists device_hash text;
+create index if not exists wish_insert_log_dev_idx  on public.wish_insert_log (device_hash, created_at desc);
 create index if not exists wish_insert_log_ip_idx   on public.wish_insert_log (ip_hash, created_at desc);
 create index if not exists wish_insert_log_time_idx on public.wish_insert_log (created_at desc);
 alter table public.wish_insert_log enable row level security;
@@ -66,14 +68,27 @@ as $$
 declare
   -- 배포 후 한 번 바꿔 두세요(해시 salt). 바꿔도 기존 로그만 무효가 될 뿐 안전합니다.
   c_salt      constant text := 'wish-lantern-v2';
-  c_ip_10min  constant int  := 3;    -- IP당 10분에 3개
-  c_ip_day    constant int  := 10;   -- IP당 하루 10개
-  c_same_hour constant int  := 1;    -- 같은 IP가 같은 문구를 1시간에 다시 못 올림
+  -- 기기(브라우저 랜덤 ID) 기준 : 개인에게 적용되는 실제 한도
+  c_dev_10min constant int  := 5;    -- 기기당 10분에 5개
+  c_dev_day   constant int  := 30;   -- 기기당 하루 30개
+  -- IP 기준 : 학교·회사·모바일망(CGNAT)처럼 여럿이 IP를 공유하는 경우를 감안한 넉넉한 상한
+  c_ip_10min  constant int  := 30;   -- IP당 10분에 30개
+  c_ip_day    constant int  := 150;  -- IP당 하루 150개
+  -- 기기 ID 없이 들어온 요청(스크립트 등)은 IP에 엄격한 한도를 적용
+  c_anon_10m  constant int  := 5;
+  c_anon_day  constant int  := 30;
+  c_same_hour constant int  := 1;    -- 같은 기기(또는 ID 없는 IP)가 같은 문구를 1시간에 다시 못 올림
   c_dup_10min constant int  := 3;    -- 같은 문구가 10분 안에 전체 3개 넘게 올라오면 폭주로 간주
   c_flood_min constant int  := 30;   -- 전체 1분 30개 초과면 일시 차단
   hdrs   json;
   ip     text;
   iph    text;
+  dev    text;
+  devh   text;
+  v_n10  int;
+  v_nday int;
+  v_lim10 int;
+  v_limday int;
   w      text;
   v_flat text;
 begin
@@ -102,7 +117,9 @@ begin
     raise exception 'wish_link' using errcode = 'PT422';
   end if;
 
-  -- (4) 요청자 식별 : Supabase가 붙여 주는 x-forwarded-for 의 첫 IP (원문은 저장하지 않음)
+  -- (4) 요청자 식별
+  --   IP    : Supabase가 붙여 주는 x-forwarded-for 의 첫 IP (원문은 저장하지 않고 해시만)
+  --   기기  : 클라이언트가 x-client-info 헤더에 실어 보내는 'wl-<랜덤ID>' (Supabase CORS가 허용하는 헤더)
   begin
     hdrs := nullif(current_setting('request.headers', true), '')::json;
   exception when others then
@@ -111,6 +128,10 @@ begin
   ip := nullif(btrim(split_part(coalesce(hdrs->>'x-forwarded-for', hdrs->>'cf-connecting-ip', ''), ',', 1)), '');
   if ip is not null then
     iph := md5(c_salt || ip);
+  end if;
+  dev := substring(coalesce(hdrs->>'x-client-info', '') from 'wl-([A-Za-z0-9-]{16,64})');
+  if dev is not null then
+    devh := md5(c_salt || dev);
   end if;
 
   -- 오래된 로그 청소 (가끔만)
@@ -127,16 +148,37 @@ begin
     raise exception 'wish_duplicate' using errcode = 'PT422';
   end if;
 
-  -- (6) IP별 제한 (IP를 못 읽은 경우엔 건너뛰고 위 전체 제한에만 의존)
+  -- (6) 기기·IP별 제한 (IP를 못 읽은 경우엔 건너뛰고 위 전체 제한에만 의존)
   if iph is not null then
-    if (select count(*) from public.wish_insert_log
-         where ip_hash = iph and created_at > now() - interval '10 minutes') >= c_ip_10min then
+    -- IP 상한 : 공유망을 고려해 넉넉하게 (기기 ID를 계속 바꿔 우회하는 시도를 막는 마지막 방어선)
+    select count(*) filter (where created_at > now() - interval '10 minutes'), count(*)
+      into v_n10, v_nday
+      from public.wish_insert_log
+     where ip_hash = iph and created_at > now() - interval '1 day';
+    if devh is null then
+      v_lim10 := c_anon_10m;  v_limday := c_anon_day;
+    else
+      v_lim10 := c_ip_10min;  v_limday := c_ip_day;
+    end if;
+    if v_n10 >= v_lim10 or v_nday >= v_limday then
       raise exception 'wish_rate_limited' using errcode = 'PT429';
     end if;
-    if (select count(*) from public.wish_insert_log
-         where ip_hash = iph and created_at > now() - interval '1 day') >= c_ip_day then
+  end if;
+
+  if devh is not null then
+    select count(*) filter (where created_at > now() - interval '10 minutes'), count(*)
+      into v_n10, v_nday
+      from public.wish_insert_log
+     where device_hash = devh and created_at > now() - interval '1 day';
+    if v_n10 >= c_dev_10min or v_nday >= c_dev_day then
       raise exception 'wish_rate_limited' using errcode = 'PT429';
     end if;
+    if exists (select 1 from public.wish_insert_log
+                where device_hash = devh and flat = v_flat
+                  and created_at > now() - interval '1 hour') then
+      raise exception 'wish_duplicate' using errcode = 'PT422';
+    end if;
+  elsif iph is not null then
     if (select count(*) from public.wish_insert_log
          where ip_hash = iph and flat = v_flat
            and created_at > now() - interval '1 hour') >= c_same_hour then
@@ -144,7 +186,7 @@ begin
     end if;
   end if;
 
-  insert into public.wish_insert_log (ip_hash, flat) values (iph, v_flat);
+  insert into public.wish_insert_log (ip_hash, device_hash, flat) values (iph, devh, v_flat);
   return new;
 end;
 $$;
