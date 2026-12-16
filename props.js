@@ -1,4 +1,4 @@
-/* 마을 소품 : 선물·썰매·눈토끼·우체통·벤치·장작·항아리·장식 트리 (game.js에서 분리)
+/* 마을 소품 : 선물·썰매·눈토끼·우체통·벤치·장작·항아리 (game.js에서 분리)
    난수를 쓰지 않아 다른 장식의 배치가 바뀌지 않는다 */
 import { pathX, groundHeight, CABIN_X, CABIN_Z, CAMP_Z } from './world.js?v=20261216z';
 
@@ -35,9 +35,8 @@ export function buildProps(THREE, scene) {
     const a = gift(0.7, 0xc4553f, 0xf4e4cd); g.add(a);
     const b = gift(0.5, 0x2f7d5b, 0xf0c75e); b.position.set(0.62, 0, 0.18); b.rotation.y = 0.5; g.add(b);
     const c = gift(0.4, 0x4a6fa5, 0xf4e4cd); c.position.set(0.1, 0.7, 0); c.rotation.y = 0.3; g.add(c);
-    put(g, 35.5, -5.5, 0);
+    
   }
-  { const g = gift(0.6, 0xe8a23c, 0xc4553f); put(g, -40, 5.5, 0); }
 
   /* 썰매 */
   {
@@ -53,7 +52,7 @@ export function buildProps(THREE, scene) {
     const rope = mesh(new THREE.TorusGeometry(0.28, 0.012, 4, 14), MS(0xc4553f), 1.15, 0.28, 0);
     rope.rotation.y = Math.PI / 2; g.add(rope);
     const sc = mesh(new THREE.SphereGeometry(0.4, 8, 5, 0, Math.PI * 2, 0, Math.PI * 0.4), snowM, -0.1, 0.32, 0); sc.scale.set(1.4, 0.45, 0.8); g.add(sc);
-    put(g, 18, 6, 0);
+    
   }
 
   /* 눈토끼 */
@@ -68,7 +67,7 @@ export function buildProps(THREE, scene) {
     });
     return g;
   }
-  put(bunny(), 29, -7, 0.5); put(bunny(), 14, 7, -0.5); put(bunny(), -28, -7, 0.5);
+  
 
   /* 우체통 */
   {
@@ -80,7 +79,7 @@ export function buildProps(THREE, scene) {
     g.add(box(0.52, 0.26, 0.56, red, 0, 1.09, 0));
     const flag = box(0.04, 0.2, 0.12, MS(0xf0c75e), 0.28, 1.3, 0); g.add(flag);
     const sc = mesh(new THREE.SphereGeometry(0.28, 8, 5, 0, Math.PI * 2, 0, Math.PI * 0.4), snowM, 0, 1.4, 0); sc.scale.set(1, 0.6, 1.1); g.add(sc);
-    put(g, 11.5, 5.5, 0);
+    put(g, CABIN_Z + 3.6, CABIN_X - pathX(CABIN_Z + 3.6) - 4.2, 0);
   }
 
   /* 벤치 */
@@ -90,7 +89,7 @@ export function buildProps(THREE, scene) {
     g.add(box(1.5, 0.4, 0.07, wood, 0, 0.85, -0.22).rotateX(-0.12));
     [-0.62, 0.62].forEach((x) => { g.add(box(0.08, 0.5, 0.45, woodDark, x, 0.25, 0)); });
     const sc = mesh(new THREE.SphereGeometry(0.5, 8, 5, 0, Math.PI * 2, 0, Math.PI * 0.4), snowM, 0, 0.55, 0); sc.scale.set(1.5, 0.3, 0.45); g.add(sc);
-    put(g, -6.5, -5.5, Math.PI / 2);
+    put(g, CABIN_Z - 3.4, CABIN_X - pathX(CABIN_Z - 3.4) - 4.6, Math.PI / 2);
   }
 
   /* 장작더미 + 항아리 (오두막 옆) */
@@ -123,25 +122,6 @@ export function buildProps(THREE, scene) {
     });
   }
 
-  /* 장식 트리 : 별·전구가 반짝이는 작은 전나무 */
-  {
-    const g = new THREE.Group();
-    const green = MS(0x23604a);
-    g.add(box(0.2, 0.4, 0.2, woodDark, 0, 0.2, 0));
-    [[1.0, 1.1, 0.9], [0.78, 1.0, 1.7], [0.55, 0.9, 2.4]].forEach(([r, h, y]) => g.add(mesh(new THREE.ConeGeometry(r, h, 8), green, 0, y, 0)));
-    const bulbCols = [0xffd36b, 0xff7a6b, 0x8fd0ff, 0xffd36b, 0xffb3d1];
-    const bulbMats = bulbCols.map((c) => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 1.1, roughness: 0.4 }));
-    for (let i = 0; i < 16; i++) {
-      const t = i / 16, y = 0.9 + t * 1.6, r = 0.95 * (1 - t) + 0.12;
-      const a = t * 18.0;
-      g.add(mesh(new THREE.SphereGeometry(0.06, 6, 5), bulbMats[i % bulbMats.length], Math.cos(a) * r, y, Math.sin(a) * r));
-    }
-    const star = mesh(new THREE.OctahedronGeometry(0.17), new THREE.MeshStandardMaterial({ color: 0xffe08a, emissive: 0xffc94a, emissiveIntensity: 1.6 }), 0, 3.0, 0);
-    star.scale.set(1, 1, 0.45); g.add(star);
-    put(g, 36, 6, 0);
-    g.scale.setScalar(1.15);
-  }
-
   /* 꼬마 눈사람 둘 */
   function kidSnowman(hat, scarf) {
     const g = new THREE.Group();
@@ -153,8 +133,6 @@ export function buildProps(THREE, scene) {
     [-1, 1].forEach((s) => { const arm = box(0.4, 0.035, 0.035, woodDark, s * 0.36, 0.62, 0); arm.rotation.z = s * -0.5; g.add(arm); });
     return g;
   }
-  put(kidSnowman(0x4a6fa5, 0xf0c75e), 24.5, -8, 0.4);
-  put(kidSnowman(0xc4553f, 0x2f7d5b), -33, 8, -0.4);
 
   /* 정상 오르는 길 : 나무 계단(디딤판) + 소원 문(홍살문) + 등롱 기둥
      디딤판은 지면과 거의 맞닿게 놓아(+4cm) 걷는 데 걸리지 않고, 계단 느낌만 낸다 */
@@ -215,38 +193,5 @@ export function buildProps(THREE, scene) {
     });
   }
 
-  /* 저녁 하늘을 나는 새 떼 (V자 편대) */
-  const birds = [];
-  {
-    const bm = new THREE.MeshBasicMaterial({ color: 0x3b2c3f, side: THREE.DoubleSide });
-    const wingGeo = new THREE.BufferGeometry();
-    wingGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 0, 0, 0.55, 0, -0.12, 0.35, 0, 0.18]), 3));
-    wingGeo.computeVertexNormals();
-    const formation = [[0, 0], [-1, 0.8], [1, 0.8], [-2, 1.6], [2, 1.6], [-3, 2.4], [3, 2.4]];
-    formation.forEach(([fx, fz]) => {
-      const b = new THREE.Group();
-      const wl = new THREE.Mesh(wingGeo, bm), wr = new THREE.Mesh(wingGeo, bm);
-      wr.scale.x = -1;
-      b.add(wl, wr);
-      b.scale.setScalar(1.9);
-      scene.add(b);
-      birds.push({ b, wl, wr, fx: fx * 3.2, fz: fz * 3.2, ph: fx * 0.7 });
-    });
-  }
-
-  return {
-    update(t) {
-      const a = t * 0.045 + 1.2;
-      const cx = CABIN_X - 10, cz = CABIN_Z - 6, R = 95;
-      birds.forEach((o) => {
-        const px = cx + Math.cos(a) * R, pz = cz + Math.sin(a) * R * 0.7;
-        const hx = -Math.sin(a), hz = Math.cos(a) * 0.7;
-        const yaw = Math.atan2(hx, hz);
-        o.b.position.set(px + Math.cos(yaw) * o.fx + Math.sin(yaw) * -o.fz, 56 + Math.sin(t * 0.3 + o.ph) * 1.2 + o.fz * 0.2, pz + -Math.sin(yaw) * o.fx + Math.cos(yaw) * -o.fz);
-        o.b.rotation.y = yaw + Math.PI / 2;
-        const f = Math.sin(t * 5.2 + o.ph) * 0.55;
-        o.wl.rotation.z = f; o.wr.rotation.z = -f;
-      });
-    }
-  };
+  return { update() {} };
 }

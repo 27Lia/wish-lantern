@@ -260,7 +260,7 @@ const treeData = [];
       if (Math.abs(x - BX) < 7 && Math.abs(zz - BZ) < 8) continue;
       if (Math.abs(x - pathX(zz)) < 8.5) continue;
       if (Math.hypot(x - CABIN_X, zz - CABIN_Z) < 7.5) continue;
-      if (Math.hypot(x - BOARD_X, zz - BOARD_Z) < 6.4) continue;
+      if (Math.hypot(x - BOARD_X, zz - BOARD_Z) < 9) continue;
       const campD = Math.hypot(x - CAMP_X, zz - CAMP_Z);
       if (campD < 6.8) continue;
       if (Math.abs(x) > 74 || Math.abs(zz) > 74) continue;
@@ -335,7 +335,7 @@ function makeInstanced(geo, mat, list, place, castShadow = true) {
     const x = pathX(z) + rndRange(-24, 24);
     if (Math.abs(x - pathX(z)) < 9) continue;
     if (Math.hypot(x - CABIN_X, z - CABIN_Z) < 5) continue;
-    if (Math.hypot(x - BOARD_X, z - BOARD_Z) < 5) continue;
+    if (Math.hypot(x - BOARD_X, z - BOARD_Z) < 8) continue;
     rocks.push({ x, z, s: rndRange(0.5, 1.5), r: rnd() * 6.28 });
   }
   makeInstanced(rockGeo, rockMat, rocks, (d, p, s, q) => {
@@ -423,7 +423,7 @@ const wishBoard = (() => {
   const g = new THREE.Group();
   g.position.set(BOARD_X, BOARD_GY - 0.05, BOARD_Z);
   g.rotation.y = BOARD_YAW;
-  g.scale.setScalar(1.6);   /* 멀리서도 눈에 띄게 크게 */
+  g.scale.setScalar(2.3);   /* 멀리서도 눈에 띄게 크게 */
 
   const woodA = new THREE.MeshStandardMaterial({ color: 0x6b4830, roughness: 0.93, flatShading: true });
   const woodB = new THREE.MeshStandardMaterial({ color: 0x4e3220, roughness: 0.95, flatShading: true });
@@ -557,11 +557,11 @@ const wishBoard = (() => {
   const posts = [];
   const boardSide = BOARD_OFF < 0 ? -1 : 1;
   for (let z = 42; z > -58; z -= 3.1) {
-    if (Math.abs(z - BZ) < 6.4) continue;
+    if (Math.abs(z - BZ) < 9) continue;
     const cx = pathX(z);
     [-1, 1].forEach((side) => {
       /* 소원 게시판 앞은 울타리를 벌려 둔다(들어가려는 자리) */
-      if (side === boardSide && Math.abs(z - BOARD_Z) < 4.6) return;
+      if (side === boardSide && Math.abs(z - BOARD_Z) < 7) return;
       posts.push({ x: cx + side * 3.3, z: z + side * 0.25, h: 1.1 + rnd() * 0 });
     });
   }
@@ -1083,7 +1083,7 @@ const village = buildProps(THREE, scene);
     const x = pathX(z) + off;
     if (Math.abs(x - BX) < 5 && Math.abs(z - BZ) < 6) continue;
     if (Math.hypot(x - CABIN_X, z - CABIN_Z) < 4.5) continue;
-    if (Math.hypot(x - BOARD_X, z - BOARD_Z) < 5.2) continue;
+    if (Math.hypot(x - BOARD_X, z - BOARD_Z) < 8) continue;
     if (Math.hypot(x - CAMP_X, z - CAMP_Z) < 4.5) continue;
     mounds.push({ x, z, s: rndRange(0.5, 1.7), r: rnd() * 6.28 });
   }
@@ -1269,19 +1269,19 @@ const skyField = (() => {
       root.clear();
       order = 0;
       /* 정상 하늘 몫은 30%만 (나머지는 산길을 따라) */
-      const summitCount = Math.min(8, Math.max(2, Math.round(n * 0.3)));
+      const summitCount = n;
       const summitFrom = Math.max(0, n - summitCount);
       for (let i = 0; i < n; i++) {
         const u = summitFrom <= 1 ? 0.5 : Math.min(1, i / (summitFrom - 1));
         if (i >= summitFrom) {
           /* 정상 위 하늘 : 등불 피날레에서도 프레임에 들어오게 부채꼴로 */
           const k = (summitCount <= 1) ? 0.5 : (i - summitFrom) / (summitCount - 1);
-          const off = (k - 0.5) * 2.5 + rndRange(-0.14, 0.14);
-          const r = rndRange(22, 74);
+          const off = (k - 0.5) * 3.4 + rndRange(-0.14, 0.14);
+          const r = rndRange(10, 50);
           add(list[i], {
             angle: -Math.PI / 2 + off,
             radius: r,
-            baseY: CAMP_GY + 22 + r * 0.1 + rndRange(-3, 6),
+            baseY: CAMP_GY + 36 + r * 0.12 + rndRange(-3, 8),
             scale: rndRange(2.9, 3.6)
           });
         } else if (i % 4 === 1) {
@@ -1290,7 +1290,7 @@ const skyField = (() => {
           const side = (i % 2 === 0) ? 1 : -1;
           const bx = pathX(z) + side * rndRange(12, 44);
           const gy = groundHeight(bx, z);
-          add(list[i], { bx, bz: z, baseY: gy + rndRange(24, 33), scale: rndRange(2.8, 3.4), sway: rndRange(1.4, 2.4) });
+          add(list[i], { bx, bz: z, baseY: gy + rndRange(38, 50), scale: rndRange(2.8, 3.4), sway: rndRange(1.4, 2.4) });
         } else {
           /* 산길 하늘 : 출발 지점에서 정상까지 길 위 하늘에 기둥처럼 이어지게.
              마을에서 멀수록 조금 더 높이 띄워, 걷는 동안 늘 같은 하늘 띠에 보이도록 */
@@ -1301,7 +1301,7 @@ const skyField = (() => {
           const far = clamp((START_Z - z) / 100, 0, 1);
           add(list[i], {
             bx, bz: z,
-            baseY: gy + 24 + far * 10 + rndRange(-4, 7),
+            baseY: gy + 38 + far * 12 + rndRange(-4, 9),
             scale: rndRange(3.3, 4.2), sway: rndRange(1.0, 2.0)
           });
         }
@@ -1320,7 +1320,7 @@ const skyField = (() => {
       for (const it of items) {
         if (it.enter > 0) it.enter = Math.max(0, it.enter - dt * 0.9);
         position(it, t);
-        it.group.rotation.y += dt * 0.12;
+        it.group.rotation.y = Math.atan2(camera.position.x - it.group.position.x, camera.position.z - it.group.position.z) + Math.sin(t * 0.4 + it.phase) * 0.12;
         const fl = 0.86 + Math.sin(t * 2.3 + it.phase) * 0.14;
         const boost = it.own ? 1.25 : 1;
         it.halo.material.opacity = (0.3 + 0.24 * nrm) * fl * boost;
@@ -1557,13 +1557,6 @@ function buildEmber() {
   body.add(ring);
   const glow = glowSprite(0xfff0a0, 2.4);
   g.add(glow);
-  /* 멀리서도 보이는 빛기둥 : 하늘의 등불과 한눈에 구분된다 */
-  const beam = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.05, 0.3, 11, 10, 1, true),
-    new THREE.MeshBasicMaterial({ color: 0xfff0a0, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })
-  );
-  beam.position.y = 5.2;
-  g.add(beam);
   return { group: g, ring, glow };
 }
 

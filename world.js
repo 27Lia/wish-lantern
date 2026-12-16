@@ -46,10 +46,10 @@ export const START_X = pathX(START_Z);
 
 /* 마을 초입 소원 게시판 (사람들 소원을 모아 붙여 둔 나무 판) */
 export const BOARD_Z = 26;
-export const BOARD_OFF = -7.6;
+export const BOARD_OFF = -10.5;
 export const BOARD_X = pathX(BOARD_Z) + BOARD_OFF;
 export const BOARD_GY = groundHeight(BOARD_X, BOARD_Z);
-export const BOARD_RADIUS = 5.4;
+export const BOARD_RADIUS = 7.2;
 export const BOARD_YAW = 0.86;
 
 /* 달리기 속도 : 답답하지 않게 경쾌한 속도로 상향 */

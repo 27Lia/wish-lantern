@@ -115,7 +115,7 @@ export function createLambs(THREE, scene, floorAt, start) {
     }
     lambs.forEach((l, i) => {
       // 목표: 자취의 (i+1)*3 칸 뒤, 없으면 플레이어 옆
-      const h = hist[Math.min(hist.length - 1, 3 + i * 3)];
+      const h = hist[Math.min(hist.length - 1, 2 + i * 2)];
       const side = i ? 0.95 : -0.95;
       let tx = (h ? h.x : player.pos.x - Math.sin(player.facing) * (1.4 + i)) + Math.cos(player.facing) * side;
       let tz = (h ? h.z : player.pos.z - Math.cos(player.facing) * (1.4 + i)) - Math.sin(player.facing) * side;
@@ -124,8 +124,8 @@ export function createLambs(THREE, scene, floorAt, start) {
       if (far > 14) { l.pos.x = player.pos.x - 1.2; l.pos.z = player.pos.z - 1.2; hist.length = 0; }
       const dx = tx - l.pos.x, dz = tz - l.pos.z;
       const dist = Math.hypot(dx, dz);
-      const want = dist > 0.55 ? Math.min(4.6, dist * 2.4) : 0;
-      l.vel += (want - l.vel) * Math.min(1, dt * 8);
+      const want = dist > 0.5 ? Math.min(12, dist * 5) : 0;
+      l.vel += (want - l.vel) * Math.min(1, dt * 14);
       if (dist > 0.001 && l.vel > 0.02) {
         l.pos.x += (dx / dist) * l.vel * dt;
         l.pos.z += (dz / dist) * l.vel * dt;
