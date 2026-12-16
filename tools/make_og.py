@@ -15,13 +15,13 @@ OVER = """
  const d=document.createElement('div');
  d.innerHTML=`
  <div style="position:fixed;left:44px;bottom:42px;width:880px;font-family:'Apple SD Gothic Neo','AppleSDGothicNeo',sans-serif;z-index:99">
-  <div style="position:absolute;left:30px;top:-46px;background:#2c8a57;color:#fff;font-weight:800;font-size:25px;padding:8px 26px;border:4px solid #231a1a;border-radius:14px 14px 0 0;">3D 웹게임 · 설치 X</div>
+  <div style="position:absolute;left:30px;top:-46px;background:#2c8a57;color:#fff;font-weight:800;font-size:25px;padding:8px 26px;border:4px solid #231a1a;border-radius:14px 14px 0 0;">3D 웹게임 · 설치 X · 3분</div>
   <div style="background:#fdf6e6;border:5px solid #231a1a;border-radius:26px;box-shadow:0 8px 0 #231a1a;padding:22px 34px 20px;display:flex;align-items:center;justify-content:space-between">
    <div>
     <div style="font-size:78px;font-weight:900;color:#231a1a;line-height:1.05;letter-spacing:-2px">🐑 소원 <span style="color:#2c8a57">등불</span></div>
-    <div style="font-size:27px;font-weight:700;color:#3a2e2e;margin-top:6px">2027 양의 해 · 눈길 걷고 밤하늘에 소원 띄우기</div>
+    <div style="font-size:24px;font-weight:700;color:#3a2e2e;margin-top:6px;white-space:nowrap">2027 양의 해 · 눈길 걷고 밤하늘에 소원 띄우기</div>
    </div>
-   <div style="background:#e8603a;color:#fff;font-weight:900;font-size:30px;padding:20px 30px;border:5px solid #231a1a;border-radius:20px;box-shadow:0 6px 0 #231a1a;white-space:nowrap">▶ 바로 플레이</div>
+   <div style="background:#e8603a;color:#fff;font-weight:900;font-size:28px;padding:18px 24px;border:5px solid #231a1a;border-radius:20px;box-shadow:0 6px 0 #231a1a;white-space:nowrap;margin-left:16px">▶ 바로 플레이</div>
   </div>
  </div>`;
  document.body.appendChild(d);
