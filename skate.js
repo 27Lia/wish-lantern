@@ -12,16 +12,26 @@ export const TUNE = {
   grip: 5.0,        /* 날이 옆 미끄러짐을 지우는 속도 (1/s) */
   gripIce: 1.5,
   gripBrake: 9.0,   /* 브레이크 중에는 옆으로 끌며 멈춤 */
-  maxSpeed: 12,
-  turn: 2.7,        /* 조향 속도 (rad/s) */
-  turnSpeedK: 0.075
+  maxSpeed: 10.5,
+  turn: 3.4,        /* 조향 속도 (rad/s) */
+  turnSpeedK: 0.035,
+  assist: 3.2       /* 조향을 안 할 때 길 방향으로 자동 정렬하는 세기 (1/s) */
 };
 
 /* p : { x, z, vx, vz, facing }   steer : -1(왼쪽)~1(오른쪽)   thrust : -1(브레이크)~1(밀기)
    terrain : { height(x, z), ice(x, z) }   반환값 : 현재 속력 */
-export function stepSkate(p, steer, thrust, dt, terrain, grounded) {
+export function stepSkate(p, steer, thrust, dt, terrain, grounded, assistHeading) {
   const T = TUNE;
   let spd = Math.hypot(p.vx, p.vz);
+
+  /* 길잡이 : 조향 입력이 없을 때만 진행 방향을 길 쪽으로 부드럽게 돌려 준다(입력이 있으면 바로 양보) */
+  if (assistHeading !== undefined && grounded && spd > 1.5) {
+    const w = Math.max(0, 1 - Math.abs(steer) / 0.3);
+    let e = assistHeading - p.facing;
+    while (e > Math.PI) e -= Math.PI * 2;
+    while (e < -Math.PI) e += Math.PI * 2;
+    if (w > 0 && Math.abs(e) < 1.2) p.facing += e * T.assist * w * dt;
+  }
 
   p.facing -= steer * (T.turn / (1 + spd * T.turnSpeedK)) * dt;
   const fx = Math.sin(p.facing), fz = Math.cos(p.facing);
