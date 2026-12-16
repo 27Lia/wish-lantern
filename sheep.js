@@ -1,7 +1,7 @@
 /* 겨울 아기 양 캐릭터 모델 (game.js에서 분리) — 부위 이름(bob/head/legL/legR/armL/armR/tail/scarfTail)으로 애니메이션을 건다 */
 
 /* ---------------- character : 겨울 아기 양 (2027 정미년) ---------------- */
-export function createSheep(THREE, scene) {
+export function createSheep(THREE, scene, opts = {}) {
   const root = new THREE.Group();
   const bob = new THREE.Group();
   root.add(bob);
@@ -28,6 +28,21 @@ export function createSheep(THREE, scene) {
   const legL = limb(0.42, 0.085, 0.075, skin, -0.135, 0.47, 0.02);
   const legR = limb(0.42, 0.085, 0.075, skin, 0.135, 0.47, 0.02);
   bob.add(legL, legR);
+
+  /* 스케이트 모드 : 부츠 + 얼음을 가르는 은빛 날 */
+  if (opts.skates) {
+    const bootMat = M(0x8a3f33);
+    const bladeMat = M(0xdfe6ec, { roughness: 0.25, metalness: 0.6 });
+    [legL, legR].forEach((leg) => {
+      const boot = new THREE.Mesh(new THREE.SphereGeometry(0.115, 8, 6), bootMat);
+      boot.scale.set(1, 0.85, 1.5);
+      boot.position.set(0, -0.42, 0.05);
+      leg.add(boot);
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.035, 0.46), bladeMat);
+      blade.position.set(0, -0.54, 0.06);
+      leg.add(blade);
+    });
+  }
 
   /* 양털 몸통 : 큰 구 + 몽실몽실한 털 뭉치 */
   const torso = new THREE.Mesh(new THREE.SphereGeometry(0.38, 12, 10), wool);
