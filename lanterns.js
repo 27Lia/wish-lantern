@@ -55,6 +55,9 @@ const BANNED = [
   'fuck', 'shit', 'bitch', 'asshole'
 ];
 
+/* 링크·연락처·홍보 (서버 트리거와 같은 기준의 1차 필터) */
+const LINK_RE = /(https?:\/\/|www\.|[a-z0-9-]+\.(com|net|kr|io|me|co|xyz|top|site|link|gg)\b|t\.me\/|bit\.ly|open\.kakao|카톡|텔레|텔그|라인id|@[a-z0-9_.]{3,})/i;
+
 export function isConfigured() {
   return Boolean(
     SUPABASE_URL && SUPABASE_ANON_KEY &&
@@ -104,6 +107,7 @@ export function validateWish(raw) {
     .trim();
   if (!wish) return { ok: false, reason: 'empty', wish: '' };
   if (wish.length > WISH_MAX) wish = wish.slice(0, WISH_MAX).trim();
+  if (LINK_RE.test(wish)) return { ok: false, reason: 'link', wish };
   const flat = wish.replace(/\s/g, '').toLowerCase();
   for (const bad of BANNED) {
     if (flat.includes(bad)) return { ok: false, reason: 'blocked', wish };
@@ -164,12 +168,17 @@ export async function postLantern(entry) {
   if (!v.ok) return { ok: false, reason: v.reason };
   if (!isConfigured()) return { ok: false, reason: 'not_configured', wish: v.wish };
   try {
-    const res = await request('/rest/v1/' + LANTERNS_TABLE, {
+    const res = await request('/rest/v1/' + LANTERNS_TABLE + '?select=id,wish,created_at', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Prefer: 'return=representation' },
       body: JSON.stringify({ wish: v.wish })
     });
-    if (!res.ok) throw new Error('lanterns insert HTTP ' + res.status);
+    if (!res.ok) {
+      /* 서버 가드(wish_lanterns_guard) 거절 : 429 = 너무 자주, 422 = 문구 문제 */
+      if (res.status === 429) return { ok: false, reason: 'rate_limited', wish: v.wish };
+      if (res.status === 422) return { ok: false, reason: 'rejected', wish: v.wish };
+      throw new Error('lanterns insert HTTP ' + res.status);
+    }
     const rows = await res.json();
     const row = Array.isArray(rows) ? rows[0] : rows;
     return { ok: true, wish: v.wish, item: row || null };

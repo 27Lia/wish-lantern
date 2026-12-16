@@ -4,7 +4,7 @@
    Three.js 3D winter village walking mini-game
    ========================================================= */
 
-import { loadLanterns, postLantern, validateWish, isConfigured } from './lanterns.js?v=20261216j';
+import { loadLanterns, postLantern, validateWish, isConfigured } from './lanterns.js?v=20261216k';
 
 const SOURCES = [
   './vendor/three.module.js',
@@ -3175,7 +3175,10 @@ async function loadSkyLanterns() {
 /* 내가 띄운 소원도 하늘에 하나 더 (Supabase 키가 있으면 POST) */
 async function publishOwnWish(text) {
   const v = validateWish(text);
-  if (!v.ok) return;
+  if (!v.ok) {
+    if (v.reason === 'blocked' || v.reason === 'link') showToast('이 소원은 모두의 등불에 올라가지 않아요');
+    return;
+  }
   skyField.add(
     { id: 'me-' + Date.now(), wish: v.wish, nickname: '', mine: true },
     { angle: -Math.PI / 2 + rndRange(-0.3, 0.3), radius: 17, baseY: CAMP_GY + 8, enter: 3.2, scale: rndRange(3.1, 3.8) }
@@ -3183,7 +3186,17 @@ async function publishOwnWish(text) {
   setLanternTotal(lanternTotal + 1, true);
   if (!isConfigured()) return;
   const res = await postLantern({ wish: v.wish });
-  if (!res.ok) { console.warn('[lanterns] 내 소원 등록 실패', res.reason); return; }
+  if (!res.ok) {
+    console.warn('[lanterns] 내 소원 등록 실패', res.reason);
+    /* 서버가 거절한 경우 : 내 등불은 하늘에 남기되 모두의 등불 카운트엔 넣지 않는다 */
+    if (res.reason === 'rate_limited' || res.reason === 'rejected') {
+      setLanternTotal(Math.max(0, lanternTotal - 1));
+      showToast(res.reason === 'rate_limited'
+        ? '소원을 너무 자주 띄웠어요. 잠시 뒤에 다시 올려 주세요'
+        : '이 소원은 모두의 등불에 올라가지 않아요');
+    }
+    return;
+  }
   /* 게시판에도 바로 붙도록 (서버가 돌려준 행을 그대로 기억) */
   const row = res.item || {};
   board.mine.unshift({
