@@ -1,6 +1,6 @@
 /* 마을 소품 : 선물·썰매·눈토끼·우체통·벤치·장작·항아리 (game.js에서 분리)
    난수를 쓰지 않아 다른 장식의 배치가 바뀌지 않는다 */
-import { pathX, groundHeight, CABIN_X, CABIN_Z, CAMP_Z } from './world.js?v=20261216zc';
+import { pathX, groundHeight, CABIN_X, CABIN_Z, CAMP_Z, SKATE, START_Z } from './world.js?v=20261216zd';
 
 export function buildProps(THREE, scene) {
   const MS = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.88, flatShading: true }, o));
@@ -138,7 +138,7 @@ export function buildProps(THREE, scene) {
      디딤판은 지면과 거의 맞닿게 놓아(+4cm) 걷는 데 걸리지 않고, 계단 느낌만 낸다 */
   {
     const plankM = MS(0x9a6a40), plankEdge = MS(0x6b4528), stoneM = MS(0xcfd6de);
-    for (let i = 0; i < 15; i++) {
+    for (let i = 0; i < (SKATE ? 0 : 15); i++) {
       const z = -37.5 - i * 1.55;
       const x = pathX(z);
       const hF = groundHeight(x, z + 0.6), hB = groundHeight(x, z - 0.6);
@@ -156,7 +156,7 @@ export function buildProps(THREE, scene) {
     const lampMat = new THREE.MeshStandardMaterial({ color: 0xf2d9a8, emissive: 0xc98a3c, emissiveIntensity: 0.55, roughness: 0.6 });
     /* 소원 문 : 모닥불 앞 나무 아치 (작고 단정하게) */
     {
-      const gz = -55.6, gx = pathX(gz);
+      const gz = SKATE ? START_Z + 7 : -55.6, gx = pathX(gz);
       const post = MS(0x8a5a36), beamM = MS(0x6b4528), warm = new THREE.MeshStandardMaterial({ color: 0xf2d9a8, emissive: 0xc98a3c, emissiveIntensity: 0.6, roughness: 0.6 });
       const gate = new THREE.Group();
       [-2.1, 2.1].forEach((x) => {
@@ -177,7 +177,7 @@ export function buildProps(THREE, scene) {
     }
 
     /* 길가 등롱 기둥 (오르막 양옆) */
-    [-42, -47, -52].forEach((z, k) => {
+    (SKATE ? [START_Z + 15, START_Z + 21, START_Z + 27] : [-42, -47, -52]).forEach((z, k) => {
       [-1, 1].forEach((s) => {
         const x = pathX(z) + s * 2.7;
         const g = new THREE.Group();

@@ -86,6 +86,39 @@ async def main():
               and await pg.evaluate("document.getElementById('cardToast').classList.contains('show')"), copied[:60])
         check("CSP 위반 0건", not [e for e in errs if "Content Security Policy" in e or "Refused" in e], "; ".join([e for e in errs if "Refused" in e][:2]))
         check("콘솔 에러 0건", not errs, "; ".join(errs[:3]))
+        # ---- 스케이트 모드(?mode=skate) : 자동 조종으로 불빛 5개를 모아 모닥불까지 완주 ----
+        sk = await b.new_page(viewport={"width": 640, "height": 400})
+        serrs = []
+        sk.on("pageerror", lambda e: serrs.append(str(e)))
+        sk.on("console", lambda m: serrs.append(m.text) if m.type == "error" and "ERR_TUNNEL" not in m.text and "Failed to load resource" not in m.text else None)
+        await sk.route("**/rest/v1/wish_lanterns*", lambda r: r.abort() if r.request.method == "POST" else r.continue_())
+        await sk.goto(f"http://127.0.0.1:{port}/index.html?mode=skate&q=3")
+        await sk.wait_for_function("document.documentElement.dataset.ready==='1'", timeout=90000)
+        await sk.evaluate("document.getElementById('startBtn').click()"); await sk.wait_for_timeout(1500)
+        z0 = await sk.evaluate("window.__WW.player.pos.z")
+        await sk.evaluate("window.__WW.setInput(0,1)"); await sk.wait_for_timeout(3000)
+        z1 = await sk.evaluate("window.__WW.player.pos.z"); sp = await sk.evaluate("window.__WW.player.speed")
+        check("스케이트: 밀면 내리막으로 가속(+z, 속도>3)", z1 > z0 + 3 and sp > 3, f"z {z0:.1f}→{z1:.1f} v={sp:.1f}")
+        await sk.evaluate("""() => {
+          window.__auto = setInterval(() => {
+            const w = window.__WW, p = w.player;
+            if (w.state !== 'play') { w.setInput(0, 0); return; }
+            const rem = w.items.filter(i => !i.collected);
+            let tx, tz;
+            if (rem.length && rem[0].z > p.pos.z - 2 && rem[0].z - p.pos.z < 30) { tx = rem[0].x; tz = rem[0].z; }
+            else { tz = p.pos.z + 14; tx = w.pathX(tz); }
+            if (!rem.length) { tx = w.camp.x; tz = w.camp.z; }
+            let err = Math.atan2(tx - p.pos.x, tz - p.pos.z) - p.facing;
+            while (err > Math.PI) err -= 2 * Math.PI; while (err < -Math.PI) err += 2 * Math.PI;
+            w.setInput(-Math.max(-1, Math.min(1, err * 2.2)), 0.7);
+          }, 50);
+        }""")
+        for _ in range(240):
+            if await sk.evaluate("window.__WW.state") == "wish": break
+            await sk.wait_for_timeout(500)
+        check("스케이트: 불빛 5개 수집 후 모닥불 도착 → 소원 입력", await sk.evaluate("window.__WW.count") == 5)
+        check("스케이트: 도착 시 정지(속도 0)", await sk.evaluate("window.__WW.player.speed") == 0)
+        check("스케이트: 페이지 오류 0건", not serrs, "; ".join(serrs[:3]))
         await b.close()
     srv.shutdown()
     print("\n" + ("전부 통과" if not fails else f"실패 {len(fails)}건: {fails}"))
