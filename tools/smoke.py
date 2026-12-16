@@ -66,6 +66,19 @@ async def main():
         async with pg.expect_download(timeout=5000) as dl:
             await pg.evaluate("document.getElementById('saveBtn').click()")
         check("사진 저장 → 다운로드(share.js 연결)", (await dl.value).suggested_filename == "wish-lantern-card.jpg")
+        await pg.evaluate("""() => {
+          Object.defineProperty(navigator, 'userAgent', { value: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148', configurable: true });
+          window.__shares = [];
+          navigator.canShare = (d) => !!(d && d.files && d.files.length);
+          navigator.share = (d) => { window.__shares.push(d); return Promise.resolve(); };
+        }""")
+        await pg.evaluate("document.getElementById('saveBtn').click()"); await pg.wait_for_timeout(300)
+        sv = await pg.evaluate("window.__shares.map(d => ({files: (d.files||[]).map(f => f.name + ':' + f.type), keys: Object.keys(d)}))")
+        check("모바일 저장 → 기본 공유 시트에 이미지 파일만", len(sv) == 1 and sv[0]["files"] == ["wish-lantern-card.jpg:image/jpeg"] and sv[0]["keys"] == ["files"], str(sv))
+        check("모바일 저장 → 길게 눌러 모달 안 뜸", await pg.evaluate("document.getElementById('preview').hidden"))
+        await pg.evaluate("window.__shares.length = 0; document.getElementById('shareBtn').click()"); await pg.wait_for_timeout(300)
+        sh = await pg.evaluate("window.__shares.map(d => ({files: (d.files||[]).length, text: d.text||'', keys: Object.keys(d).sort()}))")
+        check("모바일 공유 → 결과 카드 이미지 + 링크 문구(url 필드 없음)", len(sh) == 1 and sh[0]["files"] == 1 and "27lia.github.io/wish-lantern" in sh[0]["text"] and sh[0]["keys"] == ["files", "text"], str(sh))
         await pg.evaluate("Object.defineProperty(navigator,'share',{value:undefined,configurable:true}); navigator.clipboard.writeText = (t) => { window.__copied = t; return Promise.resolve(); }")
         await pg.evaluate("document.getElementById('shareBtn').click()"); await pg.wait_for_timeout(500)
         copied = await pg.evaluate("window.__copied || ''")

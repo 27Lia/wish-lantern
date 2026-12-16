@@ -2,7 +2,7 @@
    카드 저장 · 공유 : [사진 저장] [친구에게 공유] 버튼과 미리보기 모달
    ========================================================= */
 
-import { getCardUrl } from './card.js?v=20261216za';
+import { getCardUrl } from './card.js?v=20261216zb';
 
 const CARD_FILE = 'wish-lantern-card.jpg';
 const SHARE_URL = 'https://27lia.github.io/wish-lantern/';
@@ -20,6 +20,27 @@ function dataUrlToBlob(dataUrl) {
 function isIOS() {
   const ua = navigator.userAgent || '';
   return /iP(hone|ad|od)/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+
+function isMobile() {
+  return isIOS() || /Android/i.test(navigator.userAgent || '');
+}
+
+function makeCardFile() {
+  try { return new File([dataUrlToBlob(getCardUrl())], CARD_FILE, { type: 'image/jpeg' }); } catch (err) { return null; }
+}
+
+/* 이미지 파일만 담아 기본 공유 시트를 연다(iOS는 시트의 '이미지 저장'으로 사진에 저장).
+   성공·사용자 취소면 true, 시트를 열 수 없으면 false */
+async function shareCardFile(extra) {
+  const file = makeCardFile();
+  if (!file || !navigator.share || !navigator.canShare || !navigator.canShare({ files: [file] })) return false;
+  try {
+    await navigator.share(Object.assign({ files: [file] }, extra));
+    return true;
+  } catch (err) {
+    return !!(err && err.name === 'AbortError');
+  }
 }
 
 function openPreview() {
@@ -78,48 +99,30 @@ async function copyText(text) {
 }
 
 export function initShare({ getWishText }) {
-  document.getElementById('saveBtn').addEventListener('click', () => {
+  document.getElementById('saveBtn').addEventListener('click', async () => {
     if (!getCardUrl()) return;
-    if (isIOS()) {
-      /* iOS Safari는 <a download>가 막혀서 카드를 크게 열고 길게 눌러 저장하는 길을 바로 보여 줍니다 */
-      document.getElementById('pvGuide').innerHTML = '카드를 <b>길게 눌러</b> ‘사진에 저장’을 눌러 주세요.';
-      openPreview();
-      showCardToast('카드를 길게 눌러 사진에 저장해요', 2600);
-      return;
-    }
-    const ok = downloadCardFile();
-    if (ok) showCardToast('사진 폴더에 저장했어요', 2400);
-    else {
-      openPreview();
-      showCardToast('카드를 길게 눌러 저장해요', 2400);
-    }
+    /* 폰: 기본 공유 시트 → '이미지 저장' / 컴퓨터: 파일 다운로드 */
+    if (isMobile() && await shareCardFile()) return;
+    if (!isIOS() && downloadCardFile()) { showCardToast('사진 폴더에 저장했어요', 2400); return; }
+    document.getElementById('pvGuide').innerHTML = '카드를 <b>길게 눌러</b> ‘사진에 저장’을 눌러 주세요.';
+    openPreview();
+    showCardToast('카드를 길게 눌러 저장해요', 2400);
   });
 
   document.getElementById('shareBtn').addEventListener('click', async () => {
     if (!getCardUrl()) return;
     const wish = getWishText();
-    const text = wish ? '내 소원: ' + wish : '소원 등불에서 소원을 띄웠어요';
-    let file = null;
-    try { file = new File([dataUrlToBlob(getCardUrl())], CARD_FILE, { type: 'image/jpeg' }); } catch (err) { file = null; }
+    const text = (wish ? '내 소원: ' + wish : '소원 등불에서 소원을 띄웠어요') + '\n' + SHARE_URL;
 
+    /* 결과 카드 이미지를 먼저 공유한다(url 필드를 같이 주면 앱에 따라 이미지가 빠져서 링크는 문구에 넣는다) */
+    if (await shareCardFile({ text })) return;
     if (navigator.share) {
-      try {
-        if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
-          try {
-            await navigator.share({ files: [file], title: '나의 소원 등불', text, url: SHARE_URL });
-            return;
-          } catch (err) {
-            if (err && err.name === 'AbortError') return;
-          }
-        }
-        await navigator.share({ title: '나의 소원 등불', text, url: SHARE_URL });
-        return;
-      } catch (err) {
+      try { await navigator.share({ title: '나의 소원 등불', text }); return; } catch (err) {
         if (err && err.name === 'AbortError') return;
       }
     }
 
-    const ok = await copyText(text + '\n' + SHARE_URL);
+    const ok = await copyText(text);
     if (ok) showCardToast('링크를 복사했어요 · 친구에게 붙여넣기', 2800);
     else {
       openPreview();
