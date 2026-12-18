@@ -1,7 +1,7 @@
 #!/bin/sh
 # 캐시 버스팅 버전(?v=...)을 index.html · 루트 *.js 에서 한 번에 올린다.
 #   사용: tools/bump-version.sh            (오늘 날짜 + 다음 알파벳 자동)
-#         tools/bump-version.sh 20261217m  (직접 지정)
+#         tools/bump-version.sh 20261217zo  (직접 지정)
 set -e
 cd "$(dirname "$0")/.."
 cur=$(grep -o 'game.js?v=[0-9a-z]*' index.html | head -1 | sed 's/.*v=//')
