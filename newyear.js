@@ -7,7 +7,7 @@
  */
 
 const COUNT_SECS = 10; /* 큰 숫자 카운트다운 시작 */
-const SHOW_SECS = 36; /* 축하 연출 길이 */
+const SHOW_SECS = 40; /* 축하 연출 길이 */
 const RETURN_SECS = 4; /* 연출 뒤 원래 시점으로 내려오는 시간 */
 const LATE_GRACE_MS =
   60 * 1000; /* 자정 뒤 이 시간 안에 접속하면 연출을 바로 보여 줌 */
@@ -32,7 +32,18 @@ const smooth = (x) => {
   const k = Math.min(1, Math.max(0, x));
   return k * k * (3 - 2 * k);
 };
-const rr = (a, b) => a + Math.random() * (b - a);
+/* 시드를 줄 수 있는 난수 : 데칼코마니는 같은 시드로 양쪽을 똑같이 터뜨린다 */
+let rng = Math.random;
+const rnd = () => rng();
+const rr = (a, b) => a + rnd() * (b - a);
+function mulberry32(a) {
+  return () => {
+    a |= 0; a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
 function hex(c) {
   return [((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255];
 }
@@ -59,6 +70,8 @@ export function initNewYear(ctx) {
     player,
     floorAt,
     bell,
+    musicPrep,
+    bgmFadeOut,
     musicStart,
     musicStop,
     getQuality,
@@ -85,6 +98,8 @@ export function initNewYear(ctx) {
   const elNum = document.getElementById("nyNum");
   const elMsg = document.getElementById("nyMsg");
 
+  let prepped = false;
+  let bgmFaded = false;
   let phase = "wait"; /* wait → count → show → done */
   let lastSec = -1;
   let showT = 0;
@@ -206,7 +221,7 @@ export function initNewYear(ctx) {
       S.vz[i] = vz;
       S.life[i] = life;
       S.ttl[i] = life;
-      S.s0[i] = kind === 0 ? size * 1.3 : size; /* 불꽃 별은 조금 더 크고 환하게 */
+      S.s0[i] = kind === 0 ? size * 0.9 : size; /* 불꽃 별은 조금 더 크고 환하게 */
       S.cr[i] = c1[0];
       S.cg[i] = c1[1];
       S.cb[i] = c1[2];
@@ -322,7 +337,7 @@ export function initNewYear(ctx) {
       const y = 1 - (2 * (i + 0.5)) / n;
       const r = Math.sqrt(1 - y * y);
       const phi = i * 2.39996;
-      const sp = speed * (1 + (Math.random() - 0.5) * spread);
+      const sp = speed * (1 + (rnd() - 0.5) * spread);
       fx.emit(
         0,
         cx,
@@ -489,12 +504,6 @@ export function initNewYear(ctx) {
     },
   };
   /* 소원을 불꽃 글자로 : 줄바꿈(한 줄 10자·최대 2줄) 후 캔버스에 써서 점으로 뽑는다 */
-  const DEFAULT_WISHES = [
-    "올해는 마음 편히 웃는 날이 많기를",
-    "사랑하는 사람들 모두 건강하기를",
-    "하고 싶은 일을 하나씩 이루기를",
-    "좋은 일이 가득한 한 해가 되기를",
-  ];
   function wrapWish(text) {
     let t = String(text || "")
       .replace(/\s+/g, " ")
@@ -546,7 +555,7 @@ export function initNewYear(ctx) {
       life: [4.2, 4.6],
       size: 0.46,
       fast: true,
-      E: Math.min(15, 36 / (w / h)),
+      E: Math.min(13, 32 / (w / h)),
       draw(c) {
         const g = c.createLinearGradient(0, 0, 0, h);
         g.addColorStop(0, col[0]);
@@ -670,10 +679,138 @@ export function initNewYear(ctx) {
     });
   }
 
+  /* 모양 윤곽선 점 : ring · heart · square · crown 을 -1~1 범위 2D 좌표로 고르게 뽑는다 */
+  function outlinePoints(name, n) {
+    const out = [];
+    if (name === "ring") {
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * 6.2832;
+        out.push([Math.cos(a), Math.sin(a)]);
+      }
+      return out;
+    }
+    if (name === "heart") {
+      for (let i = 0; i < n; i++) {
+        const t = (i / n) * 6.2832;
+        const x = 16 * Math.pow(Math.sin(t), 3);
+        const y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+        out.push([x / 17, y / 17 + 0.05]);
+      }
+      return out;
+    }
+    /* square · crown : 꼭짓점을 이은 다각형 둘레를 같은 간격으로 */
+    const poly =
+      name === "crown"
+        ? [[-0.9, -0.6], [0.9, -0.6], [0.9, 0.5], [0.45, 0.05], [0, 0.62], [-0.45, 0.05], [-0.9, 0.5]]
+        : [[-0.85, -0.85], [0.85, -0.85], [0.85, 0.85], [-0.85, 0.85]];
+    const segs = poly.map((p, i) => {
+      const q = poly[(i + 1) % poly.length];
+      return { p, q, len: Math.hypot(q[0] - p[0], q[1] - p[1]) };
+    });
+    const total = segs.reduce((s, g) => s + g.len, 0);
+    for (let i = 0; i < n; i++) {
+      let d = (i / n) * total;
+      for (const g of segs) {
+        if (d <= g.len) {
+          const k = d / g.len;
+          out.push([g.p[0] + (g.q[0] - g.p[0]) * k, g.p[1] + (g.q[1] - g.p[1]) * k]);
+          break;
+        }
+        d -= g.len;
+      }
+    }
+    return out;
+  }
+
+  /* 글자 점 : 화면 밖 캔버스에 글자를 그리고 칠해진 픽셀을 촘촘히 샘플링한다 (고화질 최대 1500개) */
+  const textCache = {};
+  function textPoints(text, hi) {
+    const ck = text + (hi ? "H" : "L");
+    if (textCache[ck]) return textCache[ck];
+    const W = 320, H = 110;
+    const cv = document.createElement("canvas");
+    cv.width = W; cv.height = H;
+    const c = cv.getContext("2d");
+    c.fillStyle = "#fff";
+    c.font = "900 96px sans-serif";
+    c.textAlign = "center"; c.textBaseline = "middle";
+    c.fillText(text, W / 2, H / 2 + 4);
+    const data = c.getImageData(0, 0, W, H).data;
+    let pts = [];
+    const st = hi ? 2 : 3;
+    for (let y = 0; y < H; y += st)
+      for (let x = 0; x < W; x += st)
+        if (data[(y * W + x) * 4 + 3] > 128)
+          pts.push([((x / W) * 2 - 1) * (W / H), -((y / H) * 2 - 1)]);
+    /* 너무 많으면 무작위로 덜어낸다 (글자가 듬성듬성해지지 않도록 상한을 넉넉히) */
+    const cap = hi ? 1500 : 650;
+    while (pts.length > cap) pts.splice((Math.random() * pts.length) | 0, 1);
+    return (textCache[ck] = pts);
+  }
+
+  let curOpt = null; /* 지금 터지는 로켓의 추가 정보(shape, text 등) */
   let forcedPal = -1; /* 물결 불꽃처럼 색을 지정해서 터뜨릴 때 */
   /* 대형 불꽃놀이에서 쓰는 전형적인 종류 : 국화 · 야자수 · 크래클(반짝이) · 폭포 · 변색 */
   function burstNew(fx, cx, cy, cz, type, q, c1, c2, d1, d2) {
     const R = sys.right;
+    if (type === "willow") {
+      /* 버드나무 : 금빛 별이 느리게 퍼졌다가 강한 중력에 길게 꼬리를 끌며 축 처진다 */
+      const n = Math.round(100 * q);
+      const w1 = hex(0xffd27a), w2 = hex(0xff5a14);
+      for (let i = 0; i < n; i++) {
+        const y = 1 - (2 * (i + 0.5)) / n, r = Math.sqrt(1 - y * y), phi = i * 2.39996;
+        const sp = 24 * rr(0.85, 1.1);
+        fx.emit(0, cx, cy, cz, Math.cos(phi) * r * sp, y * sp, Math.sin(phi) * r * sp, rr(3, 4), 1.25, w1, w2, 0.9, 13, 0.03);
+      }
+      return true;
+    }
+    if (type === "crossette") {
+      /* 크로세트 : 4~6개 줄기로 갈라졌다가 0.4초 뒤 각 줄기가 다시 4갈래로 분열한다 */
+      const stems = 4 + Math.floor(rr(0, 3));
+      const dr = 1.2, gr = 3, T = 0.4;
+      for (let s = 0; s < stems; s++) {
+        const a = (s / stems) * 6.2832 + rr(-0.2, 0.2), e = rr(-0.25, 0.85), sp = 36;
+        const vx = Math.cos(a) * Math.cos(e) * sp, vy = Math.sin(e) * sp, vz = Math.sin(a) * Math.cos(e) * sp;
+        fx.emit(0, cx, cy, cz, vx, vy, vz, T, 1.4, c1, c2, dr, gr, 0.03);
+        /* 0.4초 뒤 줄기 끝 위치와 속도 (공기 저항·중력 반영) */
+        const k = (1 - Math.exp(-dr * T)) / dr, f = Math.exp(-dr * T);
+        const px = cx + vx * k, py = cy + vy * k - 0.5 * gr * T * T, pz = cz + vz * k;
+        const bx = vx * f, by = vy * f - gr * T, bz = vz * f;
+        const rot = rr(0, 6.2832);
+        const dirs = [0, 1, 2, 3].map((j) => {
+          const b = rot + (j * Math.PI) / 2;
+          return [Math.cos(b), rr(-0.3, 0.3), Math.sin(b)];
+        });
+        sys.later.push({
+          t: showT + T,
+          f: () => {
+            dirs.forEach((d) => {
+              fx.emit(0, px, py, pz, bx * 0.3 + d[0] * 20, by * 0.3 + d[1] * 20 + 4, bz * 0.3 + d[2] * 20, rr(1.7, 2.3), 1.3, d1, d2, 1.3, 5, 0.04);
+            });
+            fx.emit(2, px, py, pz, 0, 0, 0, 0.25, 12, [1, 0.95, 0.8], c2, 0, 0);
+          },
+        });
+      }
+      return true;
+    }
+    if (type === "shape") {
+      /* 모양 불꽃 : 윤곽선 점들을 화면 쪽(카메라를 마주 보는 면)으로 펼쳐 정면에서 모양이 보이게 한다 */
+      const pts = outlinePoints((curOpt && curOpt.shape) || "ring", Math.round(Math.min(130, 110 * q)));
+      const drag = 5.5, E = 24;
+      pts.forEach((p) => {
+        fx.emit(3, cx, cy, cz, R.x * p[0] * E * drag, p[1] * E * drag, R.z * p[0] * E * drag, rr(3.2, 3.8), 1.2, c1, c2, drag, 0, 0);
+      });
+      return true;
+    }
+    if (type === "text") {
+      /* 글자 불꽃 : 캔버스 글자 픽셀(최대 300개)로 빠르게 퍼진 뒤 잠깐 멈췄다가 아래로 떨어진다 */
+      const pts = textPoints((curOpt && curOpt.text) || "2027", q >= 0.7);
+      const drag = 4.5, E = 22;
+      pts.forEach((p) => {
+        fx.emit(3, cx, cy, cz, R.x * p[0] * E * drag, p[1] * E * drag, R.z * p[0] * E * drag, rr(3.4, 4.0), 1.15, c1, c2, drag, 7, 0);
+      });
+      return true;
+    }
     if (type === "chrysanthemum") {
       /* 국화 : 모든 별이 꼬리를 길게 끌며 둥글게 퍼진다 */
       const n = Math.round(110 * q);
@@ -763,13 +900,50 @@ export function initNewYear(ctx) {
     return true;
   }
 
-  function burst(fx, cx, cy, cz, type, q) {
+  /* 터뜨리기 : opt.seed 가 있으면 같은 시드로 같은 모양을 만들고, opt.flip 이면 좌우(sys.right 축)로 뒤집어 데칼코마니로 터뜨린다 */
+  function burst(fx, cx, cy, cz, type, q, opt) {
+    curOpt = opt || null;
+    /* 원근감 : 먼 불꽃은 작고 어둡게, 가까운 불꽃은 크고 밝게 */
+    if (opt && opt.big) {
+      /* 크게 터뜨리기 : 퍼지는 속도를 키워 반지름이 커지고, 입자도 조금 굵게 한다 */
+      const base0 = fx, B = opt.big;
+      fx = { emit: (kd, x, y, z, vx, vy, vz, life, size, ...rest) => base0.emit(kd, x, y, z, vx * B, vy * B, vz * B, life, size * (kd === 2 ? B : 1.15), ...rest) };
+    }
+    if (opt && opt.deep) {
+      const k = Math.max(0, Math.min(1, (opt.deep + 55) / 225)); /* 0 가까움 ~ 1 멂 */
+      const br = 1.0 - 0.55 * k, sz = 0.85 - 0.3 * k; /* 입자가 굵어 보이지 않게 가까운 것도 키우지 않는다 */
+      const base = fx;
+      fx = {
+        emit: (kd, x, y, z, vx, vy, vz, life, size, c0, c1, ...rest) =>
+          base.emit(kd, x, y, z, vx, vy, vz, life, size * sz, c0.map((v) => v * br), c1.map((v) => v * br), ...rest),
+      };
+    }
+    if (!opt || opt.seed === undefined) return burstMain(fx, cx, cy, cz, type, q);
+    const saved = rng;
+    rng = mulberry32(opt.seed);
+    const R = sys.right;
+    const fxp = opt.flip
+      ? {
+          emit: (k, x, y, z, vx, vy, vz, ...rest) => {
+            const s = vx * R.x + vz * R.z;
+            fx.emit(k, x, y, z, vx - 2 * s * R.x, vy, vz - 2 * s * R.z, ...rest);
+          },
+        }
+      : fx;
+    try {
+      burstMain(fxp, cx, cy, cz, type, q);
+    } finally {
+      rng = saved;
+    }
+  }
+
+  function burstMain(fx, cx, cy, cz, type, q) {
     if (SHAPES[type]) {
       shapeBurst(fx, cx, cy, cz, type, q);
       return;
     }
-    const pal = forcedPal >= 0 ? PAL[forcedPal % PAL.length] : PAL[(Math.random() * PAL.length) | 0];
-    const pal2 = forcedPal >= 0 ? PAL[(forcedPal + 3) % PAL.length] : PAL[(Math.random() * PAL.length) | 0];
+    const pal = forcedPal >= 0 ? PAL[forcedPal % PAL.length] : PAL[(rnd() * PAL.length) | 0];
+    const pal2 = forcedPal >= 0 ? PAL[(forcedPal + 3) % PAL.length] : PAL[(rnd() * PAL.length) | 0];
     const c1 = hex(pal[0]),
       c2 = hex(pal[1]);
     const d1 = hex(pal2[0]),
@@ -910,38 +1084,30 @@ export function initNewYear(ctx) {
       const j = (Math.random() * (i + 1)) | 0;
       [pool[i], pool[j]] = [pool[j], pool[i]];
     }
-    const picks = pool.slice(0, 5);
-    while (picks.length < 5)
-      picks.push(DEFAULT_WISHES[picks.length % DEFAULT_WISHES.length]);
+    pool = pool.map((x) => String(x).trim()).filter((x, i, a) => a.indexOf(x) === i); /* 같은 소원은 한 번만 */
+    /* 실제 소원만 쓴다. 5개보다 적으면 있는 소원을 돌려 쓰고, 하나도 없으면 글자 없이 일반 불꽃만 터진다 */
+    const picks = pool.length ? [0, 1, 2, 3, 4, 5, 6].map((i) => pool[i % pool.length]) : [];
     const k = picks.map((w, i) => registerWish(w, i));
+    try { console.info("[새해] 불러온 소원 " + pool.length + "개 / 쓸 소원 " + picks.length + "개"); } catch (e) { /* silent */ }
+    const wishEv = (t, i, sib, hi) => (k[i]
+      ? { t, k: "shape", s: k[i], sib, hi }
+      : { t, k: "pair", a: sib[0], b: sib[1], pal: i });
     /* 계획된 순서(막) : 개막 → 소원 → 절정 → 대단원. 박자에 맞춰 도착하므로 시각은 대략이다. */
     return [
       /* 1막 개막 : 차분하게 */
-      { t: 0.6, k: "single", type: "peony", u: 0, h: 10 },
-      { t: 1.8, k: "pair", a: "chrysanthemum", b: "chrysanthemum", pal: 0 },
-      { t: 3.2, k: "shape", s: k[0], sib: ["peony", "peony"] },
-      { t: 5.2, k: "pair", a: "spiral", b: "spiral", pal: 2 },
-      { t: 6.4, k: "shape", s: k[1], sib: ["ring", "ring"] },
-      { t: 8.4, k: "wave", d: 1 },
-      /* 2막 소원 */
-      { t: 10.6, k: "shape", s: k[2], sib: ["willow", "willow"] },
-      { t: 12.8, k: "pair", a: "palm", b: "horsetail", pal: 4 },
-      { t: 14.0, k: "shape", s: "star", sib: ["colorshift", "colorshift"] },
-      { t: 16.0, k: "wave", d: -1 },
-      { t: 18.0, k: "shape", s: k[3], sib: ["chrysanthemum", "chrysanthemum"] },
-      { t: 20.0, k: "pair", a: "comet", b: "crackle", pal: 1 },
-      /* 3막 절정 */
-      { t: 21.6, k: "shape", s: k[4], sib: ["double", "double"] },
-      { t: 23.6, k: "volley", kinds: ["spiral", "colorshift", "waterfall", "colorshift", "spiral"] },
-      { t: 25.2, k: "shape", s: "heart", sib: ["ring", "ring"] },
-      { t: 27.0, k: "wave", d: 1 },
-      { t: 28.4, k: "cake", c: -0.5 },
-      { t: 28.4, k: "cake", c: 0.5 },
-      { t: 29.2, k: "single", type: "mine", u: 0, h: 12 },
-      /* 4막 새해 숫자 → 대단원 */
-      { t: 30.0, k: "shape", s: "year", sib: ["chrysanthemum", "chrysanthemum"] },
-      { t: 33.0, k: "volley", kinds: ["comet", "chrysanthemum", "strobe", "chrysanthemum", "horsetail"] },
-      { t: 34.2, k: "wave", d: -1 },
+      /* 맨 처음 폭죽이 "새해 복 많이 받으세요" 글자로 터진다 */
+      /* 맨 처음 : 아주 먼 곳에서 불꽃 하나가 길게 쏘아 올라가 크게 터지며 시작한다 */
+      { t: 0.1, k: "opening" },
+      /* 글자 불꽃은 약 4.5초 떠 있다. 위·아래 두 줄을 번갈아 써서 2.4초마다 하나씩 터뜨려도 겹치지 않는다 */
+      { t: 4.0, k: "shape", s: registerWish("새해 복 많이 받으세요", 9), sib: ["peony", "peony"], hi: 22 },
+      wishEv(6.4, 0, ["ring", "ring"], -8),
+      wishEv(8.8, 1, ["peony", "peony"], 22),
+      wishEv(11.2, 2, ["willow", "willow"], -8),
+      wishEv(13.6, 3, ["chrysanthemum", "chrysanthemum"], 22),
+      wishEv(16.0, 4, ["ring", "ring"], -8),
+      wishEv(18.4, 5, ["double", "double"], 22),
+      wishEv(20.8, 6, ["willow", "willow"], -8),
+      { t: 23.4, k: "finale" },
     ];
   }
 
@@ -949,7 +1115,6 @@ export function initNewYear(ctx) {
     phase = "show";
     showT = 0;
     elCount.classList.remove("on"); /* 카운트다운 숫자는 0에서 바로 사라진다 */
-    setMsg("새해 복 많이 받으세요", 1000);
     const music = musicStart();
 
     const low = getQuality() >= 2;
@@ -976,6 +1141,7 @@ export function initNewYear(ctx) {
       look: new THREE.Vector3(),
       high: new THREE.Vector3(),
       rockets: [],
+      later: [],
       nextRocket: 1.2,
       nextSheep: 4,
       beat: music ? music.beat : 0.5,
@@ -1010,6 +1176,16 @@ export function initNewYear(ctx) {
 
   /* 로켓이 가장 가까운 박자에 정확히 도착하도록 속도를 맞춰서 발사 목록에 넣는다 */
   function pushRocket(r) {
+    /* 원근감 : 글자·모양 불꽃은 읽혀야 하니 제자리에 두고, 나머지는 앞뒤 거리를 달리해 가까운 건 크게·먼 건 작게 보이게 한다 */
+    if (!r.shape && !r.text && r.type !== "text" && r.type !== "shape" && r.deep === undefined) {
+      const lx = (r.x - player.pos.x) * sys.right.x + (r.z - player.pos.z) * sys.right.z;
+      const h = Math.sin(Math.abs(lx) * 0.37 + 1.7) * 43758.5453;
+      const f = h - Math.floor(h);
+      const dz = f < 0.34 ? -55 + f * 60 : f < 0.67 ? 20 + (f - 0.34) * 100 : 90 + (f - 0.67) * 240; /* 앞 · 중 · 뒤 세 겹 (-55 ~ +170) */
+      r.x += sys.fwd.x * dz;
+      r.z += sys.fwd.z * dz;
+      r.deep = dz;
+    }
     const beat = sys.beat;
     const dly = r.delay || 0;
     const travel = (r.ty - r.y) / r.vy;
@@ -1045,16 +1221,16 @@ export function initNewYear(ctx) {
     }
   }
 
-  function launchShape(name, sib) {
+  function launchShape(name, sib, hi) {
     const d = rr(135, 150);
     const side = rr(-0.1, 0.1) * d;
     const x = player.pos.x + sys.fwd.x * d + sys.right.x * side;
     const z = player.pos.z + sys.fwd.z * d + sys.right.z * side;
     const y0 = player.pos.y - 8;
-    const ty = player.pos.y + CAM_UP + 16 + rr(-2, 4);
+    const ty = player.pos.y + CAM_UP + 16 + (hi || 0) + rr(-2, 4);
     const vy = 150;
     const p0 = (Math.random() * PAL.length) | 0;
-    pushRocket({ x, z, y: y0, vy, ty, type: name, tt: 0 });
+    pushRocket({ x, z, y: y0, vy, ty, type: name, tt: 0, deep: 0 });
     /* 같은 순간에 양옆에서 일반 불꽃이 함께 터지도록 도착 시간을 맞춘다 */
     const T = (ty - y0) / vy;
     const kinds = ["peony", "ring", "willow", "double"];
@@ -1092,11 +1268,60 @@ export function initNewYear(ctx) {
       });
     }
   }
-  /* 하나 : 가운데(u=0)에서 좌우(±1)로 얼마나 벌어지는지, h = 높이 */
-  function launchSingle(type, u, h, pal) {
+  /* 데칼코마니 : 가운데 기준 +u / -u 에서 같은 종류·같은 색을 같은 순간 쏘고, 터지는 방향도 좌우 대칭으로 만든다 */
+  function launchMirror(type, u, h, pal) {
+    const seed = (Math.random() * 1e9) | 0;
+    const d = 140;
+    const sides = u === 0 ? [0] : [-1, 1];
+    sides.forEach((sg) => {
+      const side = sg * u * 0.8 * d;
+      pushRocket({
+        x: player.pos.x + sys.fwd.x * d + sys.right.x * side,
+        z: player.pos.z + sys.fwd.z * d + sys.right.z * side,
+        y: player.pos.y - 8,
+        vy: 85,
+        ty: player.pos.y + CAM_UP + h,
+        type,
+        pal,
+        seed,
+        flip: sg > 0,
+        tt: 0,
+      });
+    });
+  }
+
+  /* 피날레 : 박자(sys.beat)에 맞춰 차오르는 5막 — ① 데칼코마니 상승 ② 케이크 + 버드나무 장막 ③ 양쪽 물결 · 새해 숫자 ④ 스트로브 일제 + 가운데로 모이는 연속 데칼코마니 ⑤ 대단원 일제 */
+  function runFinale() {
+    const S = sys, b = S.beat, t0 = showT;
+    const at = (beats, f) => S.later.push({ t: t0 + beats * b, f });
+    /* ① 좌우 대칭 불꽃이 점점 높이, 안쪽으로 모이며 올라간다 */
+    [0.9, 0.75, 0.6, 0.45, 0.3, 0.15].forEach((u, i) =>
+      at(i * 0.5, () => launchMirror(i % 2 ? "chrysanthemum" : "peony", u, 4 + i * 4, i * 2)));
+    /* ② 케이크 세 줄기 + 금빛 버드나무 장막 */
+    at(4, () => [-0.6, 0, 0.6].forEach((c) => launchCake(c)));
+    for (let i = 0; i < 10; i++)
+      at(6 + i * 0.5, () => launchSingle("willow", -0.9 + i * 0.2, 18 + (i % 3) * 6));
+    /* ③ 양쪽에서 물결이 마주 오고, 가운데에서 새해 숫자 */
+    at(9, () => launchWave(1));
+    at(10.5, () => launchWave(-1));
+    at(12.5, () => launchShape("year", ["chrysanthemum", "chrysanthemum"]));
+    /* ④ 스트로브 일제 → 바깥에서 가운데로 모이는 빠른 데칼코마니 */
+    at(15, () => launchVolley(["strobe", "peony", "chrysanthemum", "strobe", "willow", "strobe", "chrysanthemum", "peony", "strobe"]));
+    const kinds = ["chrysanthemum", "peony", "strobe", "double", "colorshift"];
+    for (let i = 0; i < 14; i++)
+      at(17 + i * 0.25, () => launchMirror(kinds[i % kinds.length], 0.95 - i * 0.065, 6 + i * 1.6, i));
+    /* ⑤ 대단원 : 케이크 · 야자수 · 크로세트가 한꺼번에, 그 위로 가장 큰 일제 사격 */
+    at(21, () => [-0.8, -0.4, 0, 0.4, 0.8].forEach((c) => launchCake(c)));
+    at(21.5, () => launchVolley(["palm", "crossette", "strobe", "willow", "chrysanthemum", "willow", "strobe", "crossette", "palm"]));
+    at(23, () => launchVolley(["strobe", "chrysanthemum", "strobe", "peony", "strobe", "peony", "strobe", "chrysanthemum", "strobe", "peony", "strobe"]));
+    [0.2, 0.5, 0.8].forEach((u, i) => at(23.5 + i * 0.5, () => launchMirror("willow", u, 22 + i * 4, i)));
+  }
+
+  /* 하나 : 가운데(u=0)에서 좌우(±1)로 얼마나 벌어지는지, h = 높이. extra 로 shape·text 같은 추가 값을 넘긴다 */
+  function launchSingle(type, u, h, pal, extra) {
     const d = 140;
     const side = u * 0.8 * d;
-    pushRocket({
+    pushRocket(Object.assign({
       x: player.pos.x + sys.fwd.x * d + sys.right.x * side,
       z: player.pos.z + sys.fwd.z * d + sys.right.z * side,
       y: player.pos.y - 8,
@@ -1105,7 +1330,11 @@ export function initNewYear(ctx) {
       type,
       pal,
       tt: 0,
-    });
+    }, extra || {}));
+  }
+  /* 오프닝 : 가운데에서 아주 낮은 곳부터 하늘 끝까지 길게 솟아올라(약 3초) 크게 한 번 터진다 */
+  function launchOpening() {
+    launchSingle("chrysanthemum", 0, 46, 0, { y: player.pos.y - 60, vy: 50, big: 2.0 });
   }
   /* 좌우 대칭 한 쌍 : 같은 순간 양쪽에서 같은 높이로 */
   function launchPair(a, b, pal) {
@@ -1169,15 +1398,23 @@ export function initNewYear(ctx) {
     showT += dt;
     const t = showT;
 
+    /* 예약된 일 : 크로세트 분열, 피날레의 박자별 발사 */
+    for (let i = S.later.length - 1; i >= 0; i--) {
+      if (t >= S.later[i].t) S.later.splice(i, 1)[0].f();
+    }
+
     /* 계획표대로 : 시각이 된 항목을 차례로 실행한다 */
     while (S.script.length && t >= S.script[0].t) {
       const ev = S.script.shift();
-      if (ev.k === "shape") launchShape(ev.s, ev.sib);
+      if (ev.k === "shape") launchShape(ev.s, ev.sib, ev.hi);
+      else if (ev.k === "opening") launchOpening();
       else if (ev.k === "single") launchSingle(ev.type, ev.u, ev.h, ev.pal);
       else if (ev.k === "pair") launchPair(ev.a, ev.b, ev.pal);
       else if (ev.k === "wave") launchWave(ev.d);
       else if (ev.k === "volley") launchVolley(ev.kinds);
       else if (ev.k === "cake") launchCake(ev.c);
+      else if (ev.k === "finale") runFinale();
+      else if (ev.k === "mirror") launchMirror(ev.type, ev.u, ev.h, ev.pal);
     }
     /* 지상 분수 : 지평선 쪽에서 금빛 불씨가 솟아 무대를 밝힌다 (연출 후반) */
     if (S.gerbs.length && t > 20 && t < SHOW_SECS - 4) {
@@ -1215,14 +1452,14 @@ export function initNewYear(ctx) {
         0,
         0,
         0.05,
-        3.4,
+        r.big ? 8 : 3.4, /* 오프닝 로켓은 머리가 크고 밝게 */
         [1, 0.9, 0.6],
         [1, 0.7, 0.3],
         0,
         0,
       );
       if (r.tt <= 0) {
-        r.tt = 0.025;
+        r.tt = r.big ? 0.008 : 0.025; /* 오프닝은 꼬리를 촘촘하게 */
         S.fx.emit(
           1,
           r.x,
@@ -1231,8 +1468,8 @@ export function initNewYear(ctx) {
           rr(-2, 2),
           rr(-8, -3),
           rr(-2, 2),
-          rr(0.6, 1.1),
-          1.1,
+          r.big ? rr(1.4, 2.2) : rr(0.6, 1.1),
+          r.big ? 2.2 : 1.1,
           warm,
           dark,
           1.6,
@@ -1241,7 +1478,7 @@ export function initNewYear(ctx) {
       }
       if (r.y >= r.ty) {
         forcedPal = r.pal === undefined ? -1 : r.pal;
-        burst(S.fx, r.x, r.y, r.z, r.type, S.q);
+        burst(S.fx, r.x, r.y, r.z, r.type, r.big ? S.q * 1.7 : S.q, r); /* 오프닝은 입자를 훨씬 촘촘하게 */
         forcedPal = -1;
         S.rockets.splice(i, 1);
       }
@@ -1255,6 +1492,12 @@ export function initNewYear(ctx) {
 
   return {
     active: true,
+
+    /* 카운트다운이 이미 시작됐거나 불꽃이 터질 시간대인지 (이때 들어오면 시작 화면을 건너뛴다) */
+    inEventWindow() {
+      const remain = target.at - Date.now();
+      return remain <= COUNT_SECS * 1000 && -remain <= LATE_GRACE_MS;
+    },
 
     /* 연출 중 카메라 : 하늘 높이 떠올라 불꽃과 등불을 내려다보지 않고 마주 본다. 쓰고 있으면 true */
     camera(dt, camPos) {
@@ -1278,7 +1521,9 @@ export function initNewYear(ctx) {
       pos.x += S.right.x * sway;
       pos.z += S.right.z * sway;
       const look = new THREE.Vector3().lerpVectors(S.lookStart, goalLook, rise);
-      let fov = S.fovBase + 9 * rise;
+      /* 세로로 긴 폰 화면은 가로 시야가 좁아 폭죽이 잘리므로, 화면이 길수록 시야각을 더 넓힌다 (가로 화면은 그대로) */
+      const wide = camera.aspect < 1 ? Math.min(28, (1 - camera.aspect) * 60) : 0;
+      let fov = S.fovBase + (9 + wide) * rise;
       /* 마무리 : 원래 시점으로 내려온다 */
       const back0 = t - SHOW_SECS;
       if (back0 > 0) {
@@ -1286,7 +1531,7 @@ export function initNewYear(ctx) {
         const n = normalCam();
         pos.lerp(n.pos, e);
         look.lerp(n.look, e);
-        fov = S.fovBase + 9 * (1 - e);
+        fov = S.fovBase + (9 + wide) * (1 - e);
       }
       S.look.lerp(look, 1 - Math.exp(-dt * 6));
       camPos.copy(pos);
@@ -1301,6 +1546,14 @@ export function initNewYear(ctx) {
 
     update(dt) {
       const remain = target.at - Date.now();
+      /* 음악을 미리 내려받아 둔다 (시작할 때 끊기지 않도록) */
+      if (!prepped && musicPrep && !isBusy()) { prepped = true; musicPrep(); }
+
+      /* 카운트다운이 시작되기 5초 전부터 배경음악을 5초에 걸쳐 서서히 줄인다 */
+      if (!bgmFaded && phase === "wait" && remain <= (COUNT_SECS + 5) * 1000 && remain > 0) {
+        bgmFaded = true;
+        if (bgmFadeOut) bgmFadeOut(5000);
+      }
 
       if (phase === "wait" || phase === "count") {
         if (remain <= 0) {
@@ -1309,7 +1562,6 @@ export function initNewYear(ctx) {
             startShow();
           } else {
             phase = "done";
-            if (-remain < AFTER_MS) setMsg("새해 복 많이 받으세요", 2200);
           }
         } else if (remain <= COUNT_SECS * 1000) {
           if (phase === "wait") {
@@ -1347,8 +1599,10 @@ export function initNewYear(ctx) {
           ":" +
           pad(s % 60) +
           "\n🔊 소리를 켜고 감상하세요";
+        elApp.classList.add("nypill");
       } else {
         elPill.hidden = true;
+        elApp.classList.remove("nypill");
       }
 
       if (phase !== "show") return;
