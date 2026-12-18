@@ -4,27 +4,27 @@
    Three.js 3D winter village walking mini-game
    ========================================================= */
 
-import { loadLanterns, postLantern, validateWish, isConfigured } from './lanterns.js?v=20261216zs';
+import { loadLanterns, postLantern, validateWish, isConfigured } from './lanterns.js?v=20261217m';
 import {
   audioInit, bell, sfxCollect, sfxStep, sfxJump, sfxFlip, sfxIgnite, sfxFinale,
-  isMuted, setMuted, audioSuspend, audioResume, sfxBoom
-} from './audio.js?v=20261216zs';
+  isMuted, setMuted, audioSuspend, audioResume, musicNewYear, musicStop
+} from './audio.js?v=20261217m';
 
-import { cardCanvas, buildWishCard, wrapBalanced, getCardUrl, clearCardUrl, DEFAULT_WISH } from './card.js?v=20261216zs';
-import { createBgm } from './bgm.js?v=20261216zs';
-import { getStyle, makePaperTexture } from './lantern-style.js?v=20261216zs';
-import { initCraft } from './craft.js?v=20261216zs';
-import { initShare } from './share.js?v=20261216zs';
-import { createSheep } from './sheep.js?v=20261216zs';
-import { initNewYear } from './newyear.js?v=20261216zs';
-import { createLambs } from './lambs.js?v=20261216zs';
-import { buildProps } from './props.js?v=20261216zs';
+import { cardCanvas, buildWishCard, wrapBalanced, getCardUrl, clearCardUrl, DEFAULT_WISH } from './card.js?v=20261217m';
+import { createBgm } from './bgm.js?v=20261217m';
+import { getStyle, makePaperTexture } from './lantern-style.js?v=20261217m';
+import { initCraft } from './craft.js?v=20261217m';
+import { initShare } from './share.js?v=20261217m';
+import { createSheep } from './sheep.js?v=20261217m';
+import { initNewYear } from './newyear.js?v=20261217m';
+import { createLambs } from './lambs.js?v=20261217m';
+import { buildProps } from './props.js?v=20261217m';
 import {
   clamp, lerp, smooth, easeInOut, rnd, rndRange, STREAM_Z, STREAM_HALF, pathX, groundHeightBase, groundHeight,
   BX, BZ, BRIDGE_LEN, BRIDGE_W, BY, CABIN_Z, CABIN_X, CAMP_Z, CAMP_X, CAMP_GY, START_Z, START_X,
   BOARD_Z, BOARD_OFF, BOARD_X, BOARD_GY, BOARD_RADIUS, BOARD_YAW, MOVE_SPEED, SNOW_Z, SNOW_X, CABIN_GY,
   onBridge, floorAt
-} from './world.js?v=20261216zs';
+} from './world.js?v=20261217m';
 
 const SOURCES = [
   './vendor/three.module.min.js',   /* r170 최소화(≈0.7MB) → 실패 시 원본 */
@@ -1197,6 +1197,7 @@ const skyField = (() => {
   const items = [];
   const hits = [];
   let order = 0;
+  let flyP = 0; /* 0~1 : 흩어져 날아가는 정도 */
 
   function add(data, opts) {
     const o = opts || {};
@@ -1277,7 +1278,15 @@ const skyField = (() => {
     const gx = it.bx + Math.sin(t * 0.21 + it.phase) * it.sway;
     const gz = it.bz + Math.cos(t * 0.17 + it.phase) * it.sway * 0.85;
     const lift = it.enter > 0 ? -it.enter * 2.1 : 0;
-    const y = it.baseY + lift + Math.sin(t * 0.11 + it.phase) * 1.6 + Math.sin(t * 0.9 + it.phase) * 0.35;
+    let y = it.baseY + lift + Math.sin(t * 0.11 + it.phase) * 1.6 + Math.sin(t * 0.9 + it.phase) * 0.35;
+    if (flyP > 0) {
+      /* 새해 연출 : 한곳에 모여 있던 등불이 사방으로 흩어지며 하늘 높이 날아간다 */
+      if (it.fa === undefined) { it.fa = rnd() * 6.283; it.fs = rndRange(0.6, 1.5); it.fr = rndRange(0.7, 1.4); }
+      const e = flyP * flyP;
+      y += e * (70 + it.fr * 90);
+      it.group.position.set(gx + Math.cos(it.fa) * e * 190 * it.fs, y, gz + Math.sin(it.fa) * e * 190 * it.fs);
+      return;
+    }
     it.group.position.set(gx, y, gz);
   }
 
@@ -1285,6 +1294,7 @@ const skyField = (() => {
     items,
     hits,
     add,
+    setFly(p) { flyP = p; },
     build(list, max) {
       const n = Math.min(list.length, max || 20);
       items.length = 0;
@@ -2416,6 +2426,7 @@ function openWish() {
   camPitch = 0.26;
   elWishInput.value = '';
   elWishCount.textContent = '0/40';
+  clearWishError();
   elWishOverlay.hidden = false;
   /* 키보드가 있는 기기에서만 입력창에 바로 포커스(터치 기기는 키보드가 불쑥 뜨는 걸 피함) */
   trapOpen(elWishOverlay, window.matchMedia && window.matchMedia('(hover:hover) and (pointer:fine)').matches ? elWishInput : null);
@@ -2425,6 +2436,11 @@ function openWish() {
   showToast('모닥불에 도착했어요 · 소원을 적어 보세요', 2600);
 }
 
+const elWishError = document.getElementById('wishError');
+function clearWishError() {
+  elWishInput.classList.remove('bad');
+  elWishError.hidden = true;
+}
 function currentWish() {
   const v = (elWishInput.value || '').replace(/\s+/g, ' ').trim();
   return (v || DEFAULT_WISH).slice(0, 40);
@@ -2433,6 +2449,13 @@ function currentWish() {
 /* 등불 날리기 시작 */
 function startWishFlight() {
   if (state !== 'wish') return;
+  /* 소원을 안 적었으면 날리지 않고 입력칸에 안내를 보여 준다 */
+  if (!elWishInput.value.replace(/\s+/g, '').length) {
+    elWishError.hidden = false;
+    elWishInput.classList.remove('bad'); void elWishInput.offsetWidth; elWishInput.classList.add('bad');
+    try { elWishInput.focus(); } catch (err) {}
+    return;
+  }
   wishText = currentWish();
   /* 모두의 등불에 올라갈 수 없는 문구(욕설·링크 등)는 연출 전에 미리 알려 준다 */
   const chk = validateWish(wishText);
@@ -2958,7 +2981,8 @@ function resetGame() {
 document.getElementById('againBtn').addEventListener('click', resetGame);
 
 /* ---------------- 배경음악 (BGM) → bgm.js ---------------- */
-const bgm = createBgm({ isMuted, isHidden: () => pageHidden });
+let nyHold = false; /* 새해 불꽃놀이 중에는 배경음악이 다시 켜지지 않게 막는다 */
+const bgm = createBgm({ isMuted, isHidden: () => pageHidden || nyHold });
 
 const soundBtn = document.getElementById('soundBtn');
 soundBtn.addEventListener('click', () => {
@@ -2985,6 +3009,7 @@ document.getElementById('startBtn').addEventListener('click', () => {
 /* ---------------- wish input UI ---------------- */
 function syncWishCount() {
   elWishCount.textContent = elWishInput.value.length + '/40';
+  clearWishError();
 }
 elWishInput.addEventListener('input', syncWishCount);
 elWishInput.addEventListener('keydown', (e) => {
@@ -3098,12 +3123,17 @@ function loop() {
 
 /* ---------------- boot ---------------- */
 const newYear = initNewYear({
-  THREE, scene, camera, renderer, player, floorAt, bell, sfxFinale, sfxBoom,
+  THREE, scene, camera, renderer, player, floorAt, bell,
+  /* 연출 중에는 배경음악을 멈추고 새해 음악(박자에 맞춰 불꽃이 터짐)을 튼다 */
+  musicStart: () => { nyHold = true; bgm.pause(); return musicNewYear(); },
+  musicStop: () => { musicStop(); nyHold = false; bgm.play(); },
   getQuality: () => qLevel,
+  setSkyFly: (p) => skyField.setFly(p),
   isBusy: () => state !== 'play' || cine.active,
   getNight: () => nightLevel,
   applyNight,
   normalCam: normalCamTarget,
+  getCamp: () => ({ x: CAMP_X, z: CAMP_Z }),
   getWishes: () => (board.items || []).map((it) => it.wish).concat((board.mine || []).map((it) => it.wish))
 });
 updateHUD();

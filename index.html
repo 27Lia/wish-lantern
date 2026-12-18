@@ -265,12 +265,16 @@
   #app.cinema #compass{opacity:0;pointer-events:none;transition:opacity .4s ease;}
 
   /* ------- 새해 카운트다운 이벤트 ------- */
-  /* 카운트다운·새해 연출 동안은 방해되는 안내(나침반·말풍선)를 숨긴다 */
-  #app.nyfocus #compass, #app.nyfocus #bubble{opacity:0 !important;visibility:hidden;transition:opacity .5s ease;}
+  /* 카운트다운·새해 연출 동안은 방해되는 화면 요소(나침반·말풍선·조이스틱·점프·불빛 주머니·모두의 등불·상호작용 버튼)를 숨기고 소리 버튼만 남긴다 */
+  #app.nyfocus #compass, #app.nyfocus #bubble,
+  #app.nyfocus #joy, #app.nyfocus #jump, #app.nyfocus #pouchbar, #app.nyfocus #lanternBadge,
+  #app.nyfocus #sitPrompt, #app.nyfocus #campPrompt, #app.nyfocus #craftPrompt, #app.nyfocus #boardPrompt{
+    opacity:0 !important;visibility:hidden !important;pointer-events:none !important;transition:opacity .5s ease;
+  }
   #nyPill{
     position:absolute;left:50%;top:calc(var(--safe-t) + 66px);transform:translateX(-50%);z-index:11;
-    padding:6px 12px;border-radius:999px;background:var(--cream);border:var(--line);box-shadow:var(--hard-sm);
-    font-size:12px;font-weight:900;color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums;pointer-events:none;
+    padding:6px 14px;border-radius:16px;background:var(--cream);border:var(--line);box-shadow:var(--hard-sm);
+    font-size:12px;font-weight:900;color:var(--ink);white-space:pre-line;text-align:center;line-height:1.5;font-variant-numeric:tabular-nums;pointer-events:none;
   }
   #nyPill[hidden]{display:none;}
   #nyCount{
@@ -674,6 +678,8 @@
   }
   /* 거절된 소원 입력창 흔들림 */
   .wish-input.bad{border-color:#F06438;animation:wlShake .4s;}
+  .wish-error{margin:6px 4px 0;font-size:12.5px;font-weight:900;color:#E04A1E;}
+  .wish-error[hidden]{display:none;}
   @keyframes wlShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
   /* OS의 '동작 줄이기' 설정 */
   @media (prefers-reduced-motion: reduce){
@@ -768,6 +774,7 @@
                placeholder="예) 올 겨울, 하고 싶은 걸 다 해내기" enterkeyhint="done">
         <span class="wish-count" id="wishCount">0/40</span>
       </div>
+      <p class="wish-error" id="wishError" role="alert" hidden>소원을 적어 주세요</p>
       <button id="flyBtn" class="btn primary">등불 날리기</button>
       <span class="blink">▼</span>
     </div>
@@ -869,6 +876,6 @@
   </div>
 </div>
 
-<script type="module" src="./game.js?v=20261216zs"></script>
+<script type="module" src="./game.js?v=20261217m"></script>
 </body>
 </html>
