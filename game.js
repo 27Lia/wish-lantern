@@ -4,26 +4,26 @@
    Three.js 3D winter village walking mini-game
    ========================================================= */
 
-import { loadLanterns, postLantern, validateWish, isConfigured } from './lanterns.js?v=20261216zh';
+import { loadLanterns, postLantern, validateWish, isConfigured } from './lanterns.js?v=20261216zi';
 import {
   audioInit, bell, sfxCollect, sfxStep, sfxJump, sfxFlip, sfxIgnite, sfxFinale,
   isMuted, setMuted, audioSuspend, audioResume
-} from './audio.js?v=20261216zh';
+} from './audio.js?v=20261216zi';
 
-import { cardCanvas, buildWishCard, wrapBalanced, getCardUrl, clearCardUrl, DEFAULT_WISH } from './card.js?v=20261216zh';
-import { createBgm } from './bgm.js?v=20261216zh';
-import { getStyle, makePaperTexture } from './lantern-style.js?v=20261216zh';
-import { initCraft } from './craft.js?v=20261216zh';
-import { initShare } from './share.js?v=20261216zh';
-import { createSheep } from './sheep.js?v=20261216zh';
-import { createLambs } from './lambs.js?v=20261216zh';
-import { buildProps } from './props.js?v=20261216zh';
+import { cardCanvas, buildWishCard, wrapBalanced, getCardUrl, clearCardUrl, DEFAULT_WISH } from './card.js?v=20261216zi';
+import { createBgm } from './bgm.js?v=20261216zi';
+import { getStyle, makePaperTexture } from './lantern-style.js?v=20261216zi';
+import { initCraft } from './craft.js?v=20261216zi';
+import { initShare } from './share.js?v=20261216zi';
+import { createSheep } from './sheep.js?v=20261216zi';
+import { createLambs } from './lambs.js?v=20261216zi';
+import { buildProps } from './props.js?v=20261216zi';
 import {
   clamp, lerp, smooth, easeInOut, rnd, rndRange, STREAM_Z, STREAM_HALF, pathX, groundHeightBase, groundHeight,
   BX, BZ, BRIDGE_LEN, BRIDGE_W, BY, CABIN_Z, CABIN_X, CAMP_Z, CAMP_X, CAMP_GY, START_Z, START_X,
   BOARD_Z, BOARD_OFF, BOARD_X, BOARD_GY, BOARD_RADIUS, BOARD_YAW, MOVE_SPEED, SNOW_Z, SNOW_X, CABIN_GY,
   onBridge, floorAt
-} from './world.js?v=20261216zh';
+} from './world.js?v=20261216zi';
 
 const SOURCES = [
   './vendor/three.module.min.js',   /* r170 최소화(≈0.7MB) → 실패 시 원본 */
@@ -1879,6 +1879,8 @@ window.addEventListener('blur', () => keys.clear());
 let camYaw = 0;
 let camPitch = 0.25;
 const camDist = 9.6;
+/* 시작할 때 왼쪽 앞 소원 게시판이 화면에 들어오도록 카메라를 살짝 왼쪽으로 돌려 둔다 */
+const START_CAM_YAW = 0.5;
 let dragging = false, dragId = null, lastX = 0, lastY = 0;
 
 canvas.addEventListener('pointerdown', (e) => {
@@ -2910,9 +2912,9 @@ function resetGame() {
   player.speed = 0;
   player.playTime = 0;
   player.stepTimer = 0;
-  camYaw = 0;
+  camYaw = START_CAM_YAW;
   camPitch = 0.30;
-  camPos.set(START_X, floorAt(START_X, START_Z) + 4.2, START_Z + camDist);
+  camPos.set(START_X + Math.sin(START_CAM_YAW) * camDist, floorAt(START_X, START_Z) + 4.2, START_Z + Math.cos(START_CAM_YAW) * camDist);
   endingStarted = false;
   flameLevel = 0.6;
   document.getElementById('cardOverlay').hidden = true;
@@ -2964,7 +2966,7 @@ document.getElementById('startBtn').addEventListener('click', () => {
   setTimeout(() => { intro.hidden = true; }, 520);
   state = 'play';
   player.facing = Math.PI;
-  camYaw = 0;
+  camYaw = START_CAM_YAW;
   showToast('불빛 5개를 모아 보세요');
 });
 
