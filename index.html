@@ -264,6 +264,33 @@
   #app.cinema .footnote,
   #app.cinema #compass{opacity:0;pointer-events:none;transition:opacity .4s ease;}
 
+  /* ------- 새해 카운트다운 이벤트 ------- */
+  /* 카운트다운·새해 연출 동안은 방해되는 안내(나침반·말풍선)를 숨긴다 */
+  #app.nyfocus #compass, #app.nyfocus #bubble{opacity:0 !important;visibility:hidden;transition:opacity .5s ease;}
+  #nyPill{
+    position:absolute;left:50%;top:calc(var(--safe-t) + 66px);transform:translateX(-50%);z-index:11;
+    padding:6px 12px;border-radius:999px;background:var(--cream);border:var(--line);box-shadow:var(--hard-sm);
+    font-size:12px;font-weight:900;color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums;pointer-events:none;
+  }
+  #nyPill[hidden]{display:none;}
+  #nyCount{
+    position:absolute;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;pointer-events:none;
+    opacity:0;transition:opacity .25s ease;
+  }
+  #nyCount.on{opacity:1;}
+  #nyNum{
+    font-size:min(34vw,170px);font-weight:900;line-height:1;color:var(--cream);font-variant-numeric:tabular-nums;
+    -webkit-text-stroke:6px var(--ink);paint-order:stroke fill;text-shadow:0 6px 0 var(--ink);
+  }
+  #nyNum.tick{animation:nyTick .9s ease-out;}
+  @keyframes nyTick{0%{transform:scale(1.5);opacity:0;}25%{transform:scale(1);opacity:1;}100%{transform:scale(.92);opacity:.9;}}
+  #nyMsg{
+    position:absolute;left:50%;top:26%;transform:translate(-50%,10px);z-index:21;max-width:88vw;text-align:center;
+    padding:12px 18px;border-radius:16px;background:var(--cream);border:var(--line);box-shadow:var(--hard-sm);
+    font-size:18px;font-weight:900;color:var(--ink);opacity:0;transition:opacity .35s ease, transform .35s ease;pointer-events:none;
+  }
+  #nyMsg.show{opacity:1;transform:translate(-50%,0);}
+
   /* ------- 소원 게시판 : 다가가면 뜨는 상호작용 버튼 ------- */
   #boardPrompt{
     position:absolute;left:50%;bottom:calc(var(--safe-b) + 158px);z-index:14;
@@ -696,6 +723,9 @@
     </div>
 
     <div id="toast"></div>
+    <div id="nyPill" hidden></div>
+    <div id="nyCount"><div id="nyNum"></div></div>
+    <div id="nyMsg"></div>
 
     <div id="joy" aria-label="이동 조이스틱">
       <div id="joyThumb"></div>
@@ -845,6 +875,6 @@
   </div>
 </div>
 
-<script type="module" src="./game.js?v=20261216zi"></script>
+<script type="module" src="./game.js?v=20261216zs"></script>
 </body>
 </html>

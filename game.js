@@ -4,26 +4,27 @@
    Three.js 3D winter village walking mini-game
    ========================================================= */
 
-import { loadLanterns, postLantern, validateWish, isConfigured } from './lanterns.js?v=20261216zi';
+import { loadLanterns, postLantern, validateWish, isConfigured } from './lanterns.js?v=20261216zs';
 import {
   audioInit, bell, sfxCollect, sfxStep, sfxJump, sfxFlip, sfxIgnite, sfxFinale,
-  isMuted, setMuted, audioSuspend, audioResume
-} from './audio.js?v=20261216zi';
+  isMuted, setMuted, audioSuspend, audioResume, sfxBoom
+} from './audio.js?v=20261216zs';
 
-import { cardCanvas, buildWishCard, wrapBalanced, getCardUrl, clearCardUrl, DEFAULT_WISH } from './card.js?v=20261216zi';
-import { createBgm } from './bgm.js?v=20261216zi';
-import { getStyle, makePaperTexture } from './lantern-style.js?v=20261216zi';
-import { initCraft } from './craft.js?v=20261216zi';
-import { initShare } from './share.js?v=20261216zi';
-import { createSheep } from './sheep.js?v=20261216zi';
-import { createLambs } from './lambs.js?v=20261216zi';
-import { buildProps } from './props.js?v=20261216zi';
+import { cardCanvas, buildWishCard, wrapBalanced, getCardUrl, clearCardUrl, DEFAULT_WISH } from './card.js?v=20261216zs';
+import { createBgm } from './bgm.js?v=20261216zs';
+import { getStyle, makePaperTexture } from './lantern-style.js?v=20261216zs';
+import { initCraft } from './craft.js?v=20261216zs';
+import { initShare } from './share.js?v=20261216zs';
+import { createSheep } from './sheep.js?v=20261216zs';
+import { initNewYear } from './newyear.js?v=20261216zs';
+import { createLambs } from './lambs.js?v=20261216zs';
+import { buildProps } from './props.js?v=20261216zs';
 import {
   clamp, lerp, smooth, easeInOut, rnd, rndRange, STREAM_Z, STREAM_HALF, pathX, groundHeightBase, groundHeight,
   BX, BZ, BRIDGE_LEN, BRIDGE_W, BY, CABIN_Z, CABIN_X, CAMP_Z, CAMP_X, CAMP_GY, START_Z, START_X,
   BOARD_Z, BOARD_OFF, BOARD_X, BOARD_GY, BOARD_RADIUS, BOARD_YAW, MOVE_SPEED, SNOW_Z, SNOW_X, CABIN_GY,
   onBridge, floorAt
-} from './world.js?v=20261216zi';
+} from './world.js?v=20261216zs';
 
 const SOURCES = [
   './vendor/three.module.min.js',   /* r170 최소화(≈0.7MB) → 실패 시 원본 */
@@ -2183,7 +2184,19 @@ function updateSheep(dt) {
 
 /* ---------------- camera ---------------- */
 const camPos = new THREE.Vector3(START_X + Math.sin(0) * camDist, floorAt(START_X, START_Z) + 4, START_Z + camDist);
+/* 평소 따라가는 카메라가 가야 할 자리 (새해 연출에서 돌아올 때 쓴다) */
+function normalCamTarget() {
+  const tgt = new THREE.Vector3(player.pos.x, player.pos.y + 1.25, player.pos.z);
+  const effPitch = Math.max(camPitch, 0.06);
+  const pos = new THREE.Vector3(
+    Math.sin(camYaw) * Math.cos(effPitch), Math.sin(effPitch), Math.cos(camYaw) * Math.cos(effPitch)
+  ).multiplyScalar(camDist).add(tgt);
+  const minY = groundHeight(pos.x, pos.z) + 1.45;
+  if (pos.y < minY) pos.y = minY;
+  return { pos, look: tgt };
+}
 function updateCamera(dt) {
+  if (newYear.camera(dt, camPos)) return;   /* 새해 연출 중에는 하늘 높이 뜬 시점 */
   /* 등불이 떠오를 때 : 양과 등불을 함께 담는 시네마틱 앵글 */
   if (cine.active) {
     const lant = wishLantern.group.position;
@@ -3081,6 +3094,7 @@ function loop() {
   puffs.update(dt);
   sparks.update(dt);
   fireworks.update(dt);
+  newYear.update(dt);
   updateFootprints(dt);
   updateCompass();
 
@@ -3093,6 +3107,15 @@ function loop() {
 }
 
 /* ---------------- boot ---------------- */
+const newYear = initNewYear({
+  THREE, scene, camera, renderer, player, floorAt, bell, sfxFinale, sfxBoom,
+  getQuality: () => qLevel,
+  isBusy: () => state !== 'play' || cine.active,
+  getNight: () => nightLevel,
+  applyNight,
+  normalCam: normalCamTarget,
+  getWishes: () => (board.items || []).map((it) => it.wish).concat((board.mine || []).map((it) => it.wish))
+});
 updateHUD();
 state = 'intro';
 loop();

@@ -135,6 +135,50 @@ export function sfxFinale() {
   });
 }
 
+/* 멀리서 터지는 불꽃 : 낮은 '쿵' + 뒤이어 자글자글 (delay 초 뒤, power 0~1) */
+export function sfxBoom(delay, power) {
+  if (!actx || muted || !noiseBuf) return;
+  const p = power === undefined ? 0.7 : power;
+  const t0 = actx.currentTime + (delay || 0);
+  const src = actx.createBufferSource();
+  src.buffer = noiseBuf;
+  const lp = actx.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.setValueAtTime(520, t0);
+  lp.frequency.exponentialRampToValueAtTime(90, t0 + 0.7);
+  const g = actx.createGain();
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(0.2 * p, t0 + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.85);
+  src.connect(lp); lp.connect(g); g.connect(actx.destination);
+  src.start(t0); src.stop(t0 + 0.9);
+  const o = actx.createOscillator();
+  const og = actx.createGain();
+  o.type = 'sine';
+  o.frequency.setValueAtTime(95, t0);
+  o.frequency.exponentialRampToValueAtTime(38, t0 + 0.5);
+  og.gain.setValueAtTime(0.0001, t0);
+  og.gain.exponentialRampToValueAtTime(0.16 * p, t0 + 0.02);
+  og.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.6);
+  o.connect(og); og.connect(actx.destination);
+  o.start(t0); o.stop(t0 + 0.65);
+  /* 자글자글 : 짧은 고음 잡음 여러 번 */
+  for (let i = 0; i < 7; i++) {
+    const tc = t0 + 0.18 + Math.random() * 0.9;
+    const s2 = actx.createBufferSource();
+    s2.buffer = noiseBuf;
+    const hp = actx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 3800 + Math.random() * 2500;
+    const g2 = actx.createGain();
+    g2.gain.setValueAtTime(0.0001, tc);
+    g2.gain.exponentialRampToValueAtTime(0.03 * p, tc + 0.004);
+    g2.gain.exponentialRampToValueAtTime(0.0001, tc + 0.05);
+    s2.connect(hp); hp.connect(g2); g2.connect(actx.destination);
+    s2.start(tc); s2.stop(tc + 0.06);
+  }
+}
+
 /* ---- game.js 가 쓰는 상태 접근자 ---- */
 export function isMuted() { return muted; }
 export function setMuted(v) { muted = !!v; return muted; }
