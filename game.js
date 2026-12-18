@@ -4,27 +4,27 @@
    Three.js 3D winter village walking mini-game
    ========================================================= */
 
-import { loadLanterns, postLantern, validateWish, isConfigured } from './lanterns.js?v=20261217m';
+import { loadLanterns, postLantern, validateWish, isConfigured } from './lanterns.js?v=20261217zo';
 import {
   audioInit, bell, sfxCollect, sfxStep, sfxJump, sfxFlip, sfxIgnite, sfxFinale,
-  isMuted, setMuted, audioSuspend, audioResume, musicNewYear, musicStop
-} from './audio.js?v=20261217m';
+  isMuted, setMuted, audioSuspend, audioResume, musicNewYear, musicStop, musicPreload
+} from './audio.js?v=20261217zo';
 
-import { cardCanvas, buildWishCard, wrapBalanced, getCardUrl, clearCardUrl, DEFAULT_WISH } from './card.js?v=20261217m';
-import { createBgm } from './bgm.js?v=20261217m';
-import { getStyle, makePaperTexture } from './lantern-style.js?v=20261217m';
-import { initCraft } from './craft.js?v=20261217m';
-import { initShare } from './share.js?v=20261217m';
-import { createSheep } from './sheep.js?v=20261217m';
-import { initNewYear } from './newyear.js?v=20261217m';
-import { createLambs } from './lambs.js?v=20261217m';
-import { buildProps } from './props.js?v=20261217m';
+import { cardCanvas, buildWishCard, wrapBalanced, getCardUrl, clearCardUrl, DEFAULT_WISH } from './card.js?v=20261217zo';
+import { createBgm } from './bgm.js?v=20261217zo';
+import { getStyle, makePaperTexture } from './lantern-style.js?v=20261217zo';
+import { initCraft } from './craft.js?v=20261217zo';
+import { initShare } from './share.js?v=20261217zo';
+import { createSheep } from './sheep.js?v=20261217zo';
+import { initNewYear } from './newyear.js?v=20261217zo';
+import { createLambs } from './lambs.js?v=20261217zo';
+import { buildProps } from './props.js?v=20261217zo';
 import {
   clamp, lerp, smooth, easeInOut, rnd, rndRange, STREAM_Z, STREAM_HALF, pathX, groundHeightBase, groundHeight,
   BX, BZ, BRIDGE_LEN, BRIDGE_W, BY, CABIN_Z, CABIN_X, CAMP_Z, CAMP_X, CAMP_GY, START_Z, START_X,
   BOARD_Z, BOARD_OFF, BOARD_X, BOARD_GY, BOARD_RADIUS, BOARD_YAW, MOVE_SPEED, SNOW_Z, SNOW_X, CABIN_GY,
   onBridge, floorAt
-} from './world.js?v=20261217m';
+} from './world.js?v=20261217zo';
 
 const SOURCES = [
   './vendor/three.module.min.js',   /* r170 최소화(≈0.7MB) → 실패 시 원본 */
@@ -2987,24 +2987,30 @@ const bgm = createBgm({ isMuted, isHidden: () => pageHidden || nyHold });
 const soundBtn = document.getElementById('soundBtn');
 soundBtn.addEventListener('click', () => {
   const nowMuted = setMuted(!isMuted());
-  document.getElementById('sndOn').hidden = nowMuted;
-  document.getElementById('sndOff').hidden = !nowMuted;
+  document.getElementById('sndOn').toggleAttribute('hidden', nowMuted); /* SVG 에는 .hidden 속성이 없어서 attribute 로 */
+  document.getElementById('sndOff').toggleAttribute('hidden', !nowMuted);
   if (!nowMuted) { audioInit(); bgm.play(); showToast('소리를 켰어요'); }
   else { bgm.pause(); showToast('소리를 껐어요'); }
 });
 
-document.getElementById('startBtn').addEventListener('click', () => {
+/* 게임 시작 : 버튼을 누르거나, 새해 카운트다운이 이미 시작된 뒤 들어왔으면 자동으로 (시작 화면 없이 바로 불꽃) */
+function beginGame(auto) {
   audioInit();
   bgm.start();
   document.getElementById('app').classList.add('playing');
   const intro = document.getElementById('intro');
-  intro.style.opacity = '0';
-  setTimeout(() => { intro.hidden = true; }, 520);
+  if (auto) {
+    intro.hidden = true;
+  } else {
+    intro.style.opacity = '0';
+    setTimeout(() => { intro.hidden = true; }, 520);
+  }
   state = 'play';
   player.facing = Math.PI;
   camYaw = START_CAM_YAW;
-  showToast('불빛 5개를 모아 보세요');
-});
+  if (!auto) showToast('불빛 5개를 모아 보세요');
+}
+document.getElementById('startBtn').addEventListener('click', () => beginGame(false));
 
 /* ---------------- wish input UI ---------------- */
 function syncWishCount() {
@@ -3125,6 +3131,9 @@ function loop() {
 const newYear = initNewYear({
   THREE, scene, camera, renderer, player, floorAt, bell,
   /* 연출 중에는 배경음악을 멈추고 새해 음악(박자에 맞춰 불꽃이 터짐)을 튼다 */
+  musicPrep: () => musicPreload(),
+  /* 카운트다운 시작 5초 전부터 배경음악을 서서히 줄인다 (끝날 때까지 다시 켜지지 않게 막는다) */
+  bgmFadeOut: (ms) => { nyHold = true; bgm.fadeOut(ms); },
   musicStart: () => { nyHold = true; bgm.pause(); return musicNewYear(); },
   musicStop: () => { musicStop(); nyHold = false; bgm.play(); },
   getQuality: () => qLevel,
@@ -3138,6 +3147,8 @@ const newYear = initNewYear({
 });
 updateHUD();
 state = 'intro';
+/* 새해 카운트다운이 이미 시작됐거나 불꽃이 터지는 중이면 시작 화면을 건너뛰고 바로 보여 준다 */
+if (newYear.inEventWindow && newYear.inEventWindow()) beginGame(true);
 loop();
 loadSkyLanterns();
 requestAnimationFrame(() => {

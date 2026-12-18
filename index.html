@@ -130,6 +130,7 @@
   }
   .icon-btn:active{transform:translateY(3px);box-shadow:none;}
   .icon-btn svg{width:18px;height:18px;display:block;}
+  .icon-btn svg[hidden]{display:none;}
 
   /* 모두의 등불 카운터 : 게임기 배지 */
   #lanternBadge{
@@ -263,11 +264,13 @@
   #app.cinema #jump,
   #app.cinema .footnote,
   #app.cinema #compass{opacity:0;pointer-events:none;transition:opacity .4s ease;}
+  /* 새해 카운트다운 안내(두 줄)가 떠 있는 동안은 나침반을 그 아래로 내려 겹치지 않게 */
+  #app.nypill #compass{top:calc(var(--safe-t) + 126px);}
 
   /* ------- 새해 카운트다운 이벤트 ------- */
   /* 카운트다운·새해 연출 동안은 방해되는 화면 요소(나침반·말풍선·조이스틱·점프·불빛 주머니·모두의 등불·상호작용 버튼)를 숨기고 소리 버튼만 남긴다 */
   #app.nyfocus #compass, #app.nyfocus #bubble,
-  #app.nyfocus #joy, #app.nyfocus #jump, #app.nyfocus #pouchbar, #app.nyfocus #lanternBadge,
+  #app.nyfocus .footnote, #app.nyfocus #joy, #app.nyfocus #jump, #app.nyfocus #pouchbar, #app.nyfocus #lanternBadge,
   #app.nyfocus #sitPrompt, #app.nyfocus #campPrompt, #app.nyfocus #craftPrompt, #app.nyfocus #boardPrompt{
     opacity:0 !important;visibility:hidden !important;pointer-events:none !important;transition:opacity .5s ease;
   }
@@ -876,6 +879,6 @@
   </div>
 </div>
 
-<script type="module" src="./game.js?v=20261217m"></script>
+<script type="module" src="./game.js?v=20261217zo"></script>
 </body>
 </html>
