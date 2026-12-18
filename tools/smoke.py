@@ -37,11 +37,39 @@ async def main():
         pg.on("pageerror", lambda e: errs.append(str(e)))
         pg.on("console", lambda m: errs.append(m.text) if m.type == "error" else None)
         await pg.route("**/rest/v1/wish_lanterns*", lambda r: r.abort() if r.request.method == "POST" else r.continue_())
+        booth = "https://cheotseon.com/?booth=entry-mxpnkzfh-po8ir"
+        # 새 탭으로 열리는 첫선 공개 부스는 외부 네트워크 없이 스텁으로 응답한다
+        await pg.route("https://cheotseon.com/**", lambda r: r.fulfill(status=200, content_type="text/html", body="<!doctype html><title>첫선 부스</title>booth"))
         await pg.goto(f"http://127.0.0.1:{port}/index.html?q=3")
         await pg.wait_for_function("document.documentElement.dataset.ready==='1'", timeout=90000)
-        intro_vote = await pg.evaluate("(() => { const r = document.getElementById('introVote').getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height) }; })()")
-        await pg.evaluate("document.getElementById('startBtn').click()"); await pg.wait_for_timeout(1500)  # 느린 렌더링에서도 안정적이게 직접 클릭
+        # --- 시작 화면 : 메인 버튼 하나(투표하고 게임하기!) ---
+        start = await pg.evaluate("""() => {
+          const b = document.getElementById('startBtn');
+          const r = b.getBoundingClientRect();
+          const intro = document.getElementById('intro');
+          return { tag: b.tagName, text: b.textContent.replace(/\\s+/g, ' ').trim(),
+                   href: b.getAttribute('href'), target: b.getAttribute('target'),
+                   rel: (b.getAttribute('rel') || '').split(/\\s+/).filter(Boolean).sort().join(' '),
+                   w: Math.round(r.width), h: Math.round(r.height),
+                   hasIntroVote: !!document.getElementById('introVote'),
+                   controls: intro.querySelectorAll('a,button').length };
+        }""")
+        check("시작 화면 메인 버튼 하나 · 문구 '투표하고 게임하기!'",
+              start["text"] == "투표하고 게임하기!" and not start["hasIntroVote"] and start["controls"] == 1, str(start))
+        check("시작 버튼 = 첫선 공개 부스 링크 · 새 탭 · noopener",
+              start["href"] == booth and start["target"] == "_blank" and start["rel"] == "noopener noreferrer", str(start))
+        check("시작 버튼 : 누르기 쉬운 크기", start["w"] > 200 and start["h"] >= 42, str(start))
+        # 버튼 클릭 → 새 탭(첫선 부스) + 원래 탭 게임 시작
+        async with pg.context.expect_page(timeout=15000) as pop_info:
+            await pg.evaluate("document.getElementById('startBtn').click()")  # 느린 렌더링에서도 안정적이게 직접 클릭
+        pop = await pop_info.value
+        await pop.wait_for_load_state()
+        popup_url = pop.url
+        check("시작 버튼 클릭 → 새 탭으로 첫선 공개 부스 열림", popup_url == booth, popup_url)
+        await pop.close()
+        await pg.wait_for_timeout(1500)
         check("로딩 완료·state=play", await pg.evaluate("window.__WW.state") == "play")
+        check("시작 버튼 클릭과 동시에 인트로 닫힘", await pg.evaluate("document.getElementById('intro').hidden") is True)
         pos = lambda: pg.evaluate("JSON.stringify(window.__WW.player.pos)")
         await pg.evaluate("window.__WW.setInput(0,1)"); a = await pos(); await pg.wait_for_timeout(1200); c = await pos()
         check("조이스틱 이동", a != c)
@@ -64,20 +92,18 @@ async def main():
         check("음소거 시 BGM 정지", (await pg.evaluate("window.__WW.bgm()"))["paused"])
         await pg.evaluate("window.__WW.buildCard('스모크 테스트 소원')")
         check("카드 생성(card.js)", (await pg.evaluate("window.__WW.card()")).startswith("data:image/"))
-        # --- 첫선 부스 응원 버튼 (엔딩 증명서 + 시작 화면 배지) ---
-        votes = await pg.evaluate("""() => ['voteBtn', 'introVote'].map(id => {
-          const a = document.getElementById(id);
+        # --- 첫선 부스 응원 버튼 (엔딩 증명서) ---
+        vote = await pg.evaluate("""() => {
+          const a = document.getElementById('voteBtn');
           if (!a) return null;
-          return { id, tag: a.tagName, href: a.getAttribute('href'), target: a.getAttribute('target'),
-                   rel: (a.getAttribute('rel') || '').split(/\\s+/).sort().join(' '),
+          return { id: 'voteBtn', tag: a.tagName, href: a.getAttribute('href'), target: a.getAttribute('target'),
+                   rel: (a.getAttribute('rel') || '').split(/\\s+/).filter(Boolean).sort().join(' '),
                    inCard: !!a.closest('#cardOverlay'), inIntro: !!a.closest('#intro'), text: a.textContent.replace(/\\s+/g, ' ').trim() };
-        })""")
-        booth = "https://cheotseon.com/?booth=entry-mxpnkzfh-po8ir"
-        check("첫선 응원 버튼 2곳(증명서·시작 화면) · 공개 부스 링크 · 새 탭 · noopener",
-              all(v and v["tag"] == "A" and v["href"] == booth and v["target"] == "_blank"
-                  and v["rel"] == "noopener noreferrer" and "첫선에서 한 표 응원하기" in v["text"] for v in votes)
-              and votes[0]["inCard"] and votes[1]["inIntro"], str(votes))
-        check("첫선 응원 버튼 : 시작 화면 배지는 누르기 쉬운 크기", intro_vote["w"] > 120 and intro_vote["h"] >= 28, str(intro_vote))
+        }""")
+        check("증명서 첫선 응원 버튼 · 공개 부스 링크 · 새 탭 · noopener",
+              bool(vote) and vote["tag"] == "A" and vote["href"] == booth and vote["target"] == "_blank"
+              and vote["rel"] == "noopener noreferrer" and "첫선에서 한 표 응원하기" in vote["text"]
+              and vote["inCard"] and not vote["inIntro"], str(vote))
         async with pg.expect_download(timeout=5000) as dl:
             await pg.evaluate("document.getElementById('saveBtn').click()")
         check("사진 저장 → 다운로드(share.js 연결)", (await dl.value).suggested_filename == "wish-lantern-card.jpg")

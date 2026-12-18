@@ -533,23 +533,12 @@
   /* 터치 기기에서는 키보드 안내를 숨긴다 (웹/PC에서만 표시) */
   @media (hover:none) and (pointer:coarse){ .footnote,.pc-note{display:none !important;} }
   .pc-note{margin:10px 0 0;text-align:center;font-size:10px;font-weight:700;color:rgba(36,32,30,.45);}
-  /* 첫선 부스 응원 링크 : 시작 화면 작은 배지 */
-  .intro-vote{
-    display:flex;align-items:center;justify-content:center;gap:5px;
-    width:max-content;max-width:100%;margin:10px auto 0;padding:7px 12px 8px;
-    background:var(--cream-3);border:2.5px solid var(--ink);border-radius:11px;
-    box-shadow:0 3px 0 var(--ink);
-    font-size:11.5px;font-weight:900;letter-spacing:-.01em;color:var(--green-d);
-    text-decoration:none;white-space:nowrap;
-    transition:transform .08s ease, box-shadow .08s ease;
-  }
-  .intro-vote:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink);}
-  .intro-vote .ext{font-size:11px;line-height:1;color:var(--ink-2);}
 
   .btn{
     position:relative;
     display:flex;align-items:center;justify-content:center;gap:7px;
     width:100%;height:52px;border-radius:14px;
+    text-decoration:none;
     font-size:15px;font-weight:900;letter-spacing:-.01em;
     border:var(--line);
     transition:transform .08s ease, box-shadow .08s ease;
@@ -780,8 +769,7 @@
         <div><i>🏮</i>하늘의 등불을 누르면 다른 사람 소원이 보여요</div>
         <div><i>🪧</i>마을 입구 소원 게시판에서 모두의 소원을 구경해요</div>
       </div>
-      <button id="startBtn" class="btn primary">게임 시작</button>
-      <a id="introVote" class="intro-vote" href="https://cheotseon.com/?booth=entry-mxpnkzfh-po8ir" target="_blank" rel="noopener noreferrer" title="새 탭에서 첫선 부스가 열려요" aria-label="첫선 공개 부스에서 한 표 응원하기 (새 탭으로 열림)"><span aria-hidden="true">🏮</span>첫선에서 한 표 응원하기<span class="ext" aria-hidden="true">↗</span></a>
+      <a id="startBtn" class="btn primary" href="https://cheotseon.com/?booth=entry-mxpnkzfh-po8ir" target="_blank" rel="noopener noreferrer" title="새 탭에서 첫선 공개 부스가 열리고, 돌아오면 바로 게임이 시작돼요" aria-label="투표하고 게임하기! (새 탭에서 첫선 공개 부스가 열리고 게임이 시작됩니다)">투표하고 게임하기!</a>
       <p class="pc-note">컴퓨터에서는 WASD · Space로 움직여요</p>
       <span class="blink">▼</span>
     </div>
@@ -901,6 +889,6 @@
   </div>
 </div>
 
-<script type="module" src="./game.js?v=20261218a"></script>
+<script type="module" src="./game.js?v=20261218b"></script>
 </body>
 </html>

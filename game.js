@@ -4,27 +4,27 @@
    Three.js 3D winter village walking mini-game
    ========================================================= */
 
-import { loadLanterns, postLantern, validateWish, isConfigured } from './lanterns.js?v=20261218a';
+import { loadLanterns, postLantern, validateWish, isConfigured } from './lanterns.js?v=20261218b';
 import {
   audioInit, bell, sfxCollect, sfxStep, sfxJump, sfxFlip, sfxIgnite, sfxFinale,
   isMuted, setMuted, audioSuspend, audioResume, musicNewYear, musicStop, musicPreload
-} from './audio.js?v=20261218a';
+} from './audio.js?v=20261218b';
 
-import { cardCanvas, buildWishCard, wrapBalanced, getCardUrl, clearCardUrl, DEFAULT_WISH } from './card.js?v=20261218a';
-import { createBgm } from './bgm.js?v=20261218a';
-import { getStyle, makePaperTexture } from './lantern-style.js?v=20261218a';
-import { initCraft } from './craft.js?v=20261218a';
-import { initShare } from './share.js?v=20261218a';
-import { createSheep } from './sheep.js?v=20261218a';
-import { initNewYear } from './newyear.js?v=20261218a';
-import { createLambs } from './lambs.js?v=20261218a';
-import { buildProps } from './props.js?v=20261218a';
+import { cardCanvas, buildWishCard, wrapBalanced, getCardUrl, clearCardUrl, DEFAULT_WISH } from './card.js?v=20261218b';
+import { createBgm } from './bgm.js?v=20261218b';
+import { getStyle, makePaperTexture } from './lantern-style.js?v=20261218b';
+import { initCraft } from './craft.js?v=20261218b';
+import { initShare } from './share.js?v=20261218b';
+import { createSheep } from './sheep.js?v=20261218b';
+import { initNewYear } from './newyear.js?v=20261218b';
+import { createLambs } from './lambs.js?v=20261218b';
+import { buildProps } from './props.js?v=20261218b';
 import {
   clamp, lerp, smooth, easeInOut, rnd, rndRange, STREAM_Z, STREAM_HALF, pathX, groundHeightBase, groundHeight,
   BX, BZ, BRIDGE_LEN, BRIDGE_W, BY, CABIN_Z, CABIN_X, CAMP_Z, CAMP_X, CAMP_GY, START_Z, START_X,
   BOARD_Z, BOARD_OFF, BOARD_X, BOARD_GY, BOARD_RADIUS, BOARD_YAW, MOVE_SPEED, SNOW_Z, SNOW_X, CABIN_GY,
   onBridge, floorAt
-} from './world.js?v=20261218a';
+} from './world.js?v=20261218b';
 
 const SOURCES = [
   './vendor/three.module.min.js',   /* r170 최소화(≈0.7MB) → 실패 시 원본 */
@@ -3010,6 +3010,10 @@ function beginGame(auto) {
   camYaw = START_CAM_YAW;
   if (!auto) showToast('불빛 5개를 모아 보세요');
 }
+/* 시작 버튼 하나로 첫선 공개 부스(새 탭)와 게임 시작을 함께 실행한다.
+   새 탭은 이 앵커(target=_blank, rel=noopener noreferrer)의 기본 동작으로
+   클릭 이벤트 안에서 동기적으로 열려 모바일/iOS Safari 팝업 차단에 걸리지 않는다.
+   유저가 부스에서 투표를 마치고 돌아오면 게임은 이미 시작된 상태다. */
 document.getElementById('startBtn').addEventListener('click', () => beginGame(false));
 
 /* ---------------- wish input UI ---------------- */
