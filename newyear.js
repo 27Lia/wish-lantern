@@ -503,33 +503,33 @@ export function initNewYear(ctx) {
       },
     },
   };
-  /* 소원을 불꽃 글자로 : 줄바꿈(한 줄 10자·최대 2줄) 후 캔버스에 써서 점으로 뽑는다 */
+  /* 소원을 불꽃 글자로 : 줄바꿈(한 줄 14자·최대 3줄) 후 캔버스에 써서 점으로 뽑는다 */
   function wrapWish(text) {
     let t = String(text || "")
       .replace(/\s+/g, " ")
       .trim();
-    if (t.length > 20) t = t.slice(0, 19) + "…";
+    if (t.length > 42) t = t.slice(0, 41) + "…"; /* 입력 최대 40자라 거의 잘리지 않는다 */
     const words = t.split(" ");
     const lines = [];
     let cur = "";
     words.forEach((w) => {
-      while (w.length > 10) {
+      while (w.length > 14) {
         if (cur) {
           lines.push(cur);
           cur = "";
         }
-        lines.push(w.slice(0, 10));
-        w = w.slice(10);
+        lines.push(w.slice(0, 14));
+        w = w.slice(14);
       }
       if (!cur) cur = w;
-      else if ((cur + " " + w).length <= 10) cur += " " + w;
+      else if ((cur + " " + w).length <= 14) cur += " " + w;
       else {
         lines.push(cur);
         cur = w;
       }
     });
     if (cur) lines.push(cur);
-    return lines.slice(0, 2);
+    return lines.slice(0, 3);
   }
   const WISH_COL = [
     ["#fff6d8", "#ffd27a"],
@@ -555,7 +555,7 @@ export function initNewYear(ctx) {
       life: [4.2, 4.6],
       size: 0.46,
       fast: true,
-      E: Math.min(13, 32 / (w / h)),
+      E: Math.min(13, 32 / (w / h), 26 / lines.length),
       draw(c) {
         const g = c.createLinearGradient(0, 0, 0, h);
         g.addColorStop(0, col[0]);
@@ -1150,7 +1150,7 @@ export function initNewYear(ctx) {
       volleys: [21.5, 23.2, 24.8, 32],
       waves: [{ t: 7, d: 1 }, { t: 14.8, d: -1 }, { t: 24, d: 1 }, { t: 30, d: -1 }],
       gerbAcc: 0,
-      gerbs: low ? [] : [-62, -31, 0, 31, 62],
+      gerbs: low ? [] : [-100, -75, -50, -25, 0, 25, 50, 75, 100],
       sheepSide: 1,
       script: buildScript(),
       finale: false,
@@ -1416,20 +1416,28 @@ export function initNewYear(ctx) {
       else if (ev.k === "finale") runFinale();
       else if (ev.k === "mirror") launchMirror(ev.type, ev.u, ev.h, ev.pal);
     }
-    /* 지상 분수 : 지평선 쪽에서 금빛 불씨가 솟아 무대를 밝힌다 (연출 후반) */
-    if (S.gerbs.length && t > 20 && t < SHOW_SECS - 4) {
-      S.gerbAcc += dt * 150;
+    /* 지상 분수 : 지평선에 늘어선 분수가 색을 바꿔 가며 솟는다. 중반부터 시작해 피날레에서 가장 높고 화려해진다 */
+    if (S.gerbs.length && t > 6 && t < SHOW_SECS - 3) {
+      const peak = t > 23 ? 1.5 : t > 15 ? 1.15 : 0.8; /* 갈수록 높고 빽빽하게 */
+      S.gerbAcc += dt * 90 * peak;
       const per = Math.floor(S.gerbAcc);
       S.gerbAcc -= per;
       const dd = 108;
-      S.gerbs.forEach((off) => {
+      S.gerbs.forEach((off, gi) => {
         const gx = player.pos.x + S.fwd.x * dd + S.right.x * off;
         const gz = player.pos.z + S.fwd.z * dd + S.right.z * off;
         const gy = floorAt(gx, gz) + 0.6;
+        const pal = PAL[(gi + Math.floor(t / 1.6)) % PAL.length]; /* 분수마다 다른 색, 1.6초마다 바뀐다 */
+        const c1 = hex(pal[0]), c2 = hex(pal[1]);
+        const pulse = 0.75 + 0.25 * Math.sin(t * 6 + gi * 1.3); /* 분수가 숨 쉬듯 출렁인다 */
         for (let k = 0; k < per; k++) {
-          S.fx.emit(1, gx, gy, gz, rr(-4, 4), rr(22, 34), rr(-4, 4), rr(0.9, 1.5), 0.85,
-            [1, 0.82, 0.45], [0.9, 0.3, 0.05], 0.4, 16, 0);
+          const sp = rr(26, 40) * peak * pulse;
+          const a = rr(0, 6.2832), cone = rr(2, 9) * peak; /* 부채꼴로 퍼짐 */
+          S.fx.emit(1, gx, gy, gz, Math.cos(a) * cone, sp, Math.sin(a) * cone, rr(1.1, 1.9), 1.0, c1, c2, 0.35, 15, 0);
+          if (k % 3 === 0) /* 하얗게 달궈진 중심 */
+            S.fx.emit(1, gx, gy, gz, rr(-2, 2), sp * 1.1, rr(-2, 2), rr(0.7, 1.1), 0.9, [1.3, 1.25, 1.1], [1, 0.8, 0.4], 0.4, 15, 0);
         }
+        S.fx.emit(2, gx, gy + 1, gz, 0, 0, 0, 0.12, 9 * peak, c1, c2, 0, 0, 0); /* 바닥을 비추는 번쩍임 */
       });
     }
     /* 로켓 상승 + 불씨 꼬리 */
