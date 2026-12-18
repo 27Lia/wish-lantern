@@ -179,9 +179,41 @@ export function sfxBoom(delay, power) {
   }
 }
 
+/* 새해 연출 음악 : 저작권 없는 곡(CC0)을 36초 길이로 잘라 쓴다.
+   곡의 박자(분석값 약 104BPM, 첫 박 0.277초)를 알려 줘서 불꽃이 박자에 맞춰 터지게 한다. */
+export const MUSIC_BPM = 104;
+const MUSIC_OFFSET = 0.277;
+const MUSIC_VOL = 0.75;
+let musicEl = null;
+export function musicNewYear() {
+  if (muted) return null;
+  try {
+    musicEl = new Audio('./newyear-music.mp3?v=20261217m');
+    musicEl.volume = MUSIC_VOL;
+    const p = musicEl.play();
+    if (p && typeof p.catch === 'function') p.catch(() => {});
+  } catch (e) { musicEl = null; return null; }
+  return { beat: 60 / MUSIC_BPM, offset: MUSIC_OFFSET, dur: 38 };
+}
+export function musicStop() {
+  const a = musicEl;
+  if (!a) return;
+  musicEl = null;
+  let v = a.volume;
+  const iv = setInterval(() => {
+    v -= 0.08;
+    if (v <= 0) { clearInterval(iv); try { a.pause(); } catch (e) { /* silent */ } }
+    else { try { a.volume = v; } catch (e) { /* silent */ } }
+  }, 60);
+}
+
 /* ---- game.js 가 쓰는 상태 접근자 ---- */
 export function isMuted() { return muted; }
-export function setMuted(v) { muted = !!v; return muted; }
+export function setMuted(v) {
+  muted = !!v;
+  if (musicEl && muted) { try { musicEl.pause(); } catch (e) { /* silent */ } }
+  return muted;
+}
 /* 탭이 숨겨질 때 일시정지 / 돌아오면 재개 : 실제로 멈췄는지(true) 돌려준다 */
 export function audioSuspend() {
   try {
