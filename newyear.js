@@ -24,14 +24,6 @@ const PAL = [
   [0xfff2c8, 0xffa040],
   [0xff6a58, 0x8a1010],
 ];
-const LANT_TINT = [
-  [1, 1, 1],
-  [1, 0.82, 0.9],
-  [0.92, 0.86, 1],
-  [0.86, 1, 0.93],
-  [0.86, 0.94, 1],
-  [1, 0.95, 0.8],
-];
 
 function pad(n) {
   return String(n).padStart(2, "0");
@@ -67,14 +59,16 @@ export function initNewYear(ctx) {
     player,
     floorAt,
     bell,
-    sfxFinale,
-    sfxBoom,
+    musicStart,
+    musicStop,
     getQuality,
     isBusy,
     getNight,
     applyNight,
     normalCam,
     getWishes,
+    getCamp,
+    setSkyFly,
   } = ctx;
   const target = pickTarget();
   if (!target)
@@ -212,7 +206,7 @@ export function initNewYear(ctx) {
       S.vz[i] = vz;
       S.life[i] = life;
       S.ttl[i] = life;
-      S.s0[i] = size;
+      S.s0[i] = kind === 0 ? size * 1.3 : size; /* 불꽃 별은 조금 더 크고 환하게 */
       S.cr[i] = c1[0];
       S.cg[i] = c1[1];
       S.cb[i] = c1[2];
@@ -395,13 +389,46 @@ export function initNewYear(ctx) {
     ? new Date().getFullYear() + 1
     : new Date(target.at).getFullYear();
   const SHAPES = {
+    heart: {
+      w: 160, h: 160, E: 22, fast: true,
+      draw(c) {
+        const g = c.createLinearGradient(0, 30, 0, 145);
+        g.addColorStop(0, "#ffb3cf"); g.addColorStop(1, "#ff4f86");
+        c.fillStyle = g; c.beginPath(); c.moveTo(80, 146);
+        c.bezierCurveTo(8, 96, 14, 28, 60, 31); c.bezierCurveTo(72, 32, 78, 41, 80, 50);
+        c.bezierCurveTo(82, 41, 88, 32, 100, 31); c.bezierCurveTo(146, 28, 152, 96, 80, 146); c.fill();
+      },
+    },
+    star: {
+      w: 160, h: 160, E: 22, fast: true,
+      draw(c) {
+        const g = c.createLinearGradient(0, 10, 0, 150);
+        g.addColorStop(0, "#fff3b0"); g.addColorStop(1, "#ffb43a");
+        c.fillStyle = g; c.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const a = -Math.PI / 2 + (i * Math.PI) / 5, r = i % 2 ? 31 : 72;
+          const x = 80 + Math.cos(a) * r, y = 86 + Math.sin(a) * r;
+          if (i) c.lineTo(x, y); else c.moveTo(x, y);
+        }
+        c.closePath(); c.fill();
+      },
+    },
+    smile: {
+      w: 160, h: 160, E: 21, fast: true,
+      draw(c) {
+        c.fillStyle = "#ffe066"; c.beginPath(); c.arc(80, 80, 66, 0, 6.2832); c.fill();
+        c.fillStyle = "#000"; c.beginPath(); c.arc(58, 66, 8, 0, 6.2832); c.arc(102, 66, 8, 0, 6.2832); c.fill();
+        c.strokeStyle = "#000"; c.lineWidth = 9; c.lineCap = "round";
+        c.beginPath(); c.arc(80, 88, 34, 0.25, Math.PI - 0.25); c.stroke();
+      },
+    },
     sheep: {
       w: 160,
       h: 160,
       E: 27,
       draw(c) {
         /* 귀 → 구름 같은 양털 → 얼굴 → 눈(검정은 점에서 빠져 구멍이 된다) · 볼 */
-        c.fillStyle = "#ffc9aa";
+        c.fillStyle = "#ff5f8a";
         [
           [-1, 0.45],
           [1, -0.45],
@@ -414,17 +441,20 @@ export function initNewYear(ctx) {
           c.fill();
           c.restore();
         });
-        c.fillStyle = "#ffffff";
-        for (let i = 0; i < 9; i++) {
-          const a = (i / 9) * 6.2832 - 1.5708;
+        /* 양털 : 하늘색 테두리 위에 흰 구름 → 얼굴은 진한 주황으로 확 구별되게 */
+        for (const [col, pad] of [["#4fb8ff", 6], ["#ffffff", 0]]) {
+          c.fillStyle = col;
+          for (let i = 0; i < 9; i++) {
+            const a = (i / 9) * 6.2832 - 1.5708;
+            c.beginPath();
+            c.arc(80 + Math.cos(a) * 42, 76 + Math.sin(a) * 38, 24 + pad, 0, 6.2832);
+            c.fill();
+          }
           c.beginPath();
-          c.arc(80 + Math.cos(a) * 42, 76 + Math.sin(a) * 38, 24, 0, 6.2832);
+          c.arc(80, 78, 46 + pad, 0, 6.2832);
           c.fill();
         }
-        c.beginPath();
-        c.arc(80, 78, 46, 0, 6.2832);
-        c.fill();
-        c.fillStyle = "#ffd9bf";
+        c.fillStyle = "#ff7a3d";
         c.beginPath();
         c.ellipse(80, 96, 29, 33, 0, 0, 6.2832);
         c.fill();
@@ -534,6 +564,11 @@ export function initNewYear(ctx) {
     return key;
   }
 
+  /* 양 폭죽 작은 버전 : 연출 내내 양옆에서 계속 터진다 */
+  SHAPES.sheepS = { ...SHAPES.sheep, E: 27, life: [4.4, 5.0], size: 1.3 }; /* 양은 본 크기에 가깝게 크고 오래 */
+  SHAPES.heartS = { ...SHAPES.heart, E: 15 };
+  SHAPES.starS = { ...SHAPES.star, E: 15 };
+  SHAPES.smileS = { ...SHAPES.smile, E: 14.5 };
   const shapeCache = {};
   function shapePoints(name, quality) {
     const key = name + quality;
@@ -633,7 +668,99 @@ export function initNewYear(ctx) {
         0,
       );
     });
-    sfxBoom(0.3, 1);
+  }
+
+  let forcedPal = -1; /* 물결 불꽃처럼 색을 지정해서 터뜨릴 때 */
+  /* 대형 불꽃놀이에서 쓰는 전형적인 종류 : 국화 · 야자수 · 크래클(반짝이) · 폭포 · 변색 */
+  function burstNew(fx, cx, cy, cz, type, q, c1, c2, d1, d2) {
+    const R = sys.right;
+    if (type === "chrysanthemum") {
+      /* 국화 : 모든 별이 꼬리를 길게 끌며 둥글게 퍼진다 */
+      const n = Math.round(110 * q);
+      for (let i = 0; i < n; i++) {
+        const y = 1 - (2 * (i + 0.5)) / n, r = Math.sqrt(1 - y * y), phi = i * 2.39996;
+        const sp = 50 * rr(0.92, 1.08);
+        fx.emit(0, cx, cy, cz, Math.cos(phi) * r * sp, y * sp, Math.sin(phi) * r * sp, rr(3.0, 3.6), 1.15, c1, c2, 1.5, 4.5, 0.045);
+      }
+    } else if (type === "palm") {
+      /* 야자수 : 굵은 줄기 몇 가닥이 뻗어 올라 끝이 늘어진다 */
+      const arms = 9, g1 = hex(0xffd27a), g2 = hex(0xff5a14);
+      for (let a = 0; a < arms; a++) {
+        const az = (a / arms) * 6.2832 + rr(-0.15, 0.15), el = rr(0.3, 0.95);
+        const dx = Math.cos(el) * Math.cos(az), dy = Math.sin(el), dz = Math.cos(el) * Math.sin(az);
+        for (let j = 0; j < Math.round(11 * q); j++) {
+          const sp = 22 + j * 3.4;
+          fx.emit(0, cx, cy, cz, dx * sp, dy * sp, dz * sp, rr(3.2, 3.8), 1.3, g1, g2, 1.1, 10, 0.05);
+        }
+      }
+    } else if (type === "crackle") {
+      /* 크래클 : 은빛 별들이 자글자글 반짝이며 흩어진다 */
+      const n = Math.round(170 * q);
+      const w1 = hex(0xfff6d8), w2 = hex(0xffc060);
+      for (let i = 0; i < n; i++) {
+        const y = 1 - (2 * (i + 0.5)) / n, r = Math.sqrt(1 - y * y), phi = i * 2.39996;
+        const sp = 36 * rr(0.6, 1.1);
+        fx.emit(0, cx, cy, cz, Math.cos(phi) * r * sp, y * sp, Math.sin(phi) * r * sp, rr(2.8, 4.2), 0.95, w1, w2, 1.2, 5, 0);
+      }
+    } else if (type === "waterfall") {
+      /* 폭포 : 가로로 넓게 터져 금빛 줄기가 아래로 쏟아진다 */
+      const g1 = hex(0xffe0a0), g2 = hex(0xff7a1a);
+      const n = Math.round(90 * q);
+      for (let i = 0; i < n; i++) {
+        const u = rr(-24, 24);
+        fx.emit(0, cx + R.x * u, cy, cz + R.z * u, rr(-1.5, 1.5) + R.x * u * 0.1, rr(-2, 4), rr(-1.5, 1.5) + R.z * u * 0.1, rr(3.6, 5), 1.1, g1, g2, 0.3, 6.5, 0.05);
+      }
+    } else if (type === "spiral") {
+      /* 소용돌이 : 두 팔이 빙글 돌며 바깥으로 말려 나간다 (화면을 마주 보는 면) */
+      const n = Math.round(60 * q);
+      for (let arm = 0; arm < 2; arm++) {
+        for (let j = 0; j < n; j++) {
+          const a = arm * Math.PI + j * 0.34, sp = 10 + j * (34 / n) * 1.25;
+          fx.emit(0, cx, cy, cz, R.x * Math.cos(a) * sp, Math.sin(a) * sp, R.z * Math.cos(a) * sp, rr(2.8, 3.4), 1.15, arm ? d1 : c1, arm ? d2 : c2, 1.6, 1.5, j % 5 === 0 ? 0.07 : 0);
+        }
+      }
+    } else if (type === "comet") {
+      /* 혜성 : 굵은 별 몇 개가 긴 꼬리를 끌며 날아간다 */
+      const g1 = hex(0xfff2c8), g2 = hex(0xff7a1a);
+      const n = 9;
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * 6.2832 + rr(-0.2, 0.2), e = rr(-0.2, 0.9);
+        fx.emit(0, cx, cy, cz, Math.cos(a) * Math.cos(e) * 44, Math.sin(e) * 44, Math.sin(a) * Math.cos(e) * 44, rr(2.4, 3.0), 2.0, g1, g2, 0.9, 7, 0.018);
+      }
+    } else if (type === "strobe") {
+      /* 스트로브 : 하얀 별들이 터진 뒤 번쩍번쩍 깜빡인다 */
+      const n = Math.round(110 * q);
+      const w1 = hex(0xffffff), w2 = hex(0xffe9a8);
+      for (let i = 0; i < n; i++) {
+        const y = 1 - (2 * (i + 0.5)) / n, r = Math.sqrt(1 - y * y), phi = i * 2.39996;
+        const sp = 40 * rr(0.8, 1.05);
+        fx.emit(0, cx, cy, cz, Math.cos(phi) * r * sp, y * sp, Math.sin(phi) * r * sp, rr(3.4, 4.6), 1.5, w1, w2, 1.6, 2.2, 0);
+      }
+    } else if (type === "horsetail") {
+      /* 말꼬리 : 위로 솟은 별들이 금빛 꼬리를 길게 끌며 말갈기처럼 늘어진다 */
+      const g1 = hex(0xffe3a0), g2 = hex(0xff6a12);
+      const n = Math.round(70 * q);
+      for (let i = 0; i < n; i++) {
+        const a = rr(0, 6.2832), e = rr(0.15, 1.1), sp = rr(22, 40);
+        fx.emit(0, cx, cy, cz, Math.cos(a) * Math.cos(e) * sp, Math.sin(e) * sp * 1.1, Math.sin(a) * Math.cos(e) * sp, rr(4.4, 5.6), 1.2, g1, g2, 1.0, 9, 0.032);
+      }
+    } else if (type === "mine") {
+      /* 마인 : 땅에서 작은 불꽃 여러 개가 한꺼번에 튀어 오르며 흩어진다 */
+      const m1 = [c1, d1, hex(0xffffff), c2];
+      for (let k = 0; k < Math.round(16 * q); k++) {
+        const a = rr(0, 6.2832), e = rr(0.5, 1.4), sp = rr(30, 52);
+        fx.emit(0, cx, cy - 6, cz, Math.cos(a) * Math.cos(e) * sp * 0.6, Math.sin(e) * sp, Math.sin(a) * Math.cos(e) * sp * 0.6, rr(2.4, 3.2), 2.0, m1[k & 3], d2, 0.9, 12, 0.04);
+      }
+      shell(fx, cx, cy, cz, Math.round(60 * q), 26, 0.3, c1, c2, 1.6, 6, 2.6, 1.1, 0);
+    } else if (type === "colorshift") {
+      /* 변색 : 터질 때와 사그라들 때 색이 확 달라진다 */
+      shell(fx, cx, cy, cz, Math.round(150 * q), 50, 0.14, c1, d1, 1.55, 5, 3.2, 1.2, 0.09);
+    } else {
+      return false;
+    }
+    if (type === "chrysanthemum" || type === "colorshift" || type === "palm")
+      shell(fx, cx, cy, cz, Math.round(50 * q), 20, 0.1, d1, d2, 1.7, 3, 2.6, 1.0, 0); /* 심 */
+    return true;
   }
 
   function burst(fx, cx, cy, cz, type, q) {
@@ -641,13 +768,13 @@ export function initNewYear(ctx) {
       shapeBurst(fx, cx, cy, cz, type, q);
       return;
     }
-    const pal = PAL[(Math.random() * PAL.length) | 0];
-    const pal2 = PAL[(Math.random() * PAL.length) | 0];
+    const pal = forcedPal >= 0 ? PAL[forcedPal % PAL.length] : PAL[(Math.random() * PAL.length) | 0];
+    const pal2 = forcedPal >= 0 ? PAL[(forcedPal + 3) % PAL.length] : PAL[(Math.random() * PAL.length) | 0];
     const c1 = hex(pal[0]),
       c2 = hex(pal[1]);
     const d1 = hex(pal2[0]),
       d2 = hex(pal2[1]);
-    const m = q; /* 입자 수 배율 */
+    const m = q * (q < 0.7 ? 1 : 1.45); /* 입자 수 배율 : 촘촘할수록 꽃이 꽉 차 보인다 */
     /* 번쩍임 */
     fx.emit(
       2,
@@ -665,6 +792,7 @@ export function initNewYear(ctx) {
       0,
     );
     fx.emit(2, cx, cy, cz, 0, 0, 0, 0.9, 120, c1, c2, 0, 0);
+    if (burstNew(fx, cx, cy, cz, type, m, c1, c2, d1, d2)) return;
     if (type === "peony") {
       shell(
         fx,
@@ -754,110 +882,8 @@ export function initNewYear(ctx) {
         0.055,
       );
     }
-    sfxBoom(0.3 + Math.random() * 0.25, type === "willow" ? 0.6 : 0.8);
-  }
-
-  /* ------------------------------------------------------------------
-     등불 : 아래에서 강물처럼 떠오르는 종이 등불 (한 번에 그림)
-  ------------------------------------------------------------------ */
-  function makeLanterns(n) {
-    const geo = new THREE.CylinderGeometry(0.62, 0.42, 1.25, 10, 1, false);
-    const cols = new Float32Array(geo.attributes.position.count * 3);
-    for (let i = 0; i < geo.attributes.position.count; i++) {
-      const y = geo.attributes.position.getY(i);
-      const t = (y + 0.625) / 1.25; /* 0 아래 · 1 위 */
-      cols[i * 3] = 1;
-      cols[i * 3 + 1] = 0.96 - t * 0.5;
-      cols[i * 3 + 2] = 0.72 - t * 0.5;
-    }
-    geo.setAttribute("color", new THREE.BufferAttribute(cols, 3));
-    const mat = new THREE.MeshBasicMaterial({
-      vertexColors: true,
-      fog: false,
-      toneMapped: false,
-    });
-    const mesh = new THREE.InstancedMesh(geo, mat, n);
-    mesh.frustumCulled = false;
-    const halo = makeGlow(n);
-    const fwd = new THREE.Vector3();
-    camera.getWorldDirection(fwd);
-    const base = Math.atan2(fwd.x, fwd.z);
-    const list = [];
-    for (let i = 0; i < n; i++) {
-      const a =
-        base +
-        (Math.random() < 0.7
-          ? (Math.random() - 0.5) * 2.2
-          : Math.random() * 6.28);
-      const r = rr(10, 95);
-      const x = player.pos.x + Math.sin(a) * r;
-      const z = player.pos.z + Math.cos(a) * r;
-      const tint = LANT_TINT[(Math.random() * LANT_TINT.length) | 0];
-      mesh.setColorAt(i, new THREE.Color(tint[0], tint[1], tint[2]));
-      list.push({
-        x,
-        z,
-        y0: floorAt(x, z) + 0.6,
-        s: rr(1.1, 2.1),
-        delay: rr(0, 15),
-        speed: rr(4.4, 7.6),
-        ph: Math.random() * 6.28,
-        tint,
-        spin: rr(-0.4, 0.4),
-      });
-    }
-    mesh.instanceColor.needsUpdate = true;
-    return { mesh, geo, mat, halo, list, dummy: new THREE.Object3D() };
-  }
-
-  function updateLanterns(L, t, py) {
-    const top = py + CAM_UP + 85;
-    L.list.forEach((l, i) => {
-      const a = t - l.delay;
-      const D = L.dummy;
-      if (a < 0) {
-        D.position.set(l.x, -999, l.z);
-        D.scale.setScalar(0.0001);
-        D.updateMatrix();
-        L.mesh.setMatrixAt(i, D.matrix);
-        L.halo.alp[i] = 0;
-        L.halo.siz[i] = 0;
-        return;
-      }
-      const ease = Math.min(1, a / 3.5);
-      const y = l.y0 + a * l.speed * (0.45 + 0.55 * ease);
-      const px = l.x + Math.sin(a * 0.35 + l.ph) * 2.6 + a * 0.5;
-      const pz = l.z + Math.cos(a * 0.3 + l.ph) * 2.2;
-      const grow = smooth(a / 1.2);
-      const fade = Math.min(1, Math.max(0, (top - y) / 14));
-      const sc = l.s * grow * fade;
-      D.position.set(px, y, pz);
-      D.rotation.set(
-        Math.sin(a * 0.8 + l.ph) * 0.07,
-        a * l.spin,
-        Math.cos(a * 0.7 + l.ph) * 0.07,
-      );
-      D.scale.set(sc, sc, sc);
-      D.updateMatrix();
-      L.mesh.setMatrixAt(i, D.matrix);
-      const fl =
-        0.82 + 0.18 * Math.sin(t * 7 + l.ph * 3) * Math.sin(t * 3.1 + l.ph);
-      const h = L.halo;
-      h.pos[i * 3] = px;
-      h.pos[i * 3 + 1] = y - 0.1 * sc;
-      h.pos[i * 3 + 2] = pz;
-      h.col[i * 3] = 1;
-      h.col[i * 3 + 1] = 0.66 * l.tint[1] + 0.2;
-      h.col[i * 3 + 2] = 0.32 * l.tint[2] + 0.05;
-      h.alp[i] = 0.5 * fl * fade * grow;
-      h.siz[i] = 7.5 * l.s * fade * grow;
-    });
-    L.mesh.instanceMatrix.needsUpdate = true;
-    const h = L.halo;
-    h.geo.attributes.position.needsUpdate = true;
-    h.geo.attributes.aColor.needsUpdate = true;
-    h.geo.attributes.aSize.needsUpdate = true;
-    h.geo.attributes.aAlpha.needsUpdate = true;
+    if (type === "peony" || type === "ring")
+      shell(fx, cx, cy, cz, Math.round(46 * m), 20, 0.1, d1, d2, 1.7, 3, 2.6, 1.0, 0); /* 심 : 속에 다른 색 꽃 */
   }
 
   /* ------------------------------------------------------------------
@@ -888,14 +914,34 @@ export function initNewYear(ctx) {
     while (picks.length < 5)
       picks.push(DEFAULT_WISHES[picks.length % DEFAULT_WISHES.length]);
     const k = picks.map((w, i) => registerWish(w, i));
+    /* 계획된 순서(막) : 개막 → 소원 → 절정 → 대단원. 박자에 맞춰 도착하므로 시각은 대략이다. */
     return [
-      { t: 2, s: k[0] },
-      { t: 5.5, s: k[1] },
-      { t: 9, s: k[2] },
-      { t: 12.5, s: "sheep" },
-      { t: 16, s: k[3] },
-      { t: 19.5, s: k[4] },
-      { t: 26, s: "year" },
+      /* 1막 개막 : 차분하게 */
+      { t: 0.6, k: "single", type: "peony", u: 0, h: 10 },
+      { t: 1.8, k: "pair", a: "chrysanthemum", b: "chrysanthemum", pal: 0 },
+      { t: 3.2, k: "shape", s: k[0], sib: ["peony", "peony"] },
+      { t: 5.2, k: "pair", a: "spiral", b: "spiral", pal: 2 },
+      { t: 6.4, k: "shape", s: k[1], sib: ["ring", "ring"] },
+      { t: 8.4, k: "wave", d: 1 },
+      /* 2막 소원 */
+      { t: 10.6, k: "shape", s: k[2], sib: ["willow", "willow"] },
+      { t: 12.8, k: "pair", a: "palm", b: "horsetail", pal: 4 },
+      { t: 14.0, k: "shape", s: "star", sib: ["colorshift", "colorshift"] },
+      { t: 16.0, k: "wave", d: -1 },
+      { t: 18.0, k: "shape", s: k[3], sib: ["chrysanthemum", "chrysanthemum"] },
+      { t: 20.0, k: "pair", a: "comet", b: "crackle", pal: 1 },
+      /* 3막 절정 */
+      { t: 21.6, k: "shape", s: k[4], sib: ["double", "double"] },
+      { t: 23.6, k: "volley", kinds: ["spiral", "colorshift", "waterfall", "colorshift", "spiral"] },
+      { t: 25.2, k: "shape", s: "heart", sib: ["ring", "ring"] },
+      { t: 27.0, k: "wave", d: 1 },
+      { t: 28.4, k: "cake", c: -0.5 },
+      { t: 28.4, k: "cake", c: 0.5 },
+      { t: 29.2, k: "single", type: "mine", u: 0, h: 12 },
+      /* 4막 새해 숫자 → 대단원 */
+      { t: 30.0, k: "shape", s: "year", sib: ["chrysanthemum", "chrysanthemum"] },
+      { t: 33.0, k: "volley", kinds: ["comet", "chrysanthemum", "strobe", "chrysanthemum", "horsetail"] },
+      { t: 34.2, k: "wave", d: -1 },
     ];
   }
 
@@ -904,16 +950,20 @@ export function initNewYear(ctx) {
     showT = 0;
     elCount.classList.remove("on"); /* 카운트다운 숫자는 0에서 바로 사라진다 */
     setMsg("새해 복 많이 받으세요", 1000);
-    sfxFinale();
+    const music = musicStart();
 
     const low = getQuality() >= 2;
     const fwd = new THREE.Vector3();
     camera.getWorldDirection(fwd);
+    /* 연등이 모여 있는 정상 쪽을 바라보게 한다 (너무 가까우면 지금 보던 방향) */
+    const camp = getCamp();
+    const cdx = camp.x - player.pos.x,
+      cdz = camp.z - player.pos.z;
+    if (Math.hypot(cdx, cdz) > 30) fwd.set(cdx, 0, cdz);
     fwd.y = 0;
     fwd.normalize();
     sys = {
-      fx: makeFx(low ? 5200 : 12000),
-      L: makeLanterns(low ? 70 : 150),
+      fx: makeFx(low ? 6000 : 26000),
       q: low ? 0.6 : 1,
       fwd,
       right: new THREE.Vector3(-fwd.z, 0, fwd.x),
@@ -927,13 +977,20 @@ export function initNewYear(ctx) {
       high: new THREE.Vector3(),
       rockets: [],
       nextRocket: 1.2,
+      nextSheep: 4,
+      beat: music ? music.beat : 0.5,
+      off: music ? music.offset : 0,
+      music,
+      volleys: [21.5, 23.2, 24.8, 32],
+      waves: [{ t: 7, d: 1 }, { t: 14.8, d: -1 }, { t: 24, d: 1 }, { t: 30, d: -1 }],
+      gerbAcc: 0,
+      gerbs: low ? [] : [-62, -31, 0, 31, 62],
+      sheepSide: 1,
       script: buildScript(),
       finale: false,
       fovBase: camera.fov,
     };
     scene.add(sys.fx.g.pts);
-    scene.add(sys.L.mesh);
-    scene.add(sys.L.halo.pts);
     sys.look.copy(sys.lookStart);
   }
 
@@ -942,13 +999,8 @@ export function initNewYear(ctx) {
     scene.remove(sys.fx.g.pts);
     sys.fx.g.geo.dispose();
     sys.fx.g.mat.dispose();
-    scene.remove(sys.L.mesh);
-    sys.L.geo.dispose();
-    sys.L.mat.dispose();
-    sys.L.mesh.dispose();
-    scene.remove(sys.L.halo.pts);
-    sys.L.halo.geo.dispose();
-    sys.L.halo.mat.dispose();
+    musicStop();
+    if (setSkyFly) setSkyFly(0);
     if (camera.fov !== sys.fovBase) {
       camera.fov = sys.fovBase;
       camera.updateProjectionMatrix();
@@ -956,7 +1008,44 @@ export function initNewYear(ctx) {
     sys = null;
   }
 
-  function launchShape(name) {
+  /* 로켓이 가장 가까운 박자에 정확히 도착하도록 속도를 맞춰서 발사 목록에 넣는다 */
+  function pushRocket(r) {
+    const beat = sys.beat;
+    const dly = r.delay || 0;
+    const travel = (r.ty - r.y) / r.vy;
+    const arrive = showT + dly + travel;
+    const off = sys.off || 0;
+    const snapped = Math.max(off + Math.ceil((arrive - off) / beat - 1e-6) * beat, showT + dly + 0.5);
+    r.vy = (r.ty - r.y) / (snapped - showT - dly);
+    sys.rockets.push(r);
+  }
+
+  /* 물결 폭죽 : 한 줄로 늘어선 불꽃이 파도처럼 차례로 터지며 높낮이가 출렁인다 (색도 한 줄로 이어진다) */
+  function launchWave(dir) {
+    const n = 9,
+      d = rr(118, 138),
+      y0 = player.pos.y - 8,
+      p0 = (Math.random() * PAL.length) | 0,
+      ph = rr(0, 6.28);
+    for (let i = 0; i < n; i++) {
+      const u = (i / (n - 1)) * 2 - 1;
+      const side = dir * u * 0.85 * d;
+      const ty = player.pos.y + CAM_UP - 6 + 11 * Math.sin(i * 0.95 + ph);
+      pushRocket({
+        x: player.pos.x + sys.fwd.x * d + sys.right.x * side,
+        z: player.pos.z + sys.fwd.z * d + sys.right.z * side,
+        y: y0,
+        vy: 110,
+        ty,
+        type: i % 3 === 1 ? "chrysanthemum" : "peony",
+        pal: p0 + (i >> 1),
+        delay: i * sys.beat * 0.5,
+        tt: 0,
+      });
+    }
+  }
+
+  function launchShape(name, sib) {
     const d = rr(135, 150);
     const side = rr(-0.1, 0.1) * d;
     const x = player.pos.x + sys.fwd.x * d + sys.right.x * side;
@@ -964,7 +1053,8 @@ export function initNewYear(ctx) {
     const y0 = player.pos.y - 8;
     const ty = player.pos.y + CAM_UP + 16 + rr(-2, 4);
     const vy = 150;
-    sys.rockets.push({ x, z, y: y0, vy, ty, type: name, tt: 0 });
+    const p0 = (Math.random() * PAL.length) | 0;
+    pushRocket({ x, z, y: y0, vy, ty, type: name, tt: 0 });
     /* 같은 순간에 양옆에서 일반 불꽃이 함께 터지도록 도착 시간을 맞춘다 */
     const T = (ty - y0) / vy;
     const kinds = ["peony", "ring", "willow", "double"];
@@ -972,13 +1062,86 @@ export function initNewYear(ctx) {
       const dd = rr(120, 170);
       const sd = sg * rr(0.42, 0.8) * dd;
       const ty2 = player.pos.y + CAM_UP + rr(-4, 34);
-      sys.rockets.push({
+      pushRocket({
         x: player.pos.x + sys.fwd.x * dd + sys.right.x * sd,
         z: player.pos.z + sys.fwd.z * dd + sys.right.z * sd,
         y: y0,
         vy: (ty2 - y0) / T,
         ty: ty2,
-        type: kinds[(Math.random() * kinds.length) | 0],
+        type: sib ? sib[sg < 0 ? 0 : 1] : kinds[(Math.random() * kinds.length) | 0],
+        pal: sib ? p0 + (sg < 0 ? 0 : 3) : undefined,
+        tt: 0,
+      });
+    });
+  }
+  /* 케이크 : 발사관 다발에서 작은 불꽃이 연달아 쏘아 올라간다 */
+  function launchCake(c) {
+    const d = 135, c0 = (c === undefined ? rr(-0.7, 0.7) : c) * d, p0 = (Math.random() * PAL.length) | 0;
+    for (let i = 0; i < 8; i++) {
+      const side = c0 + (i - 3.5) * 5;
+      pushRocket({
+        x: player.pos.x + sys.fwd.x * d + sys.right.x * side,
+        z: player.pos.z + sys.fwd.z * d + sys.right.z * side,
+        y: player.pos.y - 8,
+        vy: 95,
+        ty: player.pos.y + CAM_UP + rr(-4, 14),
+        type: "peony",
+        pal: p0 + i,
+        delay: i * sys.beat * 0.25,
+        tt: 0,
+      });
+    }
+  }
+  /* 하나 : 가운데(u=0)에서 좌우(±1)로 얼마나 벌어지는지, h = 높이 */
+  function launchSingle(type, u, h, pal) {
+    const d = 140;
+    const side = u * 0.8 * d;
+    pushRocket({
+      x: player.pos.x + sys.fwd.x * d + sys.right.x * side,
+      z: player.pos.z + sys.fwd.z * d + sys.right.z * side,
+      y: player.pos.y - 8,
+      vy: 85,
+      ty: player.pos.y + CAM_UP + h,
+      type,
+      pal,
+      tt: 0,
+    });
+  }
+  /* 좌우 대칭 한 쌍 : 같은 순간 양쪽에서 같은 높이로 */
+  function launchPair(a, b, pal) {
+    const T = 1.1;
+    const y0 = player.pos.y - 8;
+    const h = rr(8, 20);
+    [-1, 1].forEach((sg) => {
+      const d = 135;
+      const side = sg * 0.62 * d;
+      pushRocket({
+        x: player.pos.x + sys.fwd.x * d + sys.right.x * side,
+        z: player.pos.z + sys.fwd.z * d + sys.right.z * side,
+        y: y0,
+        vy: (player.pos.y + CAM_UP + h - y0) / T,
+        ty: player.pos.y + CAM_UP + h,
+        type: sg < 0 ? a : b,
+        pal: pal + (sg < 0 ? 0 : 3),
+        tt: 0,
+      });
+    });
+  }
+  /* 일제 사격 : 정해진 종류 5발이 부채꼴로 같은 순간 터진다 */
+  function launchVolley(kinds) {
+    const y0 = player.pos.y - 8, T = 1.3, p0 = (Math.random() * PAL.length) | 0;
+    kinds.forEach((type, k) => {
+      const d = 135;
+      const u = (k / (kinds.length - 1)) * 2 - 1;
+      const ty = player.pos.y + CAM_UP + 22 - Math.abs(u) * 14;
+      pushRocket({
+        x: player.pos.x + sys.fwd.x * d + sys.right.x * u * 0.8 * d,
+        z: player.pos.z + sys.fwd.z * d + sys.right.z * u * 0.8 * d,
+        y: y0,
+        vy: (ty - y0) / T,
+        ty,
+        type,
+        pal: p0 + k,
         tt: 0,
       });
     });
@@ -989,8 +1152,8 @@ export function initNewYear(ctx) {
     const x = player.pos.x + sys.fwd.x * d + sys.right.x * side;
     const z = player.pos.z + sys.fwd.z * d + sys.right.z * side;
     const ty = player.pos.y + CAM_UP + rr(-6, 42);
-    const r = ["peony", "peony", "ring", "willow", "willow", "double"];
-    sys.rockets.push({
+    const r = ["peony", "chrysanthemum", "chrysanthemum", "palm", "palm", "crackle", "waterfall", "colorshift", "colorshift", "ring", "willow", "double", "spiral", "comet", "strobe", "horsetail", "mine"];
+    pushRocket({
       x,
       z,
       y: player.pos.y - 8,
@@ -1006,25 +1169,41 @@ export function initNewYear(ctx) {
     showT += dt;
     const t = showT;
 
-    /* 모양 불꽃은 정해 둔 순서로 : 소원 글자 → 양 → 소원 글자 → 새해 숫자 */
-    while (S.script.length && t >= S.script[0].t)
-      launchShape(S.script.shift().s);
-    /* 모양이 또렷하게 보이도록 그 앞뒤로는 일반 불꽃을 쉬고, 마지막에 한꺼번에 터뜨린다 */
-    const randomOk = true;
-    if (t < SHOW_SECS - 3 && randomOk) {
-      S.nextRocket -= dt;
-      if (S.nextRocket <= 0) {
-        const fin = t > 22 && t < 26;
-        const n = fin ? 2 : 1;
-        for (let k = 0; k < n; k++) launchRocket();
-        S.nextRocket = fin ? rr(0.2, 0.4) : rr(0.7, 1.3);
-      }
+    /* 계획표대로 : 시각이 된 항목을 차례로 실행한다 */
+    while (S.script.length && t >= S.script[0].t) {
+      const ev = S.script.shift();
+      if (ev.k === "shape") launchShape(ev.s, ev.sib);
+      else if (ev.k === "single") launchSingle(ev.type, ev.u, ev.h, ev.pal);
+      else if (ev.k === "pair") launchPair(ev.a, ev.b, ev.pal);
+      else if (ev.k === "wave") launchWave(ev.d);
+      else if (ev.k === "volley") launchVolley(ev.kinds);
+      else if (ev.k === "cake") launchCake(ev.c);
+    }
+    /* 지상 분수 : 지평선 쪽에서 금빛 불씨가 솟아 무대를 밝힌다 (연출 후반) */
+    if (S.gerbs.length && t > 20 && t < SHOW_SECS - 4) {
+      S.gerbAcc += dt * 150;
+      const per = Math.floor(S.gerbAcc);
+      S.gerbAcc -= per;
+      const dd = 108;
+      S.gerbs.forEach((off) => {
+        const gx = player.pos.x + S.fwd.x * dd + S.right.x * off;
+        const gz = player.pos.z + S.fwd.z * dd + S.right.z * off;
+        const gy = floorAt(gx, gz) + 0.6;
+        for (let k = 0; k < per; k++) {
+          S.fx.emit(1, gx, gy, gz, rr(-4, 4), rr(22, 34), rr(-4, 4), rr(0.9, 1.5), 0.85,
+            [1, 0.82, 0.45], [0.9, 0.3, 0.05], 0.4, 16, 0);
+        }
+      });
     }
     /* 로켓 상승 + 불씨 꼬리 */
     const warm = [1, 0.78, 0.4],
       dark = [0.9, 0.3, 0.05];
     for (let i = S.rockets.length - 1; i >= 0; i--) {
       const r = S.rockets[i];
+      if (r.delay > 0) {
+        r.delay -= dt; /* 물결 : 차례로 늦게 출발 */
+        continue;
+      }
       r.y += r.vy * dt;
       r.tt -= dt;
       S.fx.emit(
@@ -1061,14 +1240,14 @@ export function initNewYear(ctx) {
         );
       }
       if (r.y >= r.ty) {
+        forcedPal = r.pal === undefined ? -1 : r.pal;
         burst(S.fx, r.x, r.y, r.z, r.type, S.q);
+        forcedPal = -1;
         S.rockets.splice(i, 1);
       }
     }
     S.fx.step(dt, t);
     S.fx.g.mat.uniforms.uPx.value = pxScale();
-    updateLanterns(S.L, t, player.pos.y);
-    S.L.halo.mat.uniforms.uPx.value = S.fx.g.mat.uniforms.uPx.value;
   }
 
   const elApp = document.getElementById("app");
@@ -1166,7 +1345,8 @@ export function initNewYear(ctx) {
           ":" +
           pad(Math.floor(s / 60) % 60) +
           ":" +
-          pad(s % 60);
+          pad(s % 60) +
+          "\n🔊 소리를 켜고 감상하세요";
       } else {
         elPill.hidden = true;
       }
@@ -1174,6 +1354,14 @@ export function initNewYear(ctx) {
       if (phase !== "show") return;
 
       stepShow(dt);
+
+      /* 모여 있던 풍등이 사방으로 흩어져 날아간다 (끝나면 제자리로 돌아온다) */
+      if (setSkyFly)
+        setSkyFly(
+          showT <= SHOW_SECS
+            ? smooth((showT - 1) / (SHOW_SECS - 4))
+            : 1 - smooth((showT - SHOW_SECS) / RETURN_SECS),
+        );
 
       /* 밤하늘 : 연출 동안 완전한 밤으로, 끝나면 원래대로 */
       if (!isBusy()) {
