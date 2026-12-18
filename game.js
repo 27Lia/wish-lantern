@@ -4,27 +4,27 @@
    Three.js 3D winter village walking mini-game
    ========================================================= */
 
-import { loadLanterns, postLantern, validateWish, isConfigured } from './lanterns.js?v=20261217zo';
+import { loadLanterns, postLantern, validateWish, isConfigured } from './lanterns.js?v=20261217zq';
 import {
   audioInit, bell, sfxCollect, sfxStep, sfxJump, sfxFlip, sfxIgnite, sfxFinale,
   isMuted, setMuted, audioSuspend, audioResume, musicNewYear, musicStop, musicPreload
-} from './audio.js?v=20261217zo';
+} from './audio.js?v=20261217zq';
 
-import { cardCanvas, buildWishCard, wrapBalanced, getCardUrl, clearCardUrl, DEFAULT_WISH } from './card.js?v=20261217zo';
-import { createBgm } from './bgm.js?v=20261217zo';
-import { getStyle, makePaperTexture } from './lantern-style.js?v=20261217zo';
-import { initCraft } from './craft.js?v=20261217zo';
-import { initShare } from './share.js?v=20261217zo';
-import { createSheep } from './sheep.js?v=20261217zo';
-import { initNewYear } from './newyear.js?v=20261217zo';
-import { createLambs } from './lambs.js?v=20261217zo';
-import { buildProps } from './props.js?v=20261217zo';
+import { cardCanvas, buildWishCard, wrapBalanced, getCardUrl, clearCardUrl, DEFAULT_WISH } from './card.js?v=20261217zq';
+import { createBgm } from './bgm.js?v=20261217zq';
+import { getStyle, makePaperTexture } from './lantern-style.js?v=20261217zq';
+import { initCraft } from './craft.js?v=20261217zq';
+import { initShare } from './share.js?v=20261217zq';
+import { createSheep } from './sheep.js?v=20261217zq';
+import { initNewYear } from './newyear.js?v=20261217zq';
+import { createLambs } from './lambs.js?v=20261217zq';
+import { buildProps } from './props.js?v=20261217zq';
 import {
   clamp, lerp, smooth, easeInOut, rnd, rndRange, STREAM_Z, STREAM_HALF, pathX, groundHeightBase, groundHeight,
   BX, BZ, BRIDGE_LEN, BRIDGE_W, BY, CABIN_Z, CABIN_X, CAMP_Z, CAMP_X, CAMP_GY, START_Z, START_X,
   BOARD_Z, BOARD_OFF, BOARD_X, BOARD_GY, BOARD_RADIUS, BOARD_YAW, MOVE_SPEED, SNOW_Z, SNOW_X, CABIN_GY,
   onBridge, floorAt
-} from './world.js?v=20261217zo';
+} from './world.js?v=20261217zq';
 
 const SOURCES = [
   './vendor/three.module.min.js',   /* r170 최소화(≈0.7MB) → 실패 시 원본 */
