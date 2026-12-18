@@ -2416,7 +2416,6 @@ function openWish() {
   camPitch = 0.26;
   elWishInput.value = '';
   elWishCount.textContent = '0/40';
-  document.querySelectorAll('#wishChips .chip').forEach((c) => c.classList.remove('on'));
   elWishOverlay.hidden = false;
   /* 키보드가 있는 기기에서만 입력창에 바로 포커스(터치 기기는 키보드가 불쑥 뜨는 걸 피함) */
   trapOpen(elWishOverlay, window.matchMedia && window.matchMedia('(hover:hover) and (pointer:fine)').matches ? elWishInput : null);
@@ -2986,19 +2985,10 @@ document.getElementById('startBtn').addEventListener('click', () => {
 /* ---------------- wish input UI ---------------- */
 function syncWishCount() {
   elWishCount.textContent = elWishInput.value.length + '/40';
-  document.querySelectorAll('#wishChips .chip').forEach((c) => {
-    c.classList.toggle('on', c.dataset.wish === elWishInput.value.trim());
-  });
 }
 elWishInput.addEventListener('input', syncWishCount);
 elWishInput.addEventListener('keydown', (e) => {
   if (e.key === 'Enter') { e.preventDefault(); elWishInput.blur(); startWishFlight(); }
-});
-document.querySelectorAll('#wishChips .chip').forEach((c) => {
-  c.addEventListener('click', () => {
-    elWishInput.value = c.dataset.wish;
-    syncWishCount();
-  });
 });
 elFlyBtn.addEventListener('click', () => startWishFlight());
 
