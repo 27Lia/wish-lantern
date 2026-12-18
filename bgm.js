@@ -4,7 +4,7 @@
    사운드 토글·탭 숨김과 연동: 음소거/숨김 → pause, 해제/복귀 → 이어서 재생.
    ========================================================= */
 
-const BGM_SRC = './bgm-wish-lantern.mp3?v=20261217zq';
+const BGM_SRC = './bgm-wish-lantern.mp3?v=20261218a';
 const BGM_VOLUME = 0.3;
 
 export function createBgm({ isMuted, isHidden }) {

@@ -39,6 +39,7 @@ async def main():
         await pg.route("**/rest/v1/wish_lanterns*", lambda r: r.abort() if r.request.method == "POST" else r.continue_())
         await pg.goto(f"http://127.0.0.1:{port}/index.html?q=3")
         await pg.wait_for_function("document.documentElement.dataset.ready==='1'", timeout=90000)
+        intro_vote = await pg.evaluate("(() => { const r = document.getElementById('introVote').getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height) }; })()")
         await pg.evaluate("document.getElementById('startBtn').click()"); await pg.wait_for_timeout(1500)  # 느린 렌더링에서도 안정적이게 직접 클릭
         check("로딩 완료·state=play", await pg.evaluate("window.__WW.state") == "play")
         pos = lambda: pg.evaluate("JSON.stringify(window.__WW.player.pos)")
@@ -63,6 +64,20 @@ async def main():
         check("음소거 시 BGM 정지", (await pg.evaluate("window.__WW.bgm()"))["paused"])
         await pg.evaluate("window.__WW.buildCard('스모크 테스트 소원')")
         check("카드 생성(card.js)", (await pg.evaluate("window.__WW.card()")).startswith("data:image/"))
+        # --- 첫선 부스 응원 버튼 (엔딩 증명서 + 시작 화면 배지) ---
+        votes = await pg.evaluate("""() => ['voteBtn', 'introVote'].map(id => {
+          const a = document.getElementById(id);
+          if (!a) return null;
+          return { id, tag: a.tagName, href: a.getAttribute('href'), target: a.getAttribute('target'),
+                   rel: (a.getAttribute('rel') || '').split(/\\s+/).sort().join(' '),
+                   inCard: !!a.closest('#cardOverlay'), inIntro: !!a.closest('#intro'), text: a.textContent.replace(/\\s+/g, ' ').trim() };
+        })""")
+        booth = "https://cheotseon.com/?booth=entry-mxpnkzfh-po8ir"
+        check("첫선 응원 버튼 2곳(증명서·시작 화면) · 공개 부스 링크 · 새 탭 · noopener",
+              all(v and v["tag"] == "A" and v["href"] == booth and v["target"] == "_blank"
+                  and v["rel"] == "noopener noreferrer" and "첫선에서 한 표 응원하기" in v["text"] for v in votes)
+              and votes[0]["inCard"] and votes[1]["inIntro"], str(votes))
+        check("첫선 응원 버튼 : 시작 화면 배지는 누르기 쉬운 크기", intro_vote["w"] > 120 and intro_vote["h"] >= 28, str(intro_vote))
         async with pg.expect_download(timeout=5000) as dl:
             await pg.evaluate("document.getElementById('saveBtn').click()")
         check("사진 저장 → 다운로드(share.js 연결)", (await dl.value).suggested_filename == "wish-lantern-card.jpg")
