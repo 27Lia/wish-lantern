@@ -179,23 +179,69 @@ export function sfxBoom(delay, power) {
   }
 }
 
-/* 새해 연출 음악 : 저작권 없는 곡(CC0)을 36초 길이로 잘라 쓴다.
-   곡의 박자(분석값 약 104BPM, 첫 박 0.277초)를 알려 줘서 불꽃이 박자에 맞춰 터지게 한다. */
-export const MUSIC_BPM = 104;
-const MUSIC_OFFSET = 0.277;
-const MUSIC_VOL = 0.75;
-let musicEl = null;
+/* 새해 연출 음악 : Liquid Flame (Of Far Different Nature, CC0) 앞 40초를 편집 없이 그대로 쓴다.
+   분석한 박자는 125BPM, 첫 박은 0초 근처이며 불꽃은 이 박자에 맞춰 터진다. */
+export const MUSIC_BPM = 125;
+const MUSIC_VOL = 0.9;
+const MUSIC_FIRST_BEAT = 0;     /* 파일의 첫 박 위치(초) */
+const DRUMS_URL = './newyear-liquid.mp3?v=20261217zo';
+let drumBuf = null, musicLoading = false;
+let musicNodes = null;
+let musicEl = null;   /* Web Audio 로 못 쓸 때의 대비용 */
+
+/* 연출 전에 미리 내려받아 디코딩해 둔다 (시작할 때 끊기지 않게) */
+export function musicPreload() {
+  if (musicLoading || drumBuf) return;
+  audioInit();
+  if (!actx) return;
+  musicLoading = true;
+  fetch(DRUMS_URL).then((r) => r.arrayBuffer())
+    .then((ab) => new Promise((res, rej) => actx.decodeAudioData(ab, res, rej)))
+    .then((b) => { drumBuf = b; }).catch(() => {});
+}
+
 export function musicNewYear() {
-  if (muted) return null;
+  audioInit();
+  const beat = 60 / MUSIC_BPM;
+  if (actx && drumBuf) {
+    const lead = 0.1;
+    const t0 = actx.currentTime + lead;
+    const master = actx.createGain();
+    master.gain.setValueAtTime(0.0001, t0);
+    master.gain.linearRampToValueAtTime(1, t0 + 0.4);
+    const mg = actx.createGain();   /* 음소거 전용 : 페이드 값과 따로 둬서 껐다 켜도 소리가 돌아온다 */
+    mg.gain.value = muted ? 0 : 1;
+    master.connect(mg); mg.connect(actx.destination);
+    const d = actx.createBufferSource();
+    d.buffer = drumBuf;
+    const g = actx.createGain();
+    g.gain.value = MUSIC_VOL;
+    d.connect(g); g.connect(master);
+    d.start(t0);
+    musicNodes = { master, mg, srcs: [d] };
+    return { beat, offset: lead + MUSIC_FIRST_BEAT, dur: 40 };
+  }
+  /* 아직 못 내려받았으면 일반 재생 */
   try {
-    musicEl = new Audio('./newyear-music.mp3?v=20261217m');
+    musicEl = new Audio(DRUMS_URL);
     musicEl.volume = MUSIC_VOL;
+    if (muted) return { beat, offset: MUSIC_FIRST_BEAT + 0.15, dur: 40 };
     const p = musicEl.play();
     if (p && typeof p.catch === 'function') p.catch(() => {});
   } catch (e) { musicEl = null; return null; }
-  return { beat: 60 / MUSIC_BPM, offset: MUSIC_OFFSET, dur: 38 };
+  return { beat, offset: MUSIC_FIRST_BEAT + 0.15, dur: 40 };
 }
 export function musicStop() {
+  if (musicNodes && actx) {
+    const n = musicNodes;
+    musicNodes = null;
+    try {
+      n.master.gain.cancelScheduledValues(actx.currentTime);
+      n.master.gain.setValueAtTime(n.master.gain.value, actx.currentTime);
+      n.master.gain.linearRampToValueAtTime(0.0001, actx.currentTime + 0.8);
+      n.srcs.forEach((s) => { try { s.stop(actx.currentTime + 0.9); } catch (e) { /* silent */ } });
+    } catch (e) { /* silent */ }
+  }
   const a = musicEl;
   if (!a) return;
   musicEl = null;
@@ -211,7 +257,14 @@ export function musicStop() {
 export function isMuted() { return muted; }
 export function setMuted(v) {
   muted = !!v;
-  if (musicEl && muted) { try { musicEl.pause(); } catch (e) { /* silent */ } }
+  if (musicEl) { try { if (muted) musicEl.pause(); else musicEl.play(); } catch (e) { /* silent */ } }
+  if (musicNodes && actx) {
+    try {
+      const gn = musicNodes.mg.gain;
+      gn.cancelScheduledValues(actx.currentTime);
+      gn.setValueAtTime(muted ? 0 : 1, actx.currentTime);
+    } catch (e) { /* silent */ }
+  }
   return muted;
 }
 /* 탭이 숨겨질 때 일시정지 / 돌아오면 재개 : 실제로 멈췄는지(true) 돌려준다 */
