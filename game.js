@@ -4,27 +4,27 @@
    Three.js 3D winter village walking mini-game
    ========================================================= */
 
-import { loadLanterns, postLantern, validateWish, isConfigured } from './lanterns.js?v=20261218b';
+import { loadLanterns, postLantern, validateWish, isConfigured } from './lanterns.js?v=20261218c';
 import {
   audioInit, bell, sfxCollect, sfxStep, sfxJump, sfxFlip, sfxIgnite, sfxFinale,
   isMuted, setMuted, audioSuspend, audioResume, musicNewYear, musicStop, musicPreload
-} from './audio.js?v=20261218b';
+} from './audio.js?v=20261218c';
 
-import { cardCanvas, buildWishCard, wrapBalanced, getCardUrl, clearCardUrl, DEFAULT_WISH } from './card.js?v=20261218b';
-import { createBgm } from './bgm.js?v=20261218b';
-import { getStyle, makePaperTexture } from './lantern-style.js?v=20261218b';
-import { initCraft } from './craft.js?v=20261218b';
-import { initShare } from './share.js?v=20261218b';
-import { createSheep } from './sheep.js?v=20261218b';
-import { initNewYear } from './newyear.js?v=20261218b';
-import { createLambs } from './lambs.js?v=20261218b';
-import { buildProps } from './props.js?v=20261218b';
+import { cardCanvas, buildWishCard, wrapBalanced, getCardUrl, clearCardUrl, DEFAULT_WISH } from './card.js?v=20261218c';
+import { createBgm } from './bgm.js?v=20261218c';
+import { getStyle, makePaperTexture } from './lantern-style.js?v=20261218c';
+import { initCraft } from './craft.js?v=20261218c';
+import { initShare } from './share.js?v=20261218c';
+import { createSheep } from './sheep.js?v=20261218c';
+import { initNewYear } from './newyear.js?v=20261218c';
+import { createLambs } from './lambs.js?v=20261218c';
+import { buildProps } from './props.js?v=20261218c';
 import {
   clamp, lerp, smooth, easeInOut, rnd, rndRange, STREAM_Z, STREAM_HALF, pathX, groundHeightBase, groundHeight,
   BX, BZ, BRIDGE_LEN, BRIDGE_W, BY, CABIN_Z, CABIN_X, CAMP_Z, CAMP_X, CAMP_GY, START_Z, START_X,
   BOARD_Z, BOARD_OFF, BOARD_X, BOARD_GY, BOARD_RADIUS, BOARD_YAW, MOVE_SPEED, SNOW_Z, SNOW_X, CABIN_GY,
   onBridge, floorAt
-} from './world.js?v=20261218b';
+} from './world.js?v=20261218c';
 
 const SOURCES = [
   './vendor/three.module.min.js',   /* r170 최소화(≈0.7MB) → 실패 시 원본 */
@@ -3010,11 +3010,61 @@ function beginGame(auto) {
   camYaw = START_CAM_YAW;
   if (!auto) showToast('불빛 5개를 모아 보세요');
 }
-/* 시작 버튼 하나로 첫선 공개 부스(새 탭)와 게임 시작을 함께 실행한다.
-   새 탭은 이 앵커(target=_blank, rel=noopener noreferrer)의 기본 동작으로
-   클릭 이벤트 안에서 동기적으로 열려 모바일/iOS Safari 팝업 차단에 걸리지 않는다.
-   유저가 부스에서 투표를 마치고 돌아오면 게임은 이미 시작된 상태다. */
-document.getElementById('startBtn').addEventListener('click', () => beginGame(false));
+/* ---------------- 시작 화면 버튼 (2단계) ----------------
+   1) '투표하고 게임하기!' : 첫선 공개 부스를 새 탭으로 열기만 하고 인트로는 그대로 둔다.
+   2) 새 탭에 다녀와서 돌아오면(visibilitychange visible · focus · pageshow)
+      같은 버튼이 '게임 시작'으로 바뀐다.
+   3) '게임 시작'을 누르면 beginGame() 으로 게임에 들어간다. */
+const BOOTH_URL = 'https://cheotseon.com/?booth=entry-mxpnkzfh-po8ir';
+const startBtn = document.getElementById('startBtn');
+let startStep = 'vote';        /* 'vote' = 투표하고 게임하기! / 'play' = 게임 시작 */
+let voteOpenedAt = 0;
+let leftForVote = false;       /* 투표 버튼을 누른 뒤 실제로 탭/창을 떠났는지 */
+let voteFallback = 0;          /* 새 탭이 뒤로 열리거나 차단돼 복귀 이벤트가 없을 때 대비 */
+
+function switchStartToPlay() {
+  if (startStep !== 'vote') return;
+  startStep = 'play';
+  clearTimeout(voteFallback);
+  startBtn.textContent = '게임 시작';
+  startBtn.setAttribute('aria-label', '게임 시작');
+  startBtn.title = '게임을 시작해요';
+}
+
+function onVoteLeave() {
+  if (startStep === 'vote' && voteOpenedAt) leftForVote = true;
+}
+
+function onReturnFromVote() {
+  if (startStep !== 'vote' || !voteOpenedAt) return;
+  /* 클릭 직후 같은 탭 안에서 생기는 포커스 이벤트는 무시 (복귀는 실제로 떠난 뒤에만) */
+  if (!leftForVote && performance.now() - voteOpenedAt < 600) return;
+  switchStartToPlay();
+}
+
+startBtn.addEventListener('click', () => {
+  if (startStep === 'vote') {
+    /* 새 탭은 클릭 이벤트 안에서 동기적으로 연다 (모바일/iOS Safari 팝업 차단 방지) */
+    voteOpenedAt = performance.now();
+    leftForVote = false;
+    try { window.open(BOOTH_URL, '_blank', 'noopener,noreferrer'); } catch (e) { /* silent */ }
+    if (document.hidden) leftForVote = true;
+    /* 새 탭이 뒤로 열려 원래 탭이 계속 보이면 복귀 이벤트가 없으니 잠시 뒤 전환 */
+    clearTimeout(voteFallback);
+    voteFallback = setTimeout(() => { if (!document.hidden) switchStartToPlay(); }, 1600);
+    return;
+  }
+  beginGame(false);
+});
+
+window.addEventListener('blur', onVoteLeave);
+window.addEventListener('pagehide', onVoteLeave);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) onVoteLeave();
+  else onReturnFromVote();
+});
+window.addEventListener('focus', onReturnFromVote);
+window.addEventListener('pageshow', () => { if (!document.hidden) onReturnFromVote(); });
 
 /* ---------------- wish input UI ---------------- */
 function syncWishCount() {

@@ -48,33 +48,48 @@ async def main():
           const r = b.getBoundingClientRect();
           const intro = document.getElementById('intro');
           return { tag: b.tagName, text: b.textContent.replace(/\\s+/g, ' ').trim(),
-                   href: b.getAttribute('href'), target: b.getAttribute('target'),
-                   rel: (b.getAttribute('rel') || '').split(/\\s+/).filter(Boolean).sort().join(' '),
                    w: Math.round(r.width), h: Math.round(r.height),
                    hasIntroVote: !!document.getElementById('introVote'),
                    controls: intro.querySelectorAll('a,button').length };
         }""")
         check("시작 화면 메인 버튼 하나 · 문구 '투표하고 게임하기!'",
-              start["text"] == "투표하고 게임하기!" and not start["hasIntroVote"] and start["controls"] == 1, str(start))
-        check("시작 버튼 = 첫선 공개 부스 링크 · 새 탭 · noopener",
-              start["href"] == booth and start["target"] == "_blank" and start["rel"] == "noopener noreferrer", str(start))
+              start["text"] == "투표하고 게임하기!" and not start["hasIntroVote"] and start["controls"] == 1
+              and start["tag"] == "BUTTON", str(start))
         check("시작 버튼 : 누르기 쉬운 크기", start["w"] > 200 and start["h"] >= 42, str(start))
-        # 버튼 클릭 → 새 탭(첫선 부스) + 원래 탭 게임 시작
+        hide = "h=>{Object.defineProperty(document,'hidden',{configurable:true,get:()=>h});document.dispatchEvent(new Event('visibilitychange'))}"
+        # (1) '투표하고 게임하기!' 클릭 → 새 탭(첫선 부스)만 열리고 인트로·버튼은 그대로
         async with pg.context.expect_page(timeout=15000) as pop_info:
             await pg.evaluate("document.getElementById('startBtn').click()")  # 느린 렌더링에서도 안정적이게 직접 클릭
+        early = await pg.evaluate("({ text: document.getElementById('startBtn').textContent.trim(), state: window.__WW.state, introHidden: document.getElementById('intro').hidden })")
+        check("첫 클릭 → 게임은 시작되지 않고 인트로·'투표하고 게임하기!' 유지",
+              early == {"text": "투표하고 게임하기!", "state": "intro", "introHidden": False}, str(early))
         pop = await pop_info.value
+        await pg.evaluate(hide, True)  # 새 탭으로 나간 상태
+        await pg.wait_for_timeout(150)
+        mid = await pg.evaluate("document.getElementById('startBtn').textContent.trim()")
+        check("새 탭에 있는 동안에는 버튼 그대로('투표하고 게임하기!')", mid == "투표하고 게임하기!", mid)
         await pop.wait_for_load_state()
         popup_url = pop.url
-        check("시작 버튼 클릭 → 새 탭으로 첫선 공개 부스 열림", popup_url == booth, popup_url)
+        check("'투표하고 게임하기!' 클릭 → 새 탭으로 첫선 공개 부스 열림", popup_url == booth, popup_url)
         await pop.close()
+        # (2) 새 탭에서 돌아오면(visible) 같은 버튼이 '게임 시작'으로 전환
+        await pg.evaluate(hide, False); await pg.wait_for_timeout(200)
+        back = await pg.evaluate("({ text: document.getElementById('startBtn').textContent.trim(), state: window.__WW.state, introHidden: document.getElementById('intro').hidden })")
+        check("복귀(visibilitychange visible) → 버튼이 '게임 시작'으로 전환 · 인트로 유지",
+              back == {"text": "게임 시작", "state": "intro", "introHidden": False}, str(back))
+        # (3) '게임 시작' 클릭 → 게임 진입, 새 탭 없음
+        new_pages = []
+        pg.context.on("page", lambda p: new_pages.append(p))
+        await pg.evaluate("document.getElementById('startBtn').click()")
         await pg.wait_for_timeout(1500)
-        check("로딩 완료·state=play", await pg.evaluate("window.__WW.state") == "play")
-        check("시작 버튼 클릭과 동시에 인트로 닫힘", await pg.evaluate("document.getElementById('intro').hidden") is True)
+        check("'게임 시작' 클릭 → 게임 진입(state=play) · 새 탭 없음",
+              await pg.evaluate("window.__WW.state") == "play"
+              and await pg.evaluate("document.getElementById('intro').hidden") is True
+              and not new_pages, str(new_pages))
         pos = lambda: pg.evaluate("JSON.stringify(window.__WW.player.pos)")
         await pg.evaluate("window.__WW.setInput(0,1)"); a = await pos(); await pg.wait_for_timeout(1200); c = await pos()
         check("조이스틱 이동", a != c)
         await pg.evaluate("window.__WW.setInput(0,1)")
-        hide = "h=>{Object.defineProperty(document,'hidden',{configurable:true,get:()=>h});document.dispatchEvent(new Event('visibilitychange'))}"
         await pg.evaluate(hide, True); a = await pos(); await pg.wait_for_timeout(1000); c = await pos()
         check("탭 숨김 중 정지", a == c)
         await pg.evaluate(hide, False); a = await pos(); await pg.wait_for_timeout(1000); c = await pos()
