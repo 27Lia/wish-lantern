@@ -10,13 +10,13 @@
    - 연결이 실패하거나 차단돼도 조용히 싱글플레이로 돌아간다 (예외를 밖으로 던지지 않음)
    ========================================================= */
 
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './lanterns.js?v=20261219a';
-import { createSheep } from './sheep.js?v=20261219a';
-import { COLORS, TASSELS, PATTERNS, makePaperTexture, getStyle } from './lantern-style.js?v=20261219a';
-import { clamp, lerp, easeInOut, smooth } from './world.js?v=20261219a';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './lanterns.js?v=20261219b';
+import { createSheep } from './sheep.js?v=20261219b';
+import { COLORS, TASSELS, PATTERNS, makePaperTexture, getStyle } from './lantern-style.js?v=20261219b';
+import { clamp, lerp, easeInOut, smooth } from './world.js?v=20261219b';
 
 export const MP_CHANNEL = 'wish-lantern-village-1';
-const VENDOR_URL = './vendor/supabase-js.bundle.mjs?v=20261219a';
+const VENDOR_URL = './vendor/supabase-js.bundle.mjs?v=20261219b';
 
 const SEND_INTERVAL = 0.1;       /* 10Hz */
 const REACT_SEC = 3.2;           /* 말풍선이 머리 위에 머무는 시간 */
@@ -662,9 +662,10 @@ export function initMultiplayer(opts) {
     }
     prevSample = { x, y, z, rot, moving };
     if (changed) dirty = true;
-    /* 실제 시간 기준 100ms 간격(10Hz) : 프레임률이 낮은 기기에서도 간격이 늘어지지 않게 */
+    /* 실제 시간 기준 100ms 간격(10Hz) : 프레임률이 낮은 기기에서도 간격이 늘어지지 않게
+       새 양이 들어오면(forceSend) 멈춰 있어도 내 위치를 바로 한 번 보내 준다 */
     const now = nowMs();
-    if (dirty && (forceSend || now - lastSendMs >= SEND_INTERVAL * 1000)) {
+    if ((dirty || forceSend) && (forceSend || now - lastSendMs >= SEND_INTERVAL * 1000)) {
       send('pos', { id: myId, n: myName, x: r2(x), y: r2(y), z: r2(z), r: r3(rot), m: moving ? 1 : 0 });
       stats.sentPos++;
       dirty = false;
