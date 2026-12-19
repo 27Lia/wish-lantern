@@ -10,13 +10,13 @@
    - 연결이 실패하거나 차단돼도 조용히 싱글플레이로 돌아간다 (예외를 밖으로 던지지 않음)
    ========================================================= */
 
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './lanterns.js?v=20261219c';
-import { createSheep } from './sheep.js?v=20261219c';
-import { COLORS, TASSELS, PATTERNS, makePaperTexture, getStyle } from './lantern-style.js?v=20261219c';
-import { clamp, lerp, easeInOut, smooth } from './world.js?v=20261219c';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './lanterns.js?v=20261219d';
+import { createSheep } from './sheep.js?v=20261219d';
+import { COLORS, TASSELS, PATTERNS, makePaperTexture, getStyle } from './lantern-style.js?v=20261219d';
+import { clamp, lerp, easeInOut, smooth } from './world.js?v=20261219d';
 
 export const MP_CHANNEL = 'wish-lantern-village-1';
-const VENDOR_URL = './vendor/supabase-js.bundle.mjs?v=20261219c';
+const VENDOR_URL = './vendor/supabase-js.bundle.mjs?v=20261219d';
 
 const SEND_INTERVAL = 0.1;       /* 10Hz */
 const REACT_SEC = 3.2;           /* 말풍선이 머리 위에 머무는 시간 */
@@ -338,11 +338,15 @@ export function initMultiplayer(opts) {
       const nm = cleanName(d.n);
       if (nm && nm !== r.name) { r.name = nm; refreshNameLabel(r, nm); }
     }
-    r.target.set(
-      num(d.x, -70, 70, r.target.x),
-      num(d.y, -30, 60, r.target.y),
-      num(d.z, -70, 70, r.target.z)
-    );
+    const nx = num(d.x, -70, 70, r.target.x);
+    const ny = num(d.y, -30, 60, r.target.y);
+    const nz = num(d.z, -70, 70, r.target.z);
+    /* 순간이동·급가속(5m 이상)은 보간하지 않고 바로 스냅한다 */
+    const cur = r.s.root.position;
+    if (Math.hypot(nx - cur.x, ny - cur.y, nz - cur.z) >= 5) {
+      cur.set(nx, ny, nz);
+    }
+    r.target.set(nx, ny, nz);
     r.targetRot = num(d.r, -1000, 1000, r.targetRot);
     r.moving = !!d.m;
     r.lastSeen = performance.now();
@@ -623,6 +627,8 @@ export function initMultiplayer(opts) {
 
   /* ---------- 매 프레임 ---------- */
   function animRemote(r, dt) {
+    /* 탭 전환에서 돌아오면 dt가 크게 들어와 위치가 튀므로 상한을 둔다 */
+    dt = Math.min(dt, 0.05);
     const s = r.s;
     const moving = r.moving;
     r.animT += dt * (moving ? 11.8 : 2.0);
@@ -710,6 +716,33 @@ export function initMultiplayer(opts) {
       bubbles: localBubble && localBubble.sprite.visible ? localBubble.key : '',
       stats: { sentPos: stats.sentPos, sentReact: stats.sentReact, sentLantern: stats.sentLantern, sentWood: stats.sentWood, recv: stats.recv }
     };
+  }
+
+  /* 창 닫기·새로고침 시 Presence에서 즉시 빠지도록 (유령 인원 지연 감소 방지) */
+  function leaveNow() {
+    const ch = channel;
+    if (!ch) return;
+    channel = null;
+    joined = false;
+    try {
+      const p = ch.untrack();
+      if (p && typeof p.catch === 'function') p.catch(() => {});
+    } catch (e) { /* silent */ }
+    try {
+      if (client && typeof client.removeChannel === 'function') {
+        const p = client.removeChannel(ch);
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+      }
+    } catch (e) { /* silent */ }
+    onlineCount = 0;
+    onlineIds = new Set();
+    prevIds = new Set();
+    clearRemotes();
+    updateBadge();
+  }
+  if (typeof window !== 'undefined') {
+    window.addEventListener('pagehide', leaveNow);
+    window.addEventListener('beforeunload', leaveNow);
   }
 
   bindReactionButtons();

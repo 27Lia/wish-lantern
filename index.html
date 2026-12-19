@@ -304,7 +304,7 @@
   /* 카운트다운·새해 연출 동안은 방해되는 화면 요소(나침반·말풍선·조이스틱·점프·불빛 주머니·모두의 등불·상호작용 버튼)를 숨기고 소리 버튼만 남긴다 */
   #app.nyfocus #compass, #app.nyfocus #bubble,
   #app.nyfocus .footnote, #app.nyfocus #joy, #app.nyfocus #jump, #app.nyfocus #pouchbar, #app.nyfocus #lanternBadge,
-  #app.nyfocus #sitPrompt, #app.nyfocus #campPrompt, #app.nyfocus #craftPrompt, #app.nyfocus #woodPrompt, #app.nyfocus #boardPrompt{
+  #app.nyfocus #sitPrompt, #app.nyfocus #campPrompt, #app.nyfocus #craftPrompt, #app.nyfocus #woodPrompt, #app.nyfocus #boardPrompt, #app.nyfocus #roastPrompt, #app.nyfocus #mailPrompt{
     opacity:0 !important;visibility:hidden !important;pointer-events:none !important;transition:opacity .5s ease;
   }
   #nyPill{
@@ -369,7 +369,7 @@
   #app.cinema #sitPrompt{opacity:0;visibility:hidden;pointer-events:none;}
 
   /* ------- 모닥불 · 오두막 상호작용 버튼 (게시판 버튼과 같은 모양) ------- */
-  #campPrompt,#craftPrompt,#woodPrompt{
+  #campPrompt,#craftPrompt,#woodPrompt,#roastPrompt,#mailPrompt{
     position:absolute;left:50%;bottom:calc(var(--safe-b) + 158px);z-index:14;
     transform:translate(-50%, 10px) scale(.94);
     display:flex;align-items:center;gap:7px;
@@ -381,14 +381,16 @@
   }
   #campPrompt{background:var(--orange);color:var(--cream);box-shadow:0 5px 0 var(--orange-d), 0 5px 0 3px var(--ink);}
   #woodPrompt{background:#8a5a34;color:var(--cream);box-shadow:0 5px 0 #5e3c21, 0 5px 0 3px var(--ink);}
-  #campPrompt.show,#craftPrompt.show,#woodPrompt.show{opacity:1;visibility:visible;pointer-events:auto;transform:translate(-50%,0) scale(1);}
-  #campPrompt:active,#craftPrompt:active,#woodPrompt:active{transform:translate(-50%,3px) scale(.99);}
-  #campPrompt .key,#craftPrompt .key,#woodPrompt .key{
+  #roastPrompt{background:#f6b79c;color:#3a1f16;box-shadow:0 5px 0 #c48266, 0 5px 0 3px var(--ink);}
+  #mailPrompt{background:#2f8f7a;color:var(--cream);box-shadow:0 5px 0 #1e6a58, 0 5px 0 3px var(--ink);}
+  #campPrompt.show,#craftPrompt.show,#woodPrompt.show,#roastPrompt.show,#mailPrompt.show{opacity:1;visibility:visible;pointer-events:auto;transform:translate(-50%,0) scale(1);}
+  #campPrompt:active,#craftPrompt:active,#woodPrompt:active,#roastPrompt:active,#mailPrompt:active{transform:translate(-50%,3px) scale(.99);}
+  #campPrompt .key,#craftPrompt .key,#woodPrompt .key,#roastPrompt .key,#mailPrompt .key{
     display:none;min-width:19px;height:19px;padding:0 4px;border-radius:6px;
     background:var(--green);color:var(--cream);border:2px solid var(--ink);
     font-size:10.5px;line-height:15px;text-align:center;letter-spacing:0;
   }
-  @media (hover:hover) and (pointer:fine){ #campPrompt .key,#craftPrompt .key,#woodPrompt .key{display:inline-block;} }
+  @media (hover:hover) and (pointer:fine){ #campPrompt .key,#craftPrompt .key,#woodPrompt .key,#roastPrompt .key,#mailPrompt .key{display:inline-block;} }
   /* 소원 버튼과 장작 버튼이 함께 뜨면 장작 버튼을 위로 쌓는다 */
   #app.nearcamp #woodPrompt{bottom:calc(var(--safe-b) + 214px);}
   #app.nearwood #sitPrompt{bottom:calc(var(--safe-b) + 214px);}
@@ -396,7 +398,42 @@
   #app.nearwood #toast{bottom:calc(var(--safe-b) + 214px);}
   #app.nearcamp #toast{bottom:calc(var(--safe-b) + 282px);}
   #app.nearcraft #toast{bottom:calc(var(--safe-b) + 214px);}
-  #app.cinema #campPrompt,#app.cinema #craftPrompt,#app.cinema #woodPrompt{opacity:0;visibility:hidden;pointer-events:none;}
+  #app.cinema #campPrompt,#app.cinema #craftPrompt,#app.cinema #woodPrompt,#app.cinema #roastPrompt,#app.cinema #mailPrompt{opacity:0;visibility:hidden;pointer-events:none;}
+
+  /* ---------------- 2027 행운 쪽지 (모달) ---------------- */
+  #luckOverlay{
+    position:absolute;inset:0;z-index:37;display:flex;align-items:flex-end;justify-content:center;
+    padding:calc(var(--safe-t) + 14px) 14px calc(var(--safe-b) + 14px);
+    background:rgba(36,32,30,.4);
+  }
+  .luck-sheet{
+    width:100%;max-width:400px;display:flex;flex-direction:column;gap:10px;
+    padding:26px 16px 18px;background:var(--cream);
+    animation:sheetUp .3s cubic-bezier(.2,.9,.25,1) both;
+  }
+  .luck-sheet .eyebrow{margin:0;font-size:10.5px;letter-spacing:.1em;font-weight:900;color:var(--green);}
+  .luck-note{
+    position:relative;padding:26px 18px 20px;border-radius:10px;
+    background:#FFF3D6;border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink);
+    transform:rotate(-1.2deg);
+  }
+  .luck-note::before{
+    content:"";position:absolute;left:50%;top:-11px;width:64px;height:20px;
+    transform:translateX(-50%) rotate(3deg);
+    background:rgba(240,100,56,.55);border:2px solid rgba(36,32,30,.35);
+  }
+  .luck-stamp{
+    position:absolute;right:10px;top:10px;padding:2px 6px;border-radius:5px;
+    border:2.5px solid #d9563f;color:#d9563f;font-size:10px;font-weight:900;letter-spacing:.04em;
+    transform:rotate(8deg);opacity:.85;font-variant-numeric:tabular-nums;
+  }
+  .luck-text{margin:0;font-size:19px;line-height:1.6;font-weight:900;letter-spacing:-.015em;color:var(--ink);word-break:keep-all;}
+  .luck-text.pop{animation:luckPop .32s cubic-bezier(.2,.9,.3,1.3) both;}
+  @keyframes luckPop{0%{opacity:0;transform:translateY(8px) rotate(-1deg);}100%{opacity:1;transform:none;}}
+  .luck-when{margin:14px 0 0;font-size:10.5px;font-weight:900;color:rgba(36,32,30,.5);letter-spacing:.02em;}
+  .luck-actions{display:grid;grid-template-columns:1.25fr 1fr;gap:8px;}
+  .luck-actions .btn{height:46px;font-size:13.5px;}
+  @media (min-width:820px){ #luckOverlay{align-items:center;} }
 
   /* ---------------- 오두막 : 소원 등불 꾸미기 (모달) ---------------- */
   #craftOverlay{
@@ -845,6 +882,26 @@
 
   <button id="woodPrompt" aria-label="모닥불에 장작 넣기"><span>🪵</span><span>장작 넣기</span><span class="key">F</span></button>
 
+  <button id="roastPrompt" aria-label="모닥불에 마시멜로 굽기"><span>🍡</span><span>마시멜로 굽기</span><span class="key">M</span></button>
+
+  <button id="mailPrompt" aria-label="2027 행운 쪽지 뽑기"><span>💌</span><span>2027 행운 쪽지 뽑기</span><span class="key">R</span></button>
+
+  <div id="luckOverlay" hidden role="dialog" aria-modal="true" aria-label="2027 행운 쪽지">
+    <div class="win luck-sheet">
+      <div class="tab">💌 2027 행운 쪽지</div>
+      <p class="eyebrow">새해 우체통 · 2027 정미년</p>
+      <div class="luck-note">
+        <span class="luck-stamp" aria-hidden="true">2027</span>
+        <p class="luck-text" id="luckText"></p>
+        <p class="luck-when" id="luckWhen"></p>
+      </div>
+      <div class="luck-actions">
+        <button id="luckAgain" class="btn primary">다른 쪽지 뽑기</button>
+        <button id="luckClose" class="btn ghost">닫기</button>
+      </div>
+    </div>
+  </div>
+
   <button id="craftPrompt" aria-label="오두막에서 등불 꾸미기"><span>🏠</span><span>오두막 들어가기 · 등불 꾸미기</span><span class="key">E</span></button>
 
   <div id="craftOverlay" hidden role="dialog" aria-modal="true" aria-label="소원 등불 꾸미기">
@@ -938,6 +995,6 @@
   </div>
 </div>
 
-<script type="module" src="./game.js?v=20261219c"></script>
+<script type="module" src="./game.js?v=20261219d"></script>
 </body>
 </html>

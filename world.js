@@ -22,12 +22,38 @@ export function groundHeightBase(x, z) {
   h += easeInOut(t) * 7.4;
   return h;
 }
-export function groundHeight(x, z) {
+function heightRaw(x, z) {
   let h = groundHeightBase(x, z);
   const sd = Math.abs(z - STREAM_Z);
   if (sd < STREAM_HALF) {
     const k = Math.cos((sd / STREAM_HALF) * Math.PI * 0.5);
     h -= 2.15 * k * k;
+  }
+  return h;
+}
+
+/* 얼어붙은 빙판 연못 (마을 오른쪽 빈터) : 안쪽을 평평하게 만들어 스케이트 존으로 쓴다 */
+export const POND_Z = 23;
+export const POND_X = pathX(POND_Z) + 8.6;
+export const POND_RX = 3.8;
+export const POND_RZ = 3.0;
+export const POND_GY = heightRaw(POND_X, POND_Z);
+export function inPond(x, z) {
+  const dx = (x - POND_X) / (POND_RX * 0.94), dz = (z - POND_Z) / (POND_RZ * 0.94);
+  return dx * dx + dz * dz < 1;
+}
+export function nearPond(x, z, margin) {
+  const dx = (x - POND_X) / (POND_RX + (margin || 0)), dz = (z - POND_Z) / (POND_RZ + (margin || 0));
+  return dx * dx + dz * dz < 1;
+}
+
+export function groundHeight(x, z) {
+  let h = heightRaw(x, z);
+  const dx = (x - POND_X) / POND_RX, dz = (z - POND_Z) / POND_RZ;
+  const d2 = dx * dx + dz * dz;
+  if (d2 < 1.5) {
+    const k = smooth((1.5 - d2) / 0.6);   /* 가장자리는 부드럽게, 안쪽은 평평하게 */
+    h = lerp(h, POND_GY, k);
   }
   return h;
 }

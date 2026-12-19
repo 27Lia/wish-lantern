@@ -184,7 +184,7 @@ export function sfxBoom(delay, power) {
 export const MUSIC_BPM = 125;
 const MUSIC_VOL = 0.9;
 const MUSIC_FIRST_BEAT = 0;     /* 파일의 첫 박 위치(초) */
-const DRUMS_URL = './newyear-liquid.mp3?v=20261219c';
+const DRUMS_URL = './newyear-liquid.mp3?v=20261219d';
 let drumBuf = null, musicLoading = false;
 let musicNodes = null;
 let musicEl = null;   /* Web Audio 로 못 쓸 때의 대비용 */
