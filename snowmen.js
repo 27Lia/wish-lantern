@@ -1,6 +1,6 @@
 /* 눈사람 전시장 : 사람들이 만든 눈사람(모자·목도리 색·꾸밈·단추·크기 숫자 5개)만 주고받는다. 글자는 받지 않는다.
    테이블이 없거나 네트워크가 막혀 있으면 조용히 실패하고, 내 눈사람은 내 기기에만 보인다. */
-import { SUPABASE_URL, SUPABASE_ANON_KEY, isConfigured, request, deviceId } from './lanterns.js?v=20261219j';
+import { SUPABASE_URL, SUPABASE_ANON_KEY, isConfigured, request, deviceId } from './lanterns.js?v=20261219k';
 
 const TABLE = 'snowmen';
 const int = (v, max) => Math.min(max, Math.max(0, Math.floor(Number(v) || 0)));

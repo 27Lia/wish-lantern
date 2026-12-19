@@ -4,30 +4,30 @@
    Three.js 3D winter village walking mini-game
    ========================================================= */
 
-import { loadLanterns, postLantern, validateWish, isConfigured } from './lanterns.js?v=20261219j';
+import { loadLanterns, postLantern, validateWish, isConfigured } from './lanterns.js?v=20261219k';
 import {
   audioInit, bell, sfxCollect, sfxStep, sfxJump, sfxFlip, sfxIgnite, sfxFinale,
   isMuted, setMuted, audioSuspend, audioResume, musicNewYear, musicStop, musicPreload
-} from './audio.js?v=20261219j';
+} from './audio.js?v=20261219k';
 
-import { cardCanvas, buildWishCard, wrapBalanced, getCardUrl, clearCardUrl, DEFAULT_WISH } from './card.js?v=20261219j';
-import { createBgm } from './bgm.js?v=20261219j';
-import { getStyle, makePaperTexture } from './lantern-style.js?v=20261219j';
-import { initCraft } from './craft.js?v=20261219j';
-import { initShare } from './share.js?v=20261219j';
-import { createSheep } from './sheep.js?v=20261219j';
-import { initNewYear } from './newyear.js?v=20261219j';
-import { loadSnowmen, postSnowman } from './snowmen.js?v=20261219j';
-import { createLambs } from './lambs.js?v=20261219j';
-import { buildProps } from './props.js?v=20261219j';
-import { initMultiplayer } from './remote-players.js?v=20261219j';
+import { cardCanvas, buildWishCard, wrapBalanced, getCardUrl, clearCardUrl, DEFAULT_WISH } from './card.js?v=20261219k';
+import { createBgm } from './bgm.js?v=20261219k';
+import { getStyle, makePaperTexture } from './lantern-style.js?v=20261219k';
+import { initCraft } from './craft.js?v=20261219k';
+import { initShare } from './share.js?v=20261219k';
+import { createSheep } from './sheep.js?v=20261219k';
+import { initNewYear } from './newyear.js?v=20261219k';
+import { loadSnowmen, postSnowman } from './snowmen.js?v=20261219k';
+import { createLambs } from './lambs.js?v=20261219k';
+import { buildProps } from './props.js?v=20261219k';
+import { initMultiplayer } from './remote-players.js?v=20261219k';
 import {
   clamp, lerp, smooth, easeInOut, rnd, rndRange, STREAM_Z, STREAM_HALF, pathX, groundHeightBase, groundHeight,
   BX, BZ, BRIDGE_LEN, BRIDGE_W, BY, CABIN_Z, CABIN_X, CAMP_Z, CAMP_X, CAMP_GY, START_Z, START_X,
   BOARD_Z, BOARD_OFF, BOARD_X, BOARD_GY, BOARD_RADIUS, BOARD_YAW, MOVE_SPEED, SNOW_Z, SNOW_X, CABIN_GY,
   POND_X, POND_Z, POND_RX, POND_RZ, POND_GY, inPond, SB_X, SB_Z,
   onBridge, floorAt
-} from './world.js?v=20261219j';
+} from './world.js?v=20261219k';
 
 const SOURCES = [
   './vendor/three.module.min.js',   /* r170 최소화(≈0.7MB) → 실패 시 원본 */
@@ -3836,14 +3836,18 @@ const elSpotPrompt = document.getElementById('spotPrompt');
     /* 전시장 바닥 + 슬롯 : 길 왼쪽 빈터 */
     const COLS = 6, ROWS = 3, GX = SB_X - 3.4, GZ = SB_Z;
     const slotPos = (i) => ({ x: GX - Math.floor(i / COLS) * 2.7 - 1.2, z: GZ + ((i % COLS) - (COLS - 1) / 2) * 2.5 });
+    const GW = ROWS * 2.7 + 1.6, GD = COLS * 2.5 + 1.2;
+    const GX0 = GX - (ROWS - 1) * 1.35 - 1.2, GZ0 = GZ;
+    /* 경사진 땅에서도 상판이 파묻히거나 뜨지 않게, 발자국 전체에서 가장 높은 지형에 덱 상판을 맞춘다 */
+    let deckY = -Infinity;
+    for (const ox of [-GW / 2, 0, GW / 2]) for (const oz of [-GD / 2, 0, GD / 2]) deckY = Math.max(deckY, groundHeight(GX0 + ox, GZ0 + oz));
+    deckY += 0.12;
     {
       const g = new THREE.Group();
-      const w = ROWS * 2.7 + 1.6, d = COLS * 2.5 + 1.2;
-      const fx = GX - (ROWS - 1) * 1.35 - 1.2, fz = GZ;
-      const floor = mk(new THREE.BoxGeometry(w, 0.1, d), snow, fx, 0.0, fz); g.add(floor);
+      /* 두툼한 눈 덱 : 아래쪽은 눈 속에 묻혀 경계가 들뜨지 않는다 */
+      const floor = mk(new THREE.BoxGeometry(GW, 1.2, GD), snow, GX0, deckY - 0.6, GZ0); g.add(floor);
       const wb = M(0x8a5a36);
-      [[w / 2, 0, 0.18, d], [-w / 2, 0, 0.18, d], [0, d / 2, w, 0.18], [0, -d / 2, w, 0.18]].forEach(([ox, oz, sx, sz]) => g.add(mk(new THREE.BoxGeometry(sx, 0.2, sz), wb, fx + ox, 0.06, fz + oz)));
-      g.position.y = groundHeight(fx, fz) + 0.06;
+      [[GW / 2, 0, 0.18, GD], [-GW / 2, 0, 0.18, GD], [0, GD / 2, GW, 0.18], [0, -GD / 2, GW, 0.18]].forEach(([ox, oz, sx, sz]) => g.add(mk(new THREE.BoxGeometry(sx, 0.22, sz), wb, GX0 + ox, deckY + 0.05, GZ0 + oz)));
       scene.add(g);
       /* 입구 간판 (길쪽) */
       const sg = new THREE.Group();
@@ -3870,7 +3874,7 @@ const elSpotPrompt = document.getElementById('spotPrompt');
       list.slice(0, COLS * ROWS).forEach((st, i) => {
         const sm = makeSnowman(st); sm.d.visible = true;
         const p = slotPos(i);
-        sm.g.position.set(p.x, groundHeight(p.x, p.z) + 0.1, p.z);
+        sm.g.position.set(p.x, deckY - 0.045, p.z);
         sm.g.rotation.y = Math.PI / 2 + (((i * 7) % 5) - 2) * 0.12;
         sm.g.scale.multiplyScalar(0.82);
         if (st.mine) { const star = mk(new THREE.OctahedronGeometry(0.16), new THREE.MeshStandardMaterial({ color: 0xffe08a, emissive: 0xffc94a, emissiveIntensity: 1.4 }), 0, 2.5, 0); sm.g.add(star); }

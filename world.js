@@ -47,9 +47,10 @@ export function nearPond(x, z, margin) {
 export function groundHeight(x, z) {
   let h = heightRaw(x, z);
   {
-    const dx = (x - POND_X) / (POND_RX + 1.5), dz = (z - POND_Z) / (POND_RZ + 1.5);
+    /* 온천 탕·나무 데크·대나무 울타리·탈의실·석등까지 한 높이로 평평하게 */
+    const dx = (x - POND_X) / (POND_RX + 4.4), dz = (z - POND_Z) / (POND_RZ + 4.0);
     const d2 = dx * dx + dz * dz;
-    if (d2 < 1.6) h = lerp(h, POND_GY, smooth((1.6 - d2) / 0.7));   /* 온천 자리 평평하게 */
+    if (d2 < 1.45) h = lerp(h, POND_GY, smooth((1.45 - d2) / 0.55));
   }
   return h;
 }
@@ -67,7 +68,7 @@ export const START_Z = 38;
 export const START_X = pathX(START_Z);
 
 /* 마을 초입 소원 게시판 (사람들 소원을 모아 붙여 둔 나무 판) */
-export const SB_Z = 8;                         /* 눈사람 만들기 빈터 */
+export const SB_Z = -12;                       /* 눈사람 만들기 빈터 (얼어붙은 개울 북쪽, 길 왼쪽) */
 export const SB_X = pathX(SB_Z) - 9.5;
 export const BOARD_Z = 26;
 export const BOARD_OFF = -10.5;

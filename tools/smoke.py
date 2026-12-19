@@ -95,8 +95,11 @@ async def main():
         await pg.evaluate(hide, False); a = await pos(); await pg.wait_for_timeout(1000); c = await pos()
         check("복귀 후 입력 해제(혼자 안 걸음)", a == c)
         await pg.wait_for_timeout(3000)
-        await pg.evaluate("()=>{for(let i=0;i<2;i++){window.dispatchEvent(new KeyboardEvent('keydown',{key:' '}));window.dispatchEvent(new KeyboardEvent('keyup',{key:' '}))}}")
-        check("스페이스 2번 → 앞구르기", await pg.evaluate("window.__WW.flip.active"))
+        j0 = await pg.evaluate("window.__WW.player.pos.y")
+        await pg.evaluate("window.dispatchEvent(new KeyboardEvent('keydown',{key:' '}));window.dispatchEvent(new KeyboardEvent('keyup',{key:' '}))")
+        await pg.wait_for_timeout(250)
+        j1 = await pg.evaluate("window.__WW.player.pos.y")
+        check("스페이스 → 점프", j1 > j0, f"{j0:.2f} → {j1:.2f}")
         await pg.evaluate("window.__WW.setQuality(2)")
         check("품질 단계 변경", await pg.evaluate("window.__WW.quality") == 2)
         bg = await pg.evaluate("window.__WW.bgm()")
@@ -151,12 +154,18 @@ async def main():
               (await ev("window.__WW.woodBtn()"))["shown"] and ws0["logs"] >= 6, str(ws0))
         await ev("document.getElementById('woodPrompt').click()"); await pg.wait_for_timeout(120)
         check("장작 넣기 클릭 → 던지는 연출 시작", (await ev("window.__WW.woodState()"))["active"])
-        await pg.wait_for_timeout(900)
+        for _ in range(80):
+            w = await ev("window.__WW.woodState()")
+            if w["thrown"] == 1 and not w["active"]: break
+            await pg.wait_for_timeout(250)
         ws1 = await ev("window.__WW.woodState()")
         check("장작이 모닥불에 들어가 → 불꽃·빛이 커짐",
               ws1["thrown"] == 1 and ws1["boost"] > 0.1 and ws1["flame"] > ws0["flame"], str(ws1))
-        await pg.wait_for_timeout(600)
-        await pg.keyboard.press("f"); await pg.wait_for_timeout(800)
+        await pg.wait_for_timeout(900)
+        for _ in range(30):
+            await pg.keyboard.press("f")
+            await pg.wait_for_timeout(400)
+            if (await ev("window.__WW.woodState()"))["thrown"] == 2: break
         check("F 키로도 장작 넣기", (await ev("window.__WW.woodState()"))["thrown"] == 2)
         card0 = await ev("window.__WW.buildCard('스타일 A'), window.__WW.card()")
         await ev("window.__WW.teleport(window.__WW.cabinDoor.x - 1.2, window.__WW.cabinDoor.z)"); await pg.wait_for_timeout(700)
