@@ -4,30 +4,30 @@
    Three.js 3D winter village walking mini-game
    ========================================================= */
 
-import { loadLanterns, postLantern, validateWish, isConfigured } from './lanterns.js?v=20261219g';
+import { loadLanterns, postLantern, validateWish, isConfigured } from './lanterns.js?v=20261219h';
 import {
   audioInit, bell, sfxCollect, sfxStep, sfxJump, sfxFlip, sfxIgnite, sfxFinale,
   isMuted, setMuted, audioSuspend, audioResume, musicNewYear, musicStop, musicPreload
-} from './audio.js?v=20261219g';
+} from './audio.js?v=20261219h';
 
-import { cardCanvas, buildWishCard, wrapBalanced, getCardUrl, clearCardUrl, DEFAULT_WISH } from './card.js?v=20261219g';
-import { createBgm } from './bgm.js?v=20261219g';
-import { getStyle, makePaperTexture } from './lantern-style.js?v=20261219g';
-import { initCraft } from './craft.js?v=20261219g';
-import { initShare } from './share.js?v=20261219g';
-import { createSheep } from './sheep.js?v=20261219g';
-import { initNewYear } from './newyear.js?v=20261219g';
-import { loadSnowmen, postSnowman } from './snowmen.js?v=20261219g';
-import { createLambs } from './lambs.js?v=20261219g';
-import { buildProps } from './props.js?v=20261219g';
-import { initMultiplayer } from './remote-players.js?v=20261219g';
+import { cardCanvas, buildWishCard, wrapBalanced, getCardUrl, clearCardUrl, DEFAULT_WISH } from './card.js?v=20261219h';
+import { createBgm } from './bgm.js?v=20261219h';
+import { getStyle, makePaperTexture } from './lantern-style.js?v=20261219h';
+import { initCraft } from './craft.js?v=20261219h';
+import { initShare } from './share.js?v=20261219h';
+import { createSheep } from './sheep.js?v=20261219h';
+import { initNewYear } from './newyear.js?v=20261219h';
+import { loadSnowmen, postSnowman } from './snowmen.js?v=20261219h';
+import { createLambs } from './lambs.js?v=20261219h';
+import { buildProps } from './props.js?v=20261219h';
+import { initMultiplayer } from './remote-players.js?v=20261219h';
 import {
   clamp, lerp, smooth, easeInOut, rnd, rndRange, STREAM_Z, STREAM_HALF, pathX, groundHeightBase, groundHeight,
   BX, BZ, BRIDGE_LEN, BRIDGE_W, BY, CABIN_Z, CABIN_X, CAMP_Z, CAMP_X, CAMP_GY, START_Z, START_X,
   BOARD_Z, BOARD_OFF, BOARD_X, BOARD_GY, BOARD_RADIUS, BOARD_YAW, MOVE_SPEED, SNOW_Z, SNOW_X, CABIN_GY,
   POND_X, POND_Z, POND_RX, POND_RZ, POND_GY, inPond, SB_X, SB_Z,
   onBridge, floorAt
-} from './world.js?v=20261219g';
+} from './world.js?v=20261219h';
 
 const SOURCES = [
   './vendor/three.module.min.js',   /* r170 최소화(≈0.7MB) → 실패 시 원본 */
@@ -2608,9 +2608,7 @@ function updateCamera(dt) {
   /* 눈사람을 꾸밀 때 : 눈사람이 잘 보이도록 옆에서 비춘다 */
   decoCamK = lerp(decoCamK, decoView.on && !cine.active ? 1 : 0, 1 - Math.exp(-dt * 3));
   if (decoCamK > 0.003) {
-    const a = Math.atan2(player.pos.x - decoView.x, player.pos.z - decoView.z) + 0.55, p = 0.2;
-    const doff = new THREE.Vector3(Math.sin(a) * Math.cos(p), Math.sin(p), Math.cos(a) * Math.cos(p)).multiplyScalar(5.6);
-    off.lerp(doff, smooth(decoCamK));
+    off.multiplyScalar(lerp(1, 0.62, smooth(decoCamK)));   /* 방향은 사용자가 돌린 그대로, 거리만 가까이 */
     tgt.x = lerp(tgt.x, lerp(player.pos.x, decoView.x, 0.7), smooth(decoCamK));
     tgt.z = lerp(tgt.z, lerp(player.pos.z, decoView.z, 0.7), smooth(decoCamK));
     tgt.y += 0.25 * smooth(decoCamK);
@@ -3941,6 +3939,7 @@ const elSpotPrompt = document.getElementById('spotPrompt');
     }
     function openDeco() {
       snowRoll.deco = true; decoView.on = true; decoView.x = padX; decoView.z = padZ;
+      camYaw = Math.atan2(player.pos.x - padX, player.pos.z - padZ) + 0.55;   /* 처음 한 번만 옆에서 비추고, 그 뒤엔 마음대로 돌릴 수 있다 */
       cur.sm.d.visible = true; decoTab = 0; renderDeco();
       deco.classList.add('show'); document.getElementById('app').classList.add('deco');
       showToast('⛄ 눈사람을 꾸며 보세요! 다 되면 "완성"', 2600);
@@ -3997,7 +3996,6 @@ const elSpotPrompt = document.getElementById('spotPrompt');
           if (k >= 1) { scene.remove(f.sm.g); flyers.splice(i, 1); rebuildGallery(); bell(1046, null, 0.5, 0.05); }
         }
         if (snowRoll.deco) {
-          if (cur) cur.sm.g.rotation.y += dt * 0.5;
           if (state !== 'play' || Math.hypot(player.pos.x - padX, player.pos.z - padZ) > 12) finishSnowman();
           return;
         }

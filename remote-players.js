@@ -10,13 +10,13 @@
    - 연결이 실패하거나 차단돼도 조용히 싱글플레이로 돌아간다 (예외를 밖으로 던지지 않음)
    ========================================================= */
 
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './lanterns.js?v=20261219g';
-import { createSheep } from './sheep.js?v=20261219g';
-import { COLORS, TASSELS, PATTERNS, makePaperTexture, getStyle } from './lantern-style.js?v=20261219g';
-import { clamp, lerp, easeInOut, smooth } from './world.js?v=20261219g';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './lanterns.js?v=20261219h';
+import { createSheep } from './sheep.js?v=20261219h';
+import { COLORS, TASSELS, PATTERNS, makePaperTexture, getStyle } from './lantern-style.js?v=20261219h';
+import { clamp, lerp, easeInOut, smooth } from './world.js?v=20261219h';
 
 export const MP_CHANNEL = 'wish-lantern-village-1';
-const VENDOR_URL = './vendor/supabase-js.bundle.mjs?v=20261219g';
+const VENDOR_URL = './vendor/supabase-js.bundle.mjs?v=20261219h';
 
 const SEND_INTERVAL = 0.1;       /* 10Hz */
 const REACT_SEC = 3.2;           /* 말풍선이 머리 위에 머무는 시간 */
