@@ -304,7 +304,7 @@
   /* 카운트다운·새해 연출 동안은 방해되는 화면 요소(나침반·말풍선·조이스틱·점프·불빛 주머니·모두의 등불·상호작용 버튼)를 숨기고 소리 버튼만 남긴다 */
   #app.nyfocus #compass, #app.nyfocus #bubble,
   #app.nyfocus .footnote, #app.nyfocus #joy, #app.nyfocus #jump, #app.nyfocus #pouchbar, #app.nyfocus #lanternBadge,
-  #app.nyfocus #sitPrompt, #app.nyfocus #campPrompt, #app.nyfocus #craftPrompt, #app.nyfocus #boardPrompt{
+  #app.nyfocus #sitPrompt, #app.nyfocus #campPrompt, #app.nyfocus #craftPrompt, #app.nyfocus #woodPrompt, #app.nyfocus #boardPrompt{
     opacity:0 !important;visibility:hidden !important;pointer-events:none !important;transition:opacity .5s ease;
   }
   #nyPill{
@@ -369,7 +369,7 @@
   #app.cinema #sitPrompt{opacity:0;visibility:hidden;pointer-events:none;}
 
   /* ------- 모닥불 · 오두막 상호작용 버튼 (게시판 버튼과 같은 모양) ------- */
-  #campPrompt,#craftPrompt{
+  #campPrompt,#craftPrompt,#woodPrompt{
     position:absolute;left:50%;bottom:calc(var(--safe-b) + 158px);z-index:14;
     transform:translate(-50%, 10px) scale(.94);
     display:flex;align-items:center;gap:7px;
@@ -380,18 +380,23 @@
     transition:opacity .18s ease, transform .22s cubic-bezier(.2,.9,.3,1.4), visibility .18s;
   }
   #campPrompt{background:var(--orange);color:var(--cream);box-shadow:0 5px 0 var(--orange-d), 0 5px 0 3px var(--ink);}
-  #campPrompt.show,#craftPrompt.show{opacity:1;visibility:visible;pointer-events:auto;transform:translate(-50%,0) scale(1);}
-  #campPrompt:active,#craftPrompt:active{transform:translate(-50%,3px) scale(.99);}
-  #campPrompt .key,#craftPrompt .key{
+  #woodPrompt{background:#8a5a34;color:var(--cream);box-shadow:0 5px 0 #5e3c21, 0 5px 0 3px var(--ink);}
+  #campPrompt.show,#craftPrompt.show,#woodPrompt.show{opacity:1;visibility:visible;pointer-events:auto;transform:translate(-50%,0) scale(1);}
+  #campPrompt:active,#craftPrompt:active,#woodPrompt:active{transform:translate(-50%,3px) scale(.99);}
+  #campPrompt .key,#craftPrompt .key,#woodPrompt .key{
     display:none;min-width:19px;height:19px;padding:0 4px;border-radius:6px;
     background:var(--green);color:var(--cream);border:2px solid var(--ink);
     font-size:10.5px;line-height:15px;text-align:center;letter-spacing:0;
   }
-  @media (hover:hover) and (pointer:fine){ #campPrompt .key,#craftPrompt .key{display:inline-block;} }
-  #app.nearcamp #sitPrompt{bottom:calc(var(--safe-b) + 222px);}
+  @media (hover:hover) and (pointer:fine){ #campPrompt .key,#craftPrompt .key,#woodPrompt .key{display:inline-block;} }
+  /* 소원 버튼과 장작 버튼이 함께 뜨면 장작 버튼을 위로 쌓는다 */
+  #app.nearcamp #woodPrompt{bottom:calc(var(--safe-b) + 214px);}
+  #app.nearwood #sitPrompt{bottom:calc(var(--safe-b) + 214px);}
+  #app.nearcamp #sitPrompt{bottom:calc(var(--safe-b) + 270px);}
+  #app.nearwood #toast{bottom:calc(var(--safe-b) + 214px);}
   #app.nearcamp #toast{bottom:calc(var(--safe-b) + 282px);}
   #app.nearcraft #toast{bottom:calc(var(--safe-b) + 214px);}
-  #app.cinema #campPrompt,#app.cinema #craftPrompt{opacity:0;visibility:hidden;pointer-events:none;}
+  #app.cinema #campPrompt,#app.cinema #craftPrompt,#app.cinema #woodPrompt{opacity:0;visibility:hidden;pointer-events:none;}
 
   /* ---------------- 오두막 : 소원 등불 꾸미기 (모달) ---------------- */
   #craftOverlay{
@@ -838,6 +843,8 @@
 
   <button id="campPrompt" aria-label="소원 등불 띄우기"><span>🔥</span><span>소원 적고 등불 띄우기</span><span class="key">E</span></button>
 
+  <button id="woodPrompt" aria-label="모닥불에 장작 넣기"><span>🪵</span><span>장작 넣기</span><span class="key">F</span></button>
+
   <button id="craftPrompt" aria-label="오두막에서 등불 꾸미기"><span>🏠</span><span>오두막 들어가기 · 등불 꾸미기</span><span class="key">E</span></button>
 
   <div id="craftOverlay" hidden role="dialog" aria-modal="true" aria-label="소원 등불 꾸미기">
@@ -931,6 +938,6 @@
   </div>
 </div>
 
-<script type="module" src="./game.js?v=20261219b"></script>
+<script type="module" src="./game.js?v=20261219c"></script>
 </body>
 </html>

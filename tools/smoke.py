@@ -145,6 +145,19 @@ async def main():
         await ev("window.__WW.reset()"); await pg.wait_for_timeout(300)
         await ev("window.__WW.teleport(window.__WW.camp.x, window.__WW.camp.z + 1.5)"); await pg.wait_for_timeout(700)
         check("불빛 0개로 모닥불 도착 → 창/버튼 안 뜸", await ev("window.__WW.state") == "play" and not (await ev("window.__WW.campBtn()"))["shown"])
+        # --- 모닥불 장작 넣기 ---
+        ws0 = await ev("window.__WW.woodState()")
+        check("모닥불 근처 → 장작 넣기 버튼 표시(불빛 수와 무관)·교차 장작 메시",
+              (await ev("window.__WW.woodBtn()"))["shown"] and ws0["logs"] >= 6, str(ws0))
+        await ev("document.getElementById('woodPrompt').click()"); await pg.wait_for_timeout(120)
+        check("장작 넣기 클릭 → 던지는 연출 시작", (await ev("window.__WW.woodState()"))["active"])
+        await pg.wait_for_timeout(900)
+        ws1 = await ev("window.__WW.woodState()")
+        check("장작이 모닥불에 들어가 → 불꽃·빛이 커짐",
+              ws1["thrown"] == 1 and ws1["boost"] > 0.1 and ws1["flame"] > ws0["flame"], str(ws1))
+        await pg.wait_for_timeout(600)
+        await pg.keyboard.press("f"); await pg.wait_for_timeout(800)
+        check("F 키로도 장작 넣기", (await ev("window.__WW.woodState()"))["thrown"] == 2)
         card0 = await ev("window.__WW.buildCard('스타일 A'), window.__WW.card()")
         await ev("window.__WW.teleport(window.__WW.cabinDoor.x - 1.2, window.__WW.cabinDoor.z)"); await pg.wait_for_timeout(700)
         check("오두막 문 앞 → 들어가기 버튼 표시", (await ev("window.__WW.craftBtn()"))["shown"])

@@ -10,13 +10,13 @@
    - 연결이 실패하거나 차단돼도 조용히 싱글플레이로 돌아간다 (예외를 밖으로 던지지 않음)
    ========================================================= */
 
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './lanterns.js?v=20261219b';
-import { createSheep } from './sheep.js?v=20261219b';
-import { COLORS, TASSELS, PATTERNS, makePaperTexture, getStyle } from './lantern-style.js?v=20261219b';
-import { clamp, lerp, easeInOut, smooth } from './world.js?v=20261219b';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './lanterns.js?v=20261219c';
+import { createSheep } from './sheep.js?v=20261219c';
+import { COLORS, TASSELS, PATTERNS, makePaperTexture, getStyle } from './lantern-style.js?v=20261219c';
+import { clamp, lerp, easeInOut, smooth } from './world.js?v=20261219c';
 
 export const MP_CHANNEL = 'wish-lantern-village-1';
-const VENDOR_URL = './vendor/supabase-js.bundle.mjs?v=20261219b';
+const VENDOR_URL = './vendor/supabase-js.bundle.mjs?v=20261219c';
 
 const SEND_INTERVAL = 0.1;       /* 10Hz */
 const REACT_SEC = 3.2;           /* 말풍선이 머리 위에 머무는 시간 */
@@ -170,7 +170,8 @@ function offlineApi() {
     update() {},
     react() {},
     shareLantern() {},
-    state() { return { connected: false, channel: MP_CHANNEL, online: 0, name: '', id: '', remotes: [], lanterns: 0, bubbles: '', stats: { sentPos: 0, sentReact: 0, sentLantern: 0, recv: 0 } }; },
+    sendWood() {},
+    state() { return { connected: false, channel: MP_CHANNEL, online: 0, name: '', id: '', remotes: [], lanterns: 0, bubbles: '', stats: { sentPos: 0, sentReact: 0, sentLantern: 0, sentWood: 0, recv: 0 } }; },
     channelName: MP_CHANNEL
   };
 }
@@ -199,7 +200,7 @@ export function initMultiplayer(opts) {
   let dirty = true;
   let lastSendMs = 0;
   let prevSample = null;
-  const stats = { sentPos: 0, sentReact: 0, sentLantern: 0, recv: 0 };
+  const stats = { sentPos: 0, sentReact: 0, sentLantern: 0, sentWood: 0, recv: 0 };
 
   const remotes = new Map();   /* id -> 원격 양 */
   const flying = [];           /* 다른 사람이 띄운 등불 연출 */
@@ -518,6 +519,13 @@ export function initMultiplayer(opts) {
     if (joined) stats.sentReact++;
   }
 
+  /* 모닥불에 장작을 넣었다는 신호 (위치·이름만, DB 쓰기 없음) */
+  function sendWood(payload) {
+    const w = payload && Number(payload.w) ? Math.min(1.35, Math.max(0.3, Number(payload.w))) : 1;
+    send('wood', { id: myId, n: myName, w: r2(w) });
+    if (joined) stats.sentWood++;
+  }
+
   /* ---------- 접속자(Presence) ---------- */
   function handlePresence() {
     if (!channel) return;
@@ -581,6 +589,12 @@ export function initMultiplayer(opts) {
         if (!d || d.id === myId) return;
         stats.recv++;
         try { spawnRemoteLantern(d); } catch (e) {}
+      });
+      channel.on('broadcast', { event: 'wood' }, (arg) => {
+        const d = unwrap(arg);
+        if (!d || d.id === myId) return;
+        stats.recv++;
+        try { if (typeof opts.onWood === 'function') opts.onWood(d); } catch (e) {}
       });
       channel.subscribe(async (status) => {
         try {
@@ -694,12 +708,12 @@ export function initMultiplayer(opts) {
       remotes: list,
       lanterns: flying.length,
       bubbles: localBubble && localBubble.sprite.visible ? localBubble.key : '',
-      stats: { sentPos: stats.sentPos, sentReact: stats.sentReact, sentLantern: stats.sentLantern, recv: stats.recv }
+      stats: { sentPos: stats.sentPos, sentReact: stats.sentReact, sentLantern: stats.sentLantern, sentWood: stats.sentWood, recv: stats.recv }
     };
   }
 
   bindReactionButtons();
   connect();
 
-  return { update, react, shareLantern, state, channelName: MP_CHANNEL };
+  return { update, react, shareLantern, sendWood, state, channelName: MP_CHANNEL };
 }

@@ -4,28 +4,28 @@
    Three.js 3D winter village walking mini-game
    ========================================================= */
 
-import { loadLanterns, postLantern, validateWish, isConfigured } from './lanterns.js?v=20261219b';
+import { loadLanterns, postLantern, validateWish, isConfigured } from './lanterns.js?v=20261219c';
 import {
   audioInit, bell, sfxCollect, sfxStep, sfxJump, sfxFlip, sfxIgnite, sfxFinale,
   isMuted, setMuted, audioSuspend, audioResume, musicNewYear, musicStop, musicPreload
-} from './audio.js?v=20261219b';
+} from './audio.js?v=20261219c';
 
-import { cardCanvas, buildWishCard, wrapBalanced, getCardUrl, clearCardUrl, DEFAULT_WISH } from './card.js?v=20261219b';
-import { createBgm } from './bgm.js?v=20261219b';
-import { getStyle, makePaperTexture } from './lantern-style.js?v=20261219b';
-import { initCraft } from './craft.js?v=20261219b';
-import { initShare } from './share.js?v=20261219b';
-import { createSheep } from './sheep.js?v=20261219b';
-import { initNewYear } from './newyear.js?v=20261219b';
-import { createLambs } from './lambs.js?v=20261219b';
-import { buildProps } from './props.js?v=20261219b';
-import { initMultiplayer } from './remote-players.js?v=20261219b';
+import { cardCanvas, buildWishCard, wrapBalanced, getCardUrl, clearCardUrl, DEFAULT_WISH } from './card.js?v=20261219c';
+import { createBgm } from './bgm.js?v=20261219c';
+import { getStyle, makePaperTexture } from './lantern-style.js?v=20261219c';
+import { initCraft } from './craft.js?v=20261219c';
+import { initShare } from './share.js?v=20261219c';
+import { createSheep } from './sheep.js?v=20261219c';
+import { initNewYear } from './newyear.js?v=20261219c';
+import { createLambs } from './lambs.js?v=20261219c';
+import { buildProps } from './props.js?v=20261219c';
+import { initMultiplayer } from './remote-players.js?v=20261219c';
 import {
   clamp, lerp, smooth, easeInOut, rnd, rndRange, STREAM_Z, STREAM_HALF, pathX, groundHeightBase, groundHeight,
   BX, BZ, BRIDGE_LEN, BRIDGE_W, BY, CABIN_Z, CABIN_X, CAMP_Z, CAMP_X, CAMP_GY, START_Z, START_X,
   BOARD_Z, BOARD_OFF, BOARD_X, BOARD_GY, BOARD_RADIUS, BOARD_YAW, MOVE_SPEED, SNOW_Z, SNOW_X, CABIN_GY,
   onBridge, floorAt
-} from './world.js?v=20261219b';
+} from './world.js?v=20261219c';
 
 const SOURCES = [
   './vendor/three.module.min.js',   /* r170 최소화(≈0.7MB) → 실패 시 원본 */
@@ -868,12 +868,46 @@ if (bridgeGroup) {
 }
 /* ---------------- campfire (summit) ---------------- */
 const flameGroup = new THREE.Group();
-let campLight;
+let campLight, campHalo, campHalo2, campEmberMat, woodBarkMat, woodCutMat, campLogsGroup = null;
+const CAMP_GROUP_SCALE = 1.3;
 {
   const gy = groundHeight(CAMP_X, CAMP_Z);
   const g = new THREE.Group();
   g.position.set(CAMP_X, gy, CAMP_Z);
-  g.scale.setScalar(1.3);   /* 모닥불을 한 단계 더 크게 */
+  g.scale.setScalar(CAMP_GROUP_SCALE);   /* 모닥불을 한 단계 더 크게 */
+
+  /* 장작 질감 : 나무 껍질(세로 결) · 잘린 단면(나이테) 캔버스 텍스처 */
+  const woodCanvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+  const barkCanvas = woodCanvas(64, 128), bctx = barkCanvas.getContext('2d');
+  bctx.fillStyle = '#5d3d27'; bctx.fillRect(0, 0, 64, 128);
+  for (let i = 0; i < 52; i++) {
+    const sx = Math.floor(Math.random() * 64), sw = 1 + Math.floor(Math.random() * 3);
+    const sy = Math.floor(Math.random() * 128), sh = 16 + Math.floor(Math.random() * 70);
+    bctx.fillStyle = Math.random() < 0.5 ? 'rgba(30,17,9,.42)' : 'rgba(128,86,54,.38)';
+    bctx.fillRect(sx, sy, sw, sh);
+  }
+  for (let i = 0; i < 5; i++) {
+    bctx.fillStyle = 'rgba(24,13,7,.55)';
+    bctx.beginPath();
+    bctx.ellipse(Math.random() * 64, Math.random() * 128, 2.5 + Math.random() * 2, 4 + Math.random() * 3, 0, 0, Math.PI * 2);
+    bctx.fill();
+  }
+  const cutCanvas = woodCanvas(64, 64), cctx = cutCanvas.getContext('2d');
+  cctx.fillStyle = '#e6bb79'; cctx.fillRect(0, 0, 64, 64);
+  for (let r = 27; r > 3; r -= 4.5) {
+    cctx.strokeStyle = 'rgba(170,112,56,.72)'; cctx.lineWidth = 1.7;
+    cctx.beginPath(); cctx.arc(32, 32, r + Math.random() * 1.4, 0, Math.PI * 2); cctx.stroke();
+  }
+  cctx.fillStyle = '#8f5c30'; cctx.beginPath(); cctx.arc(32, 32, 2.6, 0, Math.PI * 2); cctx.fill();
+  const texFromCanvas = (cv) => {
+    const t = new THREE.CanvasTexture(cv);
+    if (THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = THREE.RepeatWrapping;
+    return t;
+  };
+  woodBarkMat = new THREE.MeshStandardMaterial({ map: texFromCanvas(barkCanvas), roughness: 0.95, flatShading: true });
+  woodCutMat = new THREE.MeshStandardMaterial({ map: texFromCanvas(cutCanvas), roughness: 0.82, flatShading: true });
+  const logMats = [woodBarkMat, woodCutMat, woodCutMat];
 
   /* 돌 단 : 비탈 위 지형 메시가 모닥불 밑동을 덮지 않도록 평평한 받침을 깐다 */
   const plat = new THREE.Mesh(new THREE.CylinderGeometry(2.55, 2.85, 1.3, 20), new THREE.MeshStandardMaterial({ color: 0x9a948c, roughness: 1, flatShading: true }));
@@ -892,14 +926,41 @@ let campLight;
   const ash = new THREE.Mesh(new THREE.CylinderGeometry(1.02, 1.12, 0.12, 12), new THREE.MeshStandardMaterial({ color: 0x4c4640, roughness: 1 }));
   ash.position.y = 0.06; g.add(ash);
 
-  for (let i = 0; i < 4; i++) {
-    const log = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 1.5, 6), woodMat);
-    log.rotation.z = Math.PI / 2 - 0.2;
-    log.rotation.y = (i / 4) * Math.PI;
-    log.position.y = 0.22;
-    log.castShadow = true;
-    g.add(log);
+  /* 교차된 통나무 장작 : 바닥에 엇갈린 두 자루 + 불 쪽으로 기대어 X자로 걸친 네 자루 */
+  campLogsGroup = new THREE.Group();
+  for (let i = 0; i < 2; i++) {
+    const lg = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.165, 1.5, 10, 1), logMats);
+    lg.rotation.z = Math.PI / 2;
+    lg.rotation.y = 0.55 + i * 1.25;
+    lg.position.set(i ? 0.08 : -0.08, 0.21 + i * 0.02, i ? -0.06 : 0.07);
+    lg.castShadow = true;
+    campLogsGroup.add(lg);
   }
+  const leanLogs = [
+    { a: 0.35, lean: 0.82, len: 1.78 },
+    { a: 0.35 + Math.PI, lean: 0.86, len: 1.66 },
+    { a: 0.35 + Math.PI * 0.5, lean: 0.84, len: 1.74 },
+    { a: 0.35 + Math.PI * 1.5, lean: 0.80, len: 1.70 }
+  ];
+  leanLogs.forEach(({ a, lean, len }) => {
+    const holder = new THREE.Group();
+    holder.rotation.y = a;
+    const lg = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.165, len, 10, 1), logMats);
+    const baseR = 0.7;
+    lg.rotation.z = lean;
+    lg.position.set(baseR - Math.sin(lean) * len / 2, 0.13 + Math.cos(lean) * len / 2, 0);
+    lg.castShadow = true;
+    holder.add(lg);
+    campLogsGroup.add(holder);
+  });
+  g.add(campLogsGroup);
+
+  /* 장작 밑 불똥 : 은은하게 붉게 빛나는 받침 */
+  campEmberMat = new THREE.MeshBasicMaterial({ color: 0xff7a2a, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending });
+  const embers = new THREE.Mesh(new THREE.CircleGeometry(0.74, 18), campEmberMat);
+  embers.rotation.x = -Math.PI / 2;
+  embers.position.y = 0.145;
+  g.add(embers);
 
   const flameMatOuter = new THREE.MeshBasicMaterial({ color: 0xff6f22, transparent: true, opacity: 0.86, depthWrite: false });
   const flameMatMid = new THREE.MeshBasicMaterial({ color: 0xffa53a, transparent: true, opacity: 0.94, depthWrite: false });
@@ -926,10 +987,12 @@ let campLight;
   halo.position.y = 1.0;
   halo.material.opacity = 0.22;
   g.add(halo);
+  campHalo = halo;
   const halo2 = glowSprite(0xffb35e, 1.5);
   halo2.position.y = 0.8;
   halo2.material.opacity = 0.4;
   g.add(halo2);
+  campHalo2 = halo2;
 
   campLight = new THREE.PointLight(0xff8a3c, 11, 30, 2);
   campLight.position.set(0, 1.4, 0);
@@ -961,6 +1024,89 @@ let campLight;
   }
 
   scene.add(g);
+}
+
+/* ---------------- 장작 넣기 : 모닥불에 통나무를 던져 넣는 짧은 연출 ---------------- */
+const WOOD_BTN_RADIUS = 4.8;
+const wood = { near: false };
+let woodBoost = 0;          /* 장작을 넣은 직후 잠깐 불꽃·빛이 커지는 정도 (0~1.35) */
+let woodCount = 0;
+let woodCooldown = 0;
+const woodThrow = { active: false, t: 0, dur: 0.54, sx: 0, sy: 0, sz: 0, tx: CAMP_X, ty: 0, tz: CAMP_Z, spin: 0 };
+const throwLog = (() => {
+  const g = new THREE.Group();
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.155, 1.15, 10, 1), [woodBarkMat, woodCutMat, woodCutMat]);
+  m.castShadow = true;
+  g.add(m);
+  g.visible = false;
+  scene.add(g);
+  return g;
+})();
+
+function spawnWoodBurst(scale) {
+  const gy = groundHeight(CAMP_X, CAMP_Z);
+  const n = REDUCE_MOTION ? 4 : Math.max(6, Math.round(20 * scale));
+  for (let i = 0; i < n; i++) {
+    sparks.spawn(
+      CAMP_X + rndRange(-0.5, 0.5), gy + rndRange(0.5, 1.4), CAMP_Z + rndRange(-0.5, 0.5),
+      rndRange(-1.3, 1.3), rndRange(1.5, 3.4), rndRange(-1.3, 1.3),
+      rndRange(0.6, 1.3), rndRange(0.08, 0.17), i % 3 ? 0xffb04a : 0xff7a2a, 0.4, 0.95
+    );
+  }
+}
+
+function boostCampfire(amount) {
+  woodBoost = Math.min(1.35, woodBoost + (amount || 1));
+  spawnWoodBurst(1);
+}
+
+function throwWood() {
+  if (state !== 'play' || !wood.near) return false;
+  if (woodThrow.active || woodCooldown > 0) return false;
+  player.facing = Math.atan2(CAMP_X - player.pos.x, CAMP_Z - player.pos.z);
+  woodThrow.active = true;
+  woodThrow.t = 0;
+  woodThrow.sx = player.pos.x + Math.sin(player.facing) * 0.38;
+  woodThrow.sy = player.pos.y + 1.15;
+  woodThrow.sz = player.pos.z + Math.cos(player.facing) * 0.38;
+  woodThrow.tx = CAMP_X;
+  woodThrow.ty = groundHeight(CAMP_X, CAMP_Z) + 0.62;
+  woodThrow.tz = CAMP_Z;
+  woodThrow.spin = (Math.random() < 0.5 ? -1 : 1) * (6 + Math.random() * 2);
+  throwLog.visible = true;
+  throwLog.scale.setScalar(1);
+  throwLog.position.set(woodThrow.sx, woodThrow.sy, woodThrow.sz);
+  throwLog.rotation.set(0.4, player.facing, 0.7);
+  audioInit();
+  bell(520, null, 0.22, 0.04);
+  return true;
+}
+
+function updateWoodThrow(dt) {
+  if (woodCooldown > 0) woodCooldown = Math.max(0, woodCooldown - dt);
+  if (!woodThrow.active) return;
+  woodThrow.t += dt;
+  const k = Math.min(1, woodThrow.t / woodThrow.dur);
+  const x = lerp(woodThrow.sx, woodThrow.tx, k);
+  const z = lerp(woodThrow.sz, woodThrow.tz, k);
+  const y = lerp(woodThrow.sy, woodThrow.ty, k * k * (3 - 2 * k)) + Math.sin(k * Math.PI) * 1.5;
+  throwLog.position.set(x, y, z);
+  throwLog.rotation.x += dt * woodThrow.spin;
+  throwLog.rotation.z += dt * woodThrow.spin * 0.7;
+  throwLog.rotation.y += dt * 2.4;
+  const sink = Math.max(0, k - 0.8) / 0.2;
+  throwLog.scale.setScalar(Math.max(0.2, 1 - sink * 0.78));
+  if (k >= 1) {
+    woodThrow.active = false;
+    throwLog.visible = false;
+    throwLog.scale.setScalar(1);
+    woodCount++;
+    woodCooldown = 0.45;
+    boostCampfire(1);
+    sfxIgnite();
+    if (mp && typeof mp.sendWood === 'function') mp.sendWood({});
+    showToast('장작을 넣었어요 · 불이 활활 타올라요', 1700);
+  }
 }
 
 /* ---------------- wish lantern : 정상에서 띄우는 소원 등불 ---------------- */
@@ -1774,7 +1920,9 @@ sheep.root.rotation.y = player.facing;
    연결이 안 되면 remote-players.js 안에서 조용히 싱글플레이로 돌아간다 */
 const mp = initMultiplayer({
   THREE, scene, floorAt, localRoot: sheep.root,
-  getLocal: () => ({ x: player.pos.x, y: player.pos.y, z: player.pos.z, rotY: player.facing, moving: player.moving })
+  getLocal: () => ({ x: player.pos.x, y: player.pos.y, z: player.pos.z, rotY: player.facing, moving: player.moving }),
+  /* 다른 양이 모닥불에 장작을 넣으면 이쪽 불꽃도 잠깐 커진다 */
+  onWood: () => { if (woodBoost < 1.0) { boostCampfire(0.95); sfxIgnite(); } }
 });
 
 /* 점프 두 번(앞구르기) · 가만히 있을 때 장난 모션 */
@@ -1886,6 +2034,10 @@ window.addEventListener('keydown', (e) => {
     if (state === 'play' && sit.near >= 0 && !sit.on) { e.preventDefault(); sitDown(sit.near); return; }
     if (state === 'play' && board.near) { e.preventDefault(); openBoard(); return; }
     if (state === 'board') { e.preventDefault(); closeBoard(); return; }
+  }
+  /* F : 모닥불 가까이에서 장작 넣기 */
+  if (k === 'f' && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) {
+    if (state === 'play' && wood.near) { e.preventDefault(); throwWood(); return; }
   }
   if (k === 'escape' && state === 'board') { closeBoard(); return; }
   if (k === 'escape' && state === 'craft') { closeCraft(false); return; }
@@ -2320,19 +2472,36 @@ function updateAmbient(dt, t) {
 
 /* ---------------- campfire ---------------- */
 let flameLevel = 0.55;
+const FIRE_BASE_COL = new THREE.Color(0xff8a3c);
+const FIRE_WARM_COL = new THREE.Color(0xffb45c);
 function updateCampfire(dt, t) {
+  if (woodBoost > 0) woodBoost = Math.max(0, woodBoost - dt * (0.42 + woodBoost * 0.25));
+  const woodK = Math.min(1, woodBoost);
   const target = collectedCount >= 5 ? (cine.active ? 1.05 : 1.55) : 0.85;
   flameLevel += (target - flameLevel) * Math.min(1, dt * 1.4);
   const flick = 1 + Math.sin(t * 11.3) * 0.06 + Math.sin(t * 7.1) * 0.05;
   const FIRE_BOOST = 1.25;
-  flameGroup.scale.set(flameLevel * flick * FIRE_BOOST, flameLevel * (1 + Math.sin(t * 9.4) * 0.09) * FIRE_BOOST, flameLevel * flick * FIRE_BOOST);
+  const boost = 1 + woodBoost * 0.55;
+  flameGroup.scale.set(flameLevel * flick * FIRE_BOOST * boost, flameLevel * (1 + Math.sin(t * 9.4) * 0.09) * FIRE_BOOST * boost, flameLevel * flick * FIRE_BOOST * boost);
   flameGroup.rotation.y = t * 0.6;
-  campLight.intensity = (collectedCount >= 5 ? (cine.active ? 17 : 26) : 11) * (0.9 + Math.sin(t * 12.1) * 0.1);
+  campLight.intensity = (collectedCount >= 5 ? (cine.active ? 17 : 26) : 11) * (0.9 + Math.sin(t * 12.1) * 0.1) * (1 + woodBoost * 0.8);
+  campLight.color.copy(FIRE_BASE_COL).lerp(FIRE_WARM_COL, woodK);
+  if (campHalo) campHalo.material.opacity = 0.22 + woodK * 0.16;
+  if (campHalo2) campHalo2.material.opacity = 0.4 + woodK * 0.24;
+  if (campEmberMat) campEmberMat.opacity = 0.42 + Math.sin(t * 5.3) * 0.1 + woodK * 0.34;
   if (collectedCount >= 5 && Math.random() < dt * 22) {
     sparks.spawn(
       CAMP_X + rndRange(-0.5, 0.5), groundHeight(CAMP_X, CAMP_Z) + rndRange(0.4, 1.4), CAMP_Z + rndRange(-0.5, 0.5),
       rndRange(-0.3, 0.3), rndRange(1.1, 2.4), rndRange(-0.3, 0.3),
       rndRange(0.8, 1.8), rndRange(0.07, 0.16), 0xffb761, 0.5, 0.95
+    );
+  }
+  /* 장작을 넣은 직후에는 불똥이 활발하게 튄다 */
+  if (woodBoost > 0.03 && Math.random() < dt * (24 + woodBoost * 46)) {
+    sparks.spawn(
+      CAMP_X + rndRange(-0.6, 0.6), groundHeight(CAMP_X, CAMP_Z) + rndRange(0.5, 1.6), CAMP_Z + rndRange(-0.6, 0.6),
+      rndRange(-0.5, 0.5), rndRange(1.4, 3.0), rndRange(-0.5, 0.5),
+      rndRange(0.7, 1.5), rndRange(0.08, 0.18), 0xffb761, 0.5, 0.95
     );
   }
   warmLights.forEach((w) => {
@@ -2934,6 +3103,21 @@ function closeCraft(done) {
   if (done) showToast(collectedCount >= 5 ? '등불 완성 · 모닥불에서 띄워 보세요' : '등불 완성 · 불빛 5개를 모아 모닥불에서 띄워요', 2800);
 }
 elCampPrompt.addEventListener('click', () => { if (state === 'play' && camp.near) openWish(); });
+
+/* ---------------- 장작 넣기 버튼 (모닥불 근처에서 ? 불빛 수와 상관없이) ---------------- */
+const elWoodPrompt = document.getElementById('woodPrompt');
+function setWoodNear(near) {
+  if (near === wood.near) return;
+  wood.near = near;
+  elWoodPrompt.classList.toggle('show', near);
+  appEl.classList.toggle('nearwood', near);
+  if (near) bell(585, null, 0.35, 0.035);
+}
+function updateWoodProximity() {
+  const d = Math.hypot(player.pos.x - CAMP_X, player.pos.z - CAMP_Z);
+  setWoodNear(state === 'play' && !cine.active && d < WOOD_BTN_RADIUS);
+}
+elWoodPrompt.addEventListener('click', () => { if (state === 'play' && wood.near) throwWood(); });
 elCraftPrompt.addEventListener('click', () => { openCraft(); });
 document.getElementById('craftDone').addEventListener('click', () => closeCraft(true));
 document.getElementById('craftClose').addEventListener('click', () => closeCraft(false));
@@ -2962,6 +3146,9 @@ function resetGame() {
   camPos.set(START_X + Math.sin(START_CAM_YAW) * camDist, floorAt(START_X, START_Z) + 4.2, START_Z + Math.cos(START_CAM_YAW) * camDist);
   endingStarted = false;
   flameLevel = 0.6;
+  woodBoost = 0; woodCount = 0; woodCooldown = 0;
+  woodThrow.active = false; throwLog.visible = false; throwLog.scale.setScalar(1);
+  setWoodNear(false);
   document.getElementById('cardOverlay').hidden = true;
   document.getElementById('preview').hidden = true;
   document.getElementById('wishOverlay').hidden = true;
@@ -3168,11 +3355,13 @@ function loop() {
   lambsCrew.update(dt, t, player, state !== 'intro');
   updateBoardProximity();
   updateCampProximity();
+  updateWoodProximity();
   updateCraftProximity();
   updateSit();
   updateCine(dt, t);
   updateCamera(dt);
   updateItems(dt, t);
+  updateWoodThrow(dt);
   updateCampfire(dt, t);
   updateAmbient(dt, t);
   updateBubbles(dt);
@@ -3244,6 +3433,9 @@ window.__WW = {
   jump: doJump,
   openWish,
   campBtn: () => ({ near: camp.near, shown: elCampPrompt.classList.contains('show') }),
+  woodBtn: () => ({ near: wood.near, shown: elWoodPrompt.classList.contains('show') }),
+  throwWood,
+  woodState: () => ({ near: wood.near, active: woodThrow.active, boost: woodBoost, thrown: woodCount, light: campLight.intensity, flame: flameGroup.scale.x, logs: campLogsGroup ? campLogsGroup.children.length : 0 }),
   craftBtn: () => ({ near: craft.near, open: craft.open, shown: elCraftPrompt.classList.contains('show') }),
   openCraft,
   closeCraft,
