@@ -911,48 +911,61 @@ const pondFx = (() => {
   frost.position.y = 0.07;
   g.add(frost);
 
-  /* 주변 눈둑 + 돌 테두리 */
+  /* 주변 눈둑 + 돌 테두리 (인스턴싱으로 드로우콜 최소화) */
   const snowM = new THREE.MeshStandardMaterial({ color: 0xf8fbff, roughness: 0.92, flatShading: true });
   const rockM = new THREE.MeshStandardMaterial({ color: 0xbecbdb, roughness: 0.95, flatShading: true });
   const rimGeo = new THREE.SphereGeometry(1, 8, 6);
   const rockGeo = new THREE.DodecahedronGeometry(0.24, 0);
+  const SNOW_N_POND = 20, ROCK_N_POND = 10;
+  const snowInst = new THREE.InstancedMesh(rimGeo, snowM, SNOW_N_POND);
+  const rockInst = new THREE.InstancedMesh(rockGeo, rockM, ROCK_N_POND);
+  const _m4 = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _e = new THREE.Euler();
+  let si = 0, ri = 0;
   for (let i = 0; i < 30; i++) {
     const a = (i / 30) * Math.PI * 2;
     const lx = Math.cos(a) * POND_RX * 1.02, lz = Math.sin(a) * POND_RZ * 1.04;
     const wx = POND_X + lx, wz = POND_Z + lz;
     const wy = groundHeight(wx, wz) + 0.02;
-    if (i % 3 === 1) {
-      const r = new THREE.Mesh(rockGeo, rockM);
-      r.position.set(lx, wy + 0.06, lz);
-      r.scale.setScalar(0.8 + pr(i + 3) * 0.55);
-      r.rotation.set(pr(i) * 0.5, pr(i + 2) * 3, pr(i + 5) * 0.5);
-      r.castShadow = true; g.add(r);
-    } else {
-      const s = new THREE.Mesh(rimGeo, snowM);
+    if (i % 3 === 1 && ri < ROCK_N_POND) {
+      _p.set(lx, wy + 0.06, lz);
+      _e.set(pr(i) * 0.5, pr(i + 2) * 3, pr(i + 5) * 0.5); _q.setFromEuler(_e);
+      const sc = 0.8 + pr(i + 3) * 0.55; _s.set(sc, sc, sc);
+      _m4.compose(_p, _q, _s); rockInst.setMatrixAt(ri++, _m4);
+    } else if (si < SNOW_N_POND) {
       const sc = 0.3 + pr(i + 11) * 0.26;
-      s.position.set(lx * 1.04, wy - sc * 0.22, lz * 1.05);
-      s.scale.set(sc * 1.5, sc * 0.72, sc * 1.25);
-      g.add(s);
+      _p.set(lx * 1.04, wy - sc * 0.22, lz * 1.05);
+      _q.setFromEuler(_e.set(0, pr(i + 7) * 3.1, 0));
+      _s.set(sc * 1.5, sc * 0.72, sc * 1.25);
+      _m4.compose(_p, _q, _s); snowInst.setMatrixAt(si++, _m4);
     }
   }
+  snowInst.count = si; rockInst.count = ri;
+  snowInst.instanceMatrix.needsUpdate = true; rockInst.instanceMatrix.needsUpdate = true;
+  g.add(snowInst, rockInst);
 
-  /* 얼음 위 반짝임 */
-  const sparkles = [];
-  const spTex = lanternGlowTex;   /* 따뜻한 빛 텍스처 재사용 */
-  for (let i = 0; i < 12; i++) {
+  /* 얼음 위 반짝임 : 점 하나로 그리는 반짝이 (드로우콜 1개) */
+  const SP_N = 14;
+  const spPos = new Float32Array(SP_N * 3), spCol = new Float32Array(SP_N * 3);
+  const spPhase = [];
+  for (let i = 0; i < SP_N; i++) {
     const a = pr(i + 33) * Math.PI * 2, rr = Math.sqrt(pr(i + 41)) * 0.82;
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: spTex, color: 0xffffff, transparent: true, opacity: 0.4,
-      blending: THREE.AdditiveBlending, depthWrite: false
-    }));
-    const size = 0.22 + pr(i + 17) * 0.28;
-    sp.position.set(Math.cos(a) * rr * POND_RX * 0.9, 0.12, Math.sin(a) * rr * POND_RZ * 0.9);
-    sp.scale.set(size, size, 1);
-    g.add(sp);
-    sparkles.push({ sp, phase: i * 1.37, base: size });
+    spPos[i * 3] = Math.cos(a) * rr * POND_RX * 0.9;
+    spPos[i * 3 + 1] = 0.13;
+    spPos[i * 3 + 2] = Math.sin(a) * rr * POND_RZ * 0.9;
+    spPhase.push(i * 1.37);
   }
+  const spGeo = new THREE.BufferGeometry();
+  spGeo.setAttribute('position', new THREE.BufferAttribute(spPos, 3));
+  spGeo.setAttribute('color', new THREE.BufferAttribute(spCol, 3));
+  const spMat = new THREE.PointsMaterial({
+    map: lanternGlowTex, size: 0.62, sizeAttenuation: true, vertexColors: true,
+    transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false
+  });
+  const sparklePts = new THREE.Points(spGeo, spMat);
+  sparklePts.frustumCulled = false;
+  g.add(sparklePts);
   scene.add(g);
-  return { group: g, iceMat: iceDiscMat, sparkles };
+  return { group: g, iceMat: iceDiscMat, sparkles: { positions: spCol, phases: spPhase, geo: spGeo } };
 })();
 
 /* ---------------- campfire (summit) ---------------- */
@@ -2622,11 +2635,14 @@ function updateAmbient(dt, t) {
   iceMat.uniforms.uTime.value = t;
   iceMat.uniforms.uNight.value = nightLevel;
   /* 빙판 연못 반짝임 */
-  for (const s of pondFx.sparkles) {
-    const k = Math.max(0, Math.sin(t * 1.7 + s.phase));
-    s.sp.material.opacity = 0.12 + k * k * 0.72;
-    const sz = s.base * (0.8 + k * 0.5);
-    s.sp.scale.set(sz, sz, 1);
+  {
+    const p = pondFx.sparkles, cols = p.positions;
+    for (let i = 0; i < p.phases.length; i++) {
+      const k = Math.max(0, Math.sin(t * 1.7 + p.phases[i]));
+      const v = 0.1 + k * k * 0.9;
+      cols[i * 3] = v; cols[i * 3 + 1] = v; cols[i * 3 + 2] = v * 1.05;
+    }
+    pondFx.sparkles.geo && (pondFx.sparkles.geo.attributes.color.needsUpdate = true);
   }
 
   for (let i = 0; i < cabinWindows.length; i++) {
