@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self'; connect-src 'self' https://iaalmnpobkbhjruovzvj.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self'; connect-src 'self' https://iaalmnpobkbhjruovzvj.supabase.co wss://iaalmnpobkbhjruovzvj.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>소원 등불</title>
@@ -122,6 +122,18 @@
   .pouchbar .pip{width:16px;height:16px;display:block;opacity:.26;transition:opacity .25s ease, transform .25s ease;}
   .pouchbar .pip.on{opacity:1;transform:translateY(-1px);}
   .pouchbar .cnt{font-size:11.5px;font-weight:900;color:var(--ink);margin-left:3px;font-variant-numeric:tabular-nums;}
+  /* 🐑 N명 함께 : 실시간 접속 양 인원 배지 (불빛 주머니 아래) */
+  #onlineBadge{
+    display:inline-flex;align-items:center;gap:4px;width:max-content;
+    padding:4px 10px 4px 8px;border-radius:10px;
+    background:var(--cream);border:2.5px solid var(--ink);box-shadow:0 2px 0 var(--ink);
+    font-size:10.5px;font-weight:900;color:var(--ink);white-space:nowrap;
+    font-variant-numeric:tabular-nums;letter-spacing:-.01em;
+  }
+  #onlineBadge .ico{font-size:11px;line-height:1;}
+  #onlineBadge b{color:var(--green);}
+  #onlineBadge.solo b{color:var(--ink-2);}
+  #onlineBadge[hidden]{display:none !important;}
   .top-actions{display:flex;gap:8px;pointer-events:auto;}
   .icon-btn{
     width:40px;height:40px;border-radius:12px;display:grid;place-items:center;
@@ -250,6 +262,27 @@
   #jump:active{transform:translateY(4px);box-shadow:0 3px 0 var(--ink), inset 0 -4px 0 rgba(0,0,0,.16);}
   #jump svg{width:23px;height:23px;}
   #jump span{font-size:10px;font-weight:900;letter-spacing:.06em;}
+
+  /* 퀵 리액션 (자유 채팅 없음) : 점프 버튼 위 오른쪽 여백에 작게 세로로 */
+  #reactBar{
+    position:absolute;right:calc(12px + env(safe-area-inset-right, 0px));
+    bottom:calc(var(--safe-b) + 124px);
+    display:flex;flex-direction:column;align-items:flex-end;gap:5px;
+    pointer-events:auto;z-index:13;
+  }
+  .react-btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:3px;
+    height:28px;padding:0 7px 0 6px;border-radius:9px;
+    background:var(--cream);border:2.5px solid var(--ink);box-shadow:0 2px 0 var(--ink);
+    font-size:10.5px;font-weight:900;color:var(--ink);line-height:1;white-space:nowrap;
+  }
+  .react-btn span{font-size:10px;letter-spacing:-.02em;}
+  .react-btn:active{transform:translateY(2px);box-shadow:none;background:var(--yellow);}
+  .react-btn.pop{animation:reactPop .3s ease;}
+  @keyframes reactPop{0%{transform:scale(1);}40%{transform:scale(1.16) rotate(-4deg);background:var(--yellow);}100%{transform:scale(1);}}
+  @media (max-width:340px){ .react-btn span{display:none;} }
+  #app.cinema #reactBar, #app.cinema #onlineBadge,
+  #app.nyfocus #reactBar, #app.nyfocus #onlineBadge{opacity:0 !important;pointer-events:none !important;}
 
   .footnote{
     position:absolute;left:50%;transform:translateX(-50%);
@@ -715,6 +748,9 @@
           <svg class="pip" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.7 6.3 6.7.6-5.1 4.4 1.6 6.6L12 17l-5.9 3.5 1.6-6.6L2.6 9.5l6.7-.6z" fill="#FFD84A" stroke="#24201E" stroke-width="1.8" stroke-linejoin="round"/></svg>
           <span class="cnt" id="pouchCount">0/5</span>
         </div>
+        <div id="onlineBadge" hidden aria-live="polite" aria-label="지금 함께 걷는 양">
+          <span class="ico" aria-hidden="true">🐑</span><b id="onlineNum">1</b>명 함께
+        </div>
       </div>
       <div class="top-actions">
       <button id="lanternBadge" aria-label="모두의 등불 보기 — 소원 게시판 열기">
@@ -753,6 +789,12 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="#FFF9EC" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V6"/><path d="M6 11.5 12 5.5l6 6"/></svg>
       <span>점프</span>
     </button>
+    <div id="reactBar" role="group" aria-label="빠른 인사">
+      <button class="react-btn" type="button" data-react="hi" aria-label="안녕이라고 인사하기">👋<span>안녕</span></button>
+      <button class="react-btn" type="button" data-react="wish" aria-label="소원 빌기">🏮<span>소원</span></button>
+      <button class="react-btn" type="button" data-react="cold" aria-label="춥다고 말하기">❄️<span>춥다</span></button>
+      <button class="react-btn" type="button" data-react="baa" aria-label="메에 하고 울기">🐑<span>메에</span></button>
+    </div>
     <div class="footnote">WASD · 방향키 · Space</div>
   </div>
 
@@ -889,6 +931,6 @@
   </div>
 </div>
 
-<script type="module" src="./game.js?v=20261218c"></script>
+<script type="module" src="./game.js?v=20261219a"></script>
 </body>
 </html>

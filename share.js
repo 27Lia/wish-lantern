@@ -2,7 +2,7 @@
    카드 저장 · 공유 : [사진 저장] [친구에게 공유] 버튼과 미리보기 모달
    ========================================================= */
 
-import { getCardUrl } from './card.js?v=20261218c';
+import { getCardUrl } from './card.js?v=20261219a';
 
 const CARD_FILE = 'wish-lantern-card.jpg';
 const SHARE_URL = 'https://27lia.github.io/wish-lantern/';

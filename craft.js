@@ -1,8 +1,8 @@
 /* =========================================================
    오두막 : 소원 등불 꾸미기 UI (색 · 무늬 · 술을 탭으로 고르면 미리보기가 바로 바뀐다)
    ========================================================= */
-import { COLORS, PATTERNS, TASSELS, getStyle, setStyle } from './lantern-style.js?v=20261218c';
-import { drawLanternArt } from './card.js?v=20261218c';
+import { COLORS, PATTERNS, TASSELS, getStyle, setStyle } from './lantern-style.js?v=20261219a';
+import { drawLanternArt } from './card.js?v=20261219a';
 
 export function initCraft({ onChange }) {
   const canvas = document.getElementById('craftPreview');

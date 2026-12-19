@@ -1,5 +1,5 @@
 /* 클리어 증명서 카드 (캔버스 1080×1350) — game.js에서 분리 */
-import { getStyle, hexToRgba, drawPattern } from './lantern-style.js?v=20261218c';
+import { getStyle, hexToRgba, drawPattern } from './lantern-style.js?v=20261219a';
 
 export const DEFAULT_WISH = '올 겨울, 원하는 모든 일이 이루어지길';
 

@@ -4,27 +4,28 @@
    Three.js 3D winter village walking mini-game
    ========================================================= */
 
-import { loadLanterns, postLantern, validateWish, isConfigured } from './lanterns.js?v=20261218c';
+import { loadLanterns, postLantern, validateWish, isConfigured } from './lanterns.js?v=20261219a';
 import {
   audioInit, bell, sfxCollect, sfxStep, sfxJump, sfxFlip, sfxIgnite, sfxFinale,
   isMuted, setMuted, audioSuspend, audioResume, musicNewYear, musicStop, musicPreload
-} from './audio.js?v=20261218c';
+} from './audio.js?v=20261219a';
 
-import { cardCanvas, buildWishCard, wrapBalanced, getCardUrl, clearCardUrl, DEFAULT_WISH } from './card.js?v=20261218c';
-import { createBgm } from './bgm.js?v=20261218c';
-import { getStyle, makePaperTexture } from './lantern-style.js?v=20261218c';
-import { initCraft } from './craft.js?v=20261218c';
-import { initShare } from './share.js?v=20261218c';
-import { createSheep } from './sheep.js?v=20261218c';
-import { initNewYear } from './newyear.js?v=20261218c';
-import { createLambs } from './lambs.js?v=20261218c';
-import { buildProps } from './props.js?v=20261218c';
+import { cardCanvas, buildWishCard, wrapBalanced, getCardUrl, clearCardUrl, DEFAULT_WISH } from './card.js?v=20261219a';
+import { createBgm } from './bgm.js?v=20261219a';
+import { getStyle, makePaperTexture } from './lantern-style.js?v=20261219a';
+import { initCraft } from './craft.js?v=20261219a';
+import { initShare } from './share.js?v=20261219a';
+import { createSheep } from './sheep.js?v=20261219a';
+import { initNewYear } from './newyear.js?v=20261219a';
+import { createLambs } from './lambs.js?v=20261219a';
+import { buildProps } from './props.js?v=20261219a';
+import { initMultiplayer } from './remote-players.js?v=20261219a';
 import {
   clamp, lerp, smooth, easeInOut, rnd, rndRange, STREAM_Z, STREAM_HALF, pathX, groundHeightBase, groundHeight,
   BX, BZ, BRIDGE_LEN, BRIDGE_W, BY, CABIN_Z, CABIN_X, CAMP_Z, CAMP_X, CAMP_GY, START_Z, START_X,
   BOARD_Z, BOARD_OFF, BOARD_X, BOARD_GY, BOARD_RADIUS, BOARD_YAW, MOVE_SPEED, SNOW_Z, SNOW_X, CABIN_GY,
   onBridge, floorAt
-} from './world.js?v=20261218c';
+} from './world.js?v=20261219a';
 
 const SOURCES = [
   './vendor/three.module.min.js',   /* r170 최소화(≈0.7MB) → 실패 시 원본 */
@@ -1769,6 +1770,13 @@ const player = {
 sheep.root.position.copy(player.pos);
 sheep.root.rotation.y = player.facing;
 
+/* ---------------- 경량 실시간 멀티플레이 (Supabase Realtime Presence · Broadcast) ----------------
+   연결이 안 되면 remote-players.js 안에서 조용히 싱글플레이로 돌아간다 */
+const mp = initMultiplayer({
+  THREE, scene, floorAt, localRoot: sheep.root,
+  getLocal: () => ({ x: player.pos.x, y: player.pos.y, z: player.pos.z, rotY: player.facing, moving: player.moving })
+});
+
 /* 점프 두 번(앞구르기) · 가만히 있을 때 장난 모션 */
 const jumpState = { lastTap: -9, taps: 0 };
 const flip = { active: false, t: 0, dur: 0.66 };
@@ -2488,6 +2496,8 @@ function startWishFlight() {
   camPitch = 0.17;
   const fx = Math.sin(player.facing), fz = Math.cos(player.facing);
   cine.start.set(player.pos.x + fx * 0.95, player.pos.y + 1.15, player.pos.z + fz * 0.95);
+  /* 다른 양들 화면에도 같은 자리에서 등불이 떠오르도록 알린다 (DB 저장 없음 · 화면 연출만) */
+  mp.shareLantern({ x: cine.start.x, y: cine.start.y, z: cine.start.z });
   wishLantern.group.position.copy(cine.start);
   wishLantern.group.scale.setScalar(0.12);
   wishLantern.group.visible = true;
@@ -3154,6 +3164,7 @@ function loop() {
 
   updatePlayer(dt);
   updateSheep(dt);
+  mp.update(dt, t);
   lambsCrew.update(dt, t, player, state !== 'intro');
   updateBoardProximity();
   updateCampProximity();
@@ -3293,5 +3304,11 @@ window.__WW = {
     p.project(camera);
     return { x: (p.x * 0.5 + 0.5) * window.innerWidth, y: (-p.y * 0.5 + 0.5) * window.innerHeight, z: p.z };
   },
-  bubbleText: () => (document.getElementById('bubble').classList.contains('show') ? document.getElementById('bubbleText').textContent : '')
+  bubbleText: () => (document.getElementById('bubble').classList.contains('show') ? document.getElementById('bubbleText').textContent : ''),
+  /* 멀티플레이 검증용 */
+  mp: {
+    state: () => mp.state(),
+    react: (k) => mp.react(k),
+    shareLantern: () => mp.shareLantern({ x: player.pos.x, y: player.pos.y + 1.15, z: player.pos.z })
+  }
 };

@@ -34,6 +34,7 @@
 | 엔딩 | 정상 도착 → **소원 입력창(한 줄 + 추천 소원 4개)** → '등불 날리기' → 양 옆에서 황금 등불이 피어올라 밤하늘로 상승하는 시네마틱 |
 | 모두의 등불 | 우측 상단 게임기 배지 **🏮 모두의 등불 N개** (Supabase 실시간 카운트), 마을 초입부터 정상까지 하늘·산 중턱에 다른 사람들의 소원 등불이 떠다니고 **탭하면 그 소원 말풍선** |
 | 소원 게시판 | 마을 초입 눈길 옆 **나무 소원 게시판**(기둥·지붕·코르크 판·색 메모지·따뜻한 불빛·'소원 게시판' 간판). 3.6 이내로 다가가면 `🪧 소원 게시판 보기` 버튼(PC는 `E`) → 크림 UI 모달에 Supabase 소원이 **최신순 메모지**로 붙어 있고 총 개수·번호·날짜 표시 |
+| 함께 걷기(멀티플레이) | Supabase Realtime **Presence + Broadcast** 만 사용(DB 쓰기 없음). 같은 채널(`wish-lantern-village-1`)에 접속한 다른 사람의 **양이 마을에 함께 등장**(이름표 `양 #123`, 위치·회전 10Hz 전송 후 정지 시 1회, lerp 보간 + 걷기 애니메이션). 좌하단 왼쪽 위에 **🐑 N명 함께** 배지, 오른쪽 여백에 **👋 안녕 · 🏮 소원 · ❄️ 춥다 · 🐑 메에** 프리셋 리액션(자유 채팅 없음, 머리 위 말풍선 3.2초). 다른 사람이 띄운 등불도 내 화면 하늘에 같이 떠오름. WebSocket 이 막혀도 조용히 싱글플레이로 동작 |
 | 카드 | 1080×1350 Canvas **「게임 클리어 증명서」**. **[사진 저장]**(iOS는 길게 눌러 저장 모달) + **[친구에게 공유]**(파일 공유 → 링크 공유 → 링크 복사) 분리 |
 | 첫선 응원 | 시작 화면 **투표하고 게임하기!** 버튼(새 탭으로 `https://cheotseon.com/?booth=entry-mxpnkzfh-po8ir` 열기 → 돌아오면 같은 버튼이 **게임 시작**으로 전환) · 증명서 아래 **🏮 첫선에서 한 표 응원하기** 링크(새 탭, `rel="noopener noreferrer"`) |
 | UI | 닌텐도/동물의숲풍 게임 대화창: 크림 배경·3px 먹 테두리·하드 섀도·에메랄드/오렌지 포인트·▼ 커서 |
@@ -51,9 +52,11 @@ props.js                   마을 소품(선물·썰매·눈토끼·우체통·�
 card.js                    클리어 증명서 카드 캔버스 1080×1350 (game.js에서 분리)
 audio.js                   Web Audio 합성 효과음(종소리·발소리·점프·공중제비·모닥불·피날레)
 lanterns.js                모두의 등불 : Supabase REST(GET 목록·카운트 / POST 등록) + 시드 폴백
+remote-players.js          경량 실시간 멀티플레이 : Presence(접속 양) · Broadcast(위치·리액션·등불) · 원격 양 렌더링 + 연결 실패 시 싱글플레이 폴백
 supabase/schema.sql        wish_lanterns 테이블·RLS·서버 스팸 방어 트리거(금칙어·속도 제한)
 vendor/three.module.min.js three r170 최소화 빌드(≈0.7MB, 우선 로드)
 vendor/three.module.js     three r170 원본(최소화 빌드 로드 실패 시 폴백)
+vendor/supabase-js.bundle.mjs  @supabase/supabase-js 2.58.0 의존성 포함 단일 ESM 번들(로컬 · 외부 CDN 없음)
 og.jpg                     1200×900 공유 이미지 (tools/make_og.py 로 게임 화면에서 생성)
 tools/smoke.py             Playwright 스모크 테스트 (이동·탭 숨김·앞구르기·품질·콘솔 에러·CSP)
 tools/make_og.py           공유 이미지 생성
@@ -109,7 +112,8 @@ python3 tools/smoke.py             # 스모크 테스트 (설치된 크롬은 CH
 | 서버 전용 테이블 | `wish_banned_words`·`wish_insert_log` 는 RLS + 권한 회수로 anon 접근 불가. IP 원문은 저장하지 않고 salt 해시만, 하루 뒤 삭제 |
 | XSS | 사용자 소원은 전부 `textContent` / canvas `fillText` 로만 출력(`innerHTML` 은 고정 문구뿐) |
 | 스크립트 삽입·외부 연결 | `Content-Security-Policy` : 스크립트는 같은 출처만, 연결은 이 사이트와 Supabase 프로젝트만 |
-| 공급망 | three.js 는 `vendor/` 에 자체 호스팅(외부 CDN 폴백 제거) |
+| 공급망 | three.js · supabase-js 모두 `vendor/` 에 자체 호스팅(외부 CDN 없음, `script-src 'self'` 유지) |
+| 실시간 멀티플레이 | Supabase Realtime **공개 채널의 Broadcast/Presence 만** 사용(DB 테이블 · RLS 변경 없음). 위치는 좌표·회전·이동 여부만(자유 텍스트 없음), 리액션은 서버에서 안 되는 고정 프리셋 코드만 허용, 이름은 16자·제어문자 제거, 좌표는 범위 클램프. 연결은 `connect-src` 에 Supabase `wss://` 만 추가 |
 | 비밀키 | 공개용(publishable) 키만 사용 · 저장소 히스토리에 service_role 등 비밀키 없음(점검 완료) |
 
 ### Supabase 대시보드에서 직접 확인할 설정
