@@ -10,19 +10,19 @@
    - 연결이 실패하거나 차단돼도 조용히 싱글플레이로 돌아간다 (예외를 밖으로 던지지 않음)
    ========================================================= */
 
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './lanterns.js?v=20261219d';
-import { createSheep } from './sheep.js?v=20261219d';
-import { COLORS, TASSELS, PATTERNS, makePaperTexture, getStyle } from './lantern-style.js?v=20261219d';
-import { clamp, lerp, easeInOut, smooth } from './world.js?v=20261219d';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './lanterns.js?v=20261219g';
+import { createSheep } from './sheep.js?v=20261219g';
+import { COLORS, TASSELS, PATTERNS, makePaperTexture, getStyle } from './lantern-style.js?v=20261219g';
+import { clamp, lerp, easeInOut, smooth } from './world.js?v=20261219g';
 
 export const MP_CHANNEL = 'wish-lantern-village-1';
-const VENDOR_URL = './vendor/supabase-js.bundle.mjs?v=20261219d';
+const VENDOR_URL = './vendor/supabase-js.bundle.mjs?v=20261219g';
 
 const SEND_INTERVAL = 0.1;       /* 10Hz */
 const REACT_SEC = 3.2;           /* 말풍선이 머리 위에 머무는 시간 */
 const MAX_REMOTES = 24;
 const NAME_H = 0.36;             /* 이름표 스프라이트 높이(월드 단위) */
-const BUBBLE_H = 0.74;           /* 말풍선 스프라이트 높이 */
+const BUBBLE_H = 0.5;           /* 말풍선 스프라이트 높이 */
 
 const LABEL_FONT = '900 42px "Noto Sans KR","Noto Sans CJK KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
 const BUBBLE_FONT = '900 52px "Noto Color Emoji","Apple Color Emoji","Noto Sans KR","Noto Sans CJK KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
@@ -121,7 +121,7 @@ function makeBubbleTexture(THREE, text) {
   const g = c.getContext('2d');
   g.font = BUBBLE_FONT;
   const tw = Math.ceil(g.measureText(text).width);
-  const w = Math.min(440, Math.max(170, tw + 68));
+  const w = Math.min(330, Math.max(150, tw + 56));
   const h = 108;
   c.width = w; c.height = h;
   g.font = BUBBLE_FONT;

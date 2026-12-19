@@ -165,7 +165,7 @@
   /* 월드 말풍선 (눈사람·오두막·다리·모닥불) */
   #bubble{
     position:absolute;left:0;top:0;z-index:12;
-    max-width:min(232px, 62vw);padding:8px 12px 9px;
+    max-width:min(196px, 56vw);padding:6px 10px 7px;
     background:var(--cream);border:3px solid var(--ink);border-radius:13px;
     box-shadow:0 4px 0 var(--ink);
     font-size:12px;font-weight:900;line-height:1.45;color:var(--ink);
@@ -398,6 +398,33 @@
   #app.nearwood #toast{bottom:calc(var(--safe-b) + 214px);}
   #app.nearcamp #toast{bottom:calc(var(--safe-b) + 282px);}
   #app.nearcraft #toast{bottom:calc(var(--safe-b) + 214px);}
+
+  /* 모닥불 곁 행동(장작·마시멜로·앉기)은 작은 칩으로 한 줄에 나란히 */
+  #woodPrompt,#roastPrompt,#sitPrompt,#spotPrompt{
+    padding:8px 12px 9px;font-size:12.5px;gap:5px;min-width:92px;justify-content:center;
+    transition:opacity .18s ease, transform .22s cubic-bezier(.2,.9,.3,1.4), visibility .18s, left .2s ease, bottom .2s ease;
+  }
+  #woodPrompt .key,#roastPrompt .key,#sitPrompt .key{display:none !important;}
+  #spotPrompt{position:absolute;left:50%;bottom:calc(var(--safe-b) + 158px);z-index:14;transform:translate(-50%,10px) scale(.94);display:flex;align-items:center;background:#ffe9a8;border:var(--line);box-shadow:0 5px 0 #c9a23a, 0 5px 0 3px var(--ink);border-radius:13px;font-weight:900;color:var(--ink);white-space:nowrap;opacity:0;visibility:hidden;pointer-events:none;}
+  #spotPrompt.show{opacity:1;visibility:visible;pointer-events:auto;transform:translate(-50%,0) scale(1);}
+  #decoPanel{position:absolute;left:50%;bottom:calc(var(--safe-b) + 10px);z-index:16;width:min(94vw,420px);transform:translate(-50%,16px);background:#fffaf0;border:var(--line);border-radius:18px;box-shadow:0 6px 0 var(--ink);padding:8px 8px 9px;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s ease,transform .25s ease;}
+  #decoPanel.show{opacity:1;visibility:visible;pointer-events:auto;transform:translate(-50%,0);}
+  #decoPanel .tabs{display:flex;gap:4px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none;}
+  #decoPanel .tabs::-webkit-scrollbar{display:none;}
+  #decoPanel button{font:inherit;font-weight:900;color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent;}
+  #decoPanel .tabs button{flex:0 0 auto;font-size:12px;padding:6px 9px;border-radius:999px;background:#fff;border:2px solid var(--ink);}
+  #decoPanel .tabs button.on{background:#ffe9a8;box-shadow:0 2px 0 #c9a23a;}
+  #decoPanel .opts{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;padding:4px 2px 9px;min-height:40px;}
+  #decoPanel .sw{width:34px;height:34px;border-radius:50%;border:2.5px solid var(--ink);}
+  #decoPanel .tx{font-size:13px;padding:7px 11px;border-radius:12px;background:#fff;border:2px solid var(--ink);}
+  #decoPanel .sw.on,#decoPanel .tx.on{outline:3px solid #ffb733;outline-offset:1px;background-clip:padding-box;}
+  #decoPanel .tx.on{background:#ffe9a8;}
+  #decoPanel .foot{display:flex;gap:8px;}
+  #decoPanel .foot button{flex:1;font-size:14px;padding:9px 6px;border-radius:13px;border:2.5px solid var(--ink);background:#fff;}
+  #decoPanel .foot button[data-act=done]{flex:2;background:#ffe9a8;box-shadow:0 3px 0 #c9a23a;}
+  #app.deco #joy,#app.deco #jump,#app.deco #woodPrompt,#app.deco #roastPrompt,#app.deco #sitPrompt,#app.deco #spotPrompt,#app.deco #reactBar{opacity:0 !important;pointer-events:none !important;visibility:hidden !important;}
+  #app.cinema #decoPanel,#app.nyfocus #decoPanel{opacity:0 !important;visibility:hidden !important;pointer-events:none !important;}
+  #app.cinema #spotPrompt,#app.nyfocus #spotPrompt{opacity:0 !important;visibility:hidden !important;pointer-events:none !important;}
   #app.cinema #campPrompt,#app.cinema #craftPrompt,#app.cinema #woodPrompt,#app.cinema #roastPrompt,#app.cinema #mailPrompt{opacity:0;visibility:hidden;pointer-events:none;}
 
   /* ---------------- 2027 행운 쪽지 (모달) ---------------- */
@@ -876,13 +903,16 @@
     </div>
   </div>
 
-  <button id="sitPrompt" aria-label="벤치에 앉기"><span>🪑</span><span>앉아서 쉬기</span><span class="key">E</span></button>
+  <button id="sitPrompt" aria-label="벤치에 앉기"><span>🪑</span><span>앉기</span></button>
 
   <button id="campPrompt" aria-label="소원 등불 띄우기"><span>🔥</span><span>소원 적고 등불 띄우기</span><span class="key">E</span></button>
 
-  <button id="woodPrompt" aria-label="모닥불에 장작 넣기"><span>🪵</span><span>장작 넣기</span><span class="key">F</span></button>
+  <button id="woodPrompt" aria-label="모닥불에 장작 넣기"><span>🪵</span><span>장작</span></button>
 
-  <button id="roastPrompt" aria-label="모닥불에 마시멜로 굽기"><span>🍡</span><span>마시멜로 굽기</span><span class="key">M</span></button>
+  <div id="decoPanel" role="dialog" aria-label="눈사람 꾸미기"><div class="tabs"></div><div class="opts"></div><div class="foot"><button data-act="rand">🎲 랜덤</button><button data-act="done">✔ 완성!</button></div></div>
+  <button id="spotPrompt" aria-label="즐길 거리 하기"><span class="ic">🔔</span><span class="lb">종 치기</span></button>
+
+  <button id="roastPrompt" aria-label="모닥불에 마시멜로 굽기"><span>🍡</span><span>마시멜로</span></button>
 
   <button id="mailPrompt" aria-label="2027 행운 쪽지 뽑기"><span>💌</span><span>2027 행운 쪽지 뽑기</span><span class="key">R</span></button>
 
@@ -995,6 +1025,6 @@
   </div>
 </div>
 
-<script type="module" src="./game.js?v=20261219d"></script>
+<script type="module" src="./game.js?v=20261219g"></script>
 </body>
 </html>

@@ -33,15 +33,12 @@ function heightRaw(x, z) {
 }
 
 /* 얼어붙은 빙판 연못 (마을 오른쪽 빈터) : 안쪽을 평평하게 만들어 스케이트 존으로 쓴다 */
-export const POND_Z = 23;
-export const POND_X = pathX(POND_Z) + 8.6;
-export const POND_RX = 3.8;
-export const POND_RZ = 3.0;
+export const POND_Z = -52;      /* 온천 : 정상 동쪽 언덕 위 (이름은 예전 빙판 상수를 재사용) */
+export const POND_X = 17;
+export const POND_RX = 5.6;
+export const POND_RZ = 4.4;
 export const POND_GY = heightRaw(POND_X, POND_Z);
-export function inPond(x, z) {
-  const dx = (x - POND_X) / (POND_RX * 0.94), dz = (z - POND_Z) / (POND_RZ * 0.94);
-  return dx * dx + dz * dz < 1;
-}
+export function inPond() { return false; }   /* 스케이트는 없앰 */
 export function nearPond(x, z, margin) {
   const dx = (x - POND_X) / (POND_RX + (margin || 0)), dz = (z - POND_Z) / (POND_RZ + (margin || 0));
   return dx * dx + dz * dz < 1;
@@ -49,11 +46,10 @@ export function nearPond(x, z, margin) {
 
 export function groundHeight(x, z) {
   let h = heightRaw(x, z);
-  const dx = (x - POND_X) / POND_RX, dz = (z - POND_Z) / POND_RZ;
-  const d2 = dx * dx + dz * dz;
-  if (d2 < 1.5) {
-    const k = smooth((1.5 - d2) / 0.6);   /* 가장자리는 부드럽게, 안쪽은 평평하게 */
-    h = lerp(h, POND_GY, k);
+  {
+    const dx = (x - POND_X) / (POND_RX + 1.5), dz = (z - POND_Z) / (POND_RZ + 1.5);
+    const d2 = dx * dx + dz * dz;
+    if (d2 < 1.6) h = lerp(h, POND_GY, smooth((1.6 - d2) / 0.7));   /* 온천 자리 평평하게 */
   }
   return h;
 }
@@ -71,6 +67,8 @@ export const START_Z = 38;
 export const START_X = pathX(START_Z);
 
 /* 마을 초입 소원 게시판 (사람들 소원을 모아 붙여 둔 나무 판) */
+export const SB_Z = 8;                         /* 눈사람 만들기 빈터 */
+export const SB_X = pathX(SB_Z) - 9.5;
 export const BOARD_Z = 26;
 export const BOARD_OFF = -10.5;
 export const BOARD_X = pathX(BOARD_Z) + BOARD_OFF;

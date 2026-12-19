@@ -6,10 +6,10 @@ export function createSheep(THREE, scene) {
   const bob = new THREE.Group();
   root.add(bob);
   const M = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.9, metalness: 0, flatShading: true }, o));
-  const wool = M(0xfffaf0, { roughness: 0.97 });
-  const woolShade = M(0xf1e8da, { roughness: 0.97 });
-  const skin = M(0x6b575c);          // 얼굴·다리 (검은 양, 이목구비가 보이도록 살짝 밝힘)
-  const skinSoft = M(0x866f70);
+  const wool = M(0xffffff, { roughness: 0.97 });
+  const woolShade = M(0xf6f0e8, { roughness: 0.97 });
+  const skin = M(0xfde9dc);          // 얼굴·다리 (뽀얀 흰 양)
+  const skinSoft = M(0xfff3ea);
   const dark = M(0x241b20);
   const red = M(0xbe4234);
 
@@ -146,9 +146,24 @@ export function createSheep(THREE, scene) {
   satchelStrap.rotation.set(Math.PI / 2, 0, 0.5);
   bob.add(satchelStrap);
 
+  /* 온천용 수건 (평소엔 숨김) */
+  const towel = new THREE.Group();
+  const towelM = M(0xffffff, { roughness: 1 });
+  const tw = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.23, 0.12, 12), towelM); tw.position.y = 0.33; towel.add(tw);
+  const tw2 = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), towelM); tw2.scale.set(1, 0.55, 1); tw2.position.y = 0.42; towel.add(tw2);
+  const twStripe = new THREE.Mesh(new THREE.TorusGeometry(0.215, 0.025, 5, 14), M(0x7fc4e8)); twStripe.rotation.x = Math.PI / 2; twStripe.position.y = 0.3; towel.add(twStripe);
+  towel.visible = false;
+  head.add(towel);
+  const winter = [beanie, brim, pom, scarf, scarfTail, satchel, satchelStrap];
+
   root.traverse((o) => { if (o.isMesh) { o.castShadow = true; } });
   root.scale.setScalar(1.06);
   scene.add(root);
 
-  return { root, bob, head, legL, legR, armL, armR, tail, scarfTail };
+  function setOutfit(kind) {
+    const onsen = kind === 'onsen';
+    winter.forEach((m) => { m.visible = !onsen; });
+    towel.visible = onsen;
+  }
+  return { root, bob, head, legL, legR, armL, armR, tail, scarfTail, setOutfit };
 }

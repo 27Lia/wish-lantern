@@ -70,7 +70,7 @@ function baseUrl() {
 }
 
 /* 기기(브라우저) 랜덤 ID : 서버가 IP와 함께 기기별 등록 한도를 세는 데 쓴다 (개인정보 아님, 지워도 무방) */
-function deviceId() {
+export function deviceId() {
   try {
     let id = localStorage.getItem('wl_device');
     if (!id || !/^[A-Za-z0-9-]{16,64}$/.test(id)) {
@@ -96,7 +96,7 @@ function withTimeout(ms) {
   return { signal: ctrl.signal, done: () => clearTimeout(timer) };
 }
 
-async function request(path, opts) {
+export async function request(path, opts) {
   const o = opts || {};
   const t = withTimeout(o.timeout || 7000);
   try {
