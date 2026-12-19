@@ -10,22 +10,22 @@
    - 연결이 실패하거나 차단돼도 조용히 싱글플레이로 돌아간다 (예외를 밖으로 던지지 않음)
    ========================================================= */
 
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './lanterns.js?v=20261219h';
-import { createSheep } from './sheep.js?v=20261219h';
-import { COLORS, TASSELS, PATTERNS, makePaperTexture, getStyle } from './lantern-style.js?v=20261219h';
-import { clamp, lerp, easeInOut, smooth } from './world.js?v=20261219h';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './lanterns.js?v=20261219i';
+import { createSheep } from './sheep.js?v=20261219i';
+import { COLORS, TASSELS, PATTERNS, makePaperTexture, getStyle } from './lantern-style.js?v=20261219i';
+import { clamp, lerp, easeInOut, smooth } from './world.js?v=20261219i';
 
 export const MP_CHANNEL = 'wish-lantern-village-1';
-const VENDOR_URL = './vendor/supabase-js.bundle.mjs?v=20261219h';
+const VENDOR_URL = './vendor/supabase-js.bundle.mjs?v=20261219i';
 
 const SEND_INTERVAL = 0.1;       /* 10Hz */
 const REACT_SEC = 3.2;           /* 말풍선이 머리 위에 머무는 시간 */
 const MAX_REMOTES = 24;
 const NAME_H = 0.36;             /* 이름표 스프라이트 높이(월드 단위) */
-const BUBBLE_H = 0.5;           /* 말풍선 스프라이트 높이 */
+const BUBBLE_H = 0.43;          /* 말풍선 스프라이트 높이 — 이름표와 같은 글자 크기가 되도록 (96px × 0.0045) */
 
 const LABEL_FONT = '900 42px "Noto Sans KR","Noto Sans CJK KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
-const BUBBLE_FONT = '900 52px "Noto Color Emoji","Apple Color Emoji","Noto Sans KR","Noto Sans CJK KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+const BUBBLE_FONT = '900 42px "Noto Color Emoji","Apple Color Emoji","Noto Sans KR","Noto Sans CJK KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
 
 /* 자유 채팅 대신 고정 프리셋만 (욕설·도배 차단) */
 export const REACTIONS = [
@@ -72,9 +72,16 @@ function roundRect(g, x, y, w, h, r) {
   g.closePath();
 }
 
-/* 양 이름 : 탭마다 고정된 '양 #123' (sessionStorage), 탭을 새로 열면 새 번호 */
+/* 닉네임 : 한글·영문·숫자·공백·_ 만, 8자까지 (링크·특수문자 차단) */
+function cleanNick(s) {
+  return String(s || '').replace(/[^0-9A-Za-z\u3131-\u318e\uac00-\ud7a3 _]/g, '').replace(/\s+/g, ' ').trim().slice(0, 8);
+}
+
+/* 양 이름 : 닉네임이 있으면 그것, 없으면 탭마다 고정된 '양 #123' (sessionStorage), 탭을 새로 열면 새 번호 */
 function sheepName() {
   try {
+    const nick = cleanNick(localStorage.getItem('wl_nick') || '');
+    if (nick) return nick;
     let n = sessionStorage.getItem('wl_sheep_no');
     if (!n || !/^[0-9]{3}$/.test(n)) {
       n = String(100 + Math.floor(Math.random() * 900));
@@ -121,24 +128,24 @@ function makeBubbleTexture(THREE, text) {
   const g = c.getContext('2d');
   g.font = BUBBLE_FONT;
   const tw = Math.ceil(g.measureText(text).width);
-  const w = Math.min(330, Math.max(150, tw + 56));
-  const h = 108;
+  const w = Math.min(260, Math.max(110, tw + 46));
+  const h = 96;
   c.width = w; c.height = h;
   g.font = BUBBLE_FONT;
   g.textBaseline = 'middle'; g.textAlign = 'center';
   /* 말풍선 본체 (아래쪽에 꼬리) */
-  roundRect(g, 5, 5, w - 10, h - 30, 28);
+  roundRect(g, 5, 5, w - 10, h - 24, 24);
   g.fillStyle = '#FFF9EC'; g.fill();
   g.lineWidth = 7; g.strokeStyle = '#24201E'; g.stroke();
   /* 꼬리 : 먹색 삼각형 → 크림색 삼각형 */
   g.beginPath();
-  g.moveTo(w / 2 - 18, h - 28); g.lineTo(w / 2 + 18, h - 28); g.lineTo(w / 2, h - 3);
+  g.moveTo(w / 2 - 14, h - 22); g.lineTo(w / 2 + 14, h - 22); g.lineTo(w / 2, h - 3);
   g.closePath(); g.fillStyle = '#24201E'; g.fill();
   g.beginPath();
-  g.moveTo(w / 2 - 9, h - 28); g.lineTo(w / 2 + 9, h - 28); g.lineTo(w / 2, h - 11);
+  g.moveTo(w / 2 - 7, h - 22); g.lineTo(w / 2 + 7, h - 22); g.lineTo(w / 2, h - 11);
   g.closePath(); g.fillStyle = '#FFF9EC'; g.fill();
   g.fillStyle = '#24201E';
-  g.fillText(text, w / 2, (h - 24) / 2 + 3, w - 44);
+  g.fillText(text, w / 2, (h - 24) / 2 + 2, w - 34);
   const tex = canvasTex(THREE, c);
   tex.userData = { w, h };
   return tex;
@@ -189,7 +196,12 @@ export function initMultiplayer(opts) {
   if (!THREE || !scene || !getLocal) return offlineApi();
 
   const myId = 'wl' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
-  const myName = sheepName();
+  let myName = sheepName();
+  /* 시작 화면에서 닉네임을 정하면 game.js 가 이 이벤트를 보낸다 */
+  window.addEventListener('wl-nick', () => {
+    myName = sheepName();
+    try { if (channel && joined) channel.track({ id: myId, n: myName }); } catch (e) {}
+  });
 
   let client = null, channel = null;
   let joined = false;

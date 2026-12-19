@@ -622,6 +622,10 @@
     margin:0 0 8px;font-size:21.5px;line-height:1.4;font-weight:900;letter-spacing:-.02em;color:var(--ink);
   }
   .intro-win h1 em{font-style:normal;color:var(--green);}
+  .intro-win .nick{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-weight:900;font-size:13px;color:var(--ink);}
+  .intro-win .nick span{flex:0 0 auto;}
+  .intro-win .nick input{flex:1;min-width:0;font:inherit;font-size:16px;font-weight:800;padding:9px 11px;border:2.5px solid var(--ink);border-radius:12px;background:#fff;color:var(--ink);outline:none;}
+  .intro-win .nick input:focus{box-shadow:0 0 0 3px #ffe9a8;}
   .intro-win .lead{margin:0 0 14px;font-size:12.5px;line-height:1.7;font-weight:700;color:rgba(36,32,30,.7);}
   .howto{display:flex;flex-direction:column;gap:7px;margin:0 0 16px;}
   .howto div{
@@ -880,6 +884,7 @@
         <div><i>🏮</i>하늘의 등불을 누르면 다른 사람 소원이 보여요</div>
         <div><i>🪧</i>마을 입구 소원 게시판에서 모두의 소원을 구경해요</div>
       </div>
+      <label class="nick"><span>🐑 내 이름</span><input id="nickInput" type="text" maxlength="8" placeholder="닉네임 (8자까지, 비워도 돼요)" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"></label>
       <button id="startBtn" class="btn primary" type="button" aria-label="투표하고 게임하기! (새 탭에서 첫선 공개 부스가 열립니다)">투표하고 게임하기!</button>
       <p class="pc-note">컴퓨터에서는 WASD · Space로 움직여요</p>
       <span class="blink">▼</span>
@@ -1025,6 +1030,6 @@
   </div>
 </div>
 
-<script type="module" src="./game.js?v=20261219h"></script>
+<script type="module" src="./game.js?v=20261219i"></script>
 </body>
 </html>

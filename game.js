@@ -4,30 +4,30 @@
    Three.js 3D winter village walking mini-game
    ========================================================= */
 
-import { loadLanterns, postLantern, validateWish, isConfigured } from './lanterns.js?v=20261219h';
+import { loadLanterns, postLantern, validateWish, isConfigured } from './lanterns.js?v=20261219i';
 import {
   audioInit, bell, sfxCollect, sfxStep, sfxJump, sfxFlip, sfxIgnite, sfxFinale,
   isMuted, setMuted, audioSuspend, audioResume, musicNewYear, musicStop, musicPreload
-} from './audio.js?v=20261219h';
+} from './audio.js?v=20261219i';
 
-import { cardCanvas, buildWishCard, wrapBalanced, getCardUrl, clearCardUrl, DEFAULT_WISH } from './card.js?v=20261219h';
-import { createBgm } from './bgm.js?v=20261219h';
-import { getStyle, makePaperTexture } from './lantern-style.js?v=20261219h';
-import { initCraft } from './craft.js?v=20261219h';
-import { initShare } from './share.js?v=20261219h';
-import { createSheep } from './sheep.js?v=20261219h';
-import { initNewYear } from './newyear.js?v=20261219h';
-import { loadSnowmen, postSnowman } from './snowmen.js?v=20261219h';
-import { createLambs } from './lambs.js?v=20261219h';
-import { buildProps } from './props.js?v=20261219h';
-import { initMultiplayer } from './remote-players.js?v=20261219h';
+import { cardCanvas, buildWishCard, wrapBalanced, getCardUrl, clearCardUrl, DEFAULT_WISH } from './card.js?v=20261219i';
+import { createBgm } from './bgm.js?v=20261219i';
+import { getStyle, makePaperTexture } from './lantern-style.js?v=20261219i';
+import { initCraft } from './craft.js?v=20261219i';
+import { initShare } from './share.js?v=20261219i';
+import { createSheep } from './sheep.js?v=20261219i';
+import { initNewYear } from './newyear.js?v=20261219i';
+import { loadSnowmen, postSnowman } from './snowmen.js?v=20261219i';
+import { createLambs } from './lambs.js?v=20261219i';
+import { buildProps } from './props.js?v=20261219i';
+import { initMultiplayer } from './remote-players.js?v=20261219i';
 import {
   clamp, lerp, smooth, easeInOut, rnd, rndRange, STREAM_Z, STREAM_HALF, pathX, groundHeightBase, groundHeight,
   BX, BZ, BRIDGE_LEN, BRIDGE_W, BY, CABIN_Z, CABIN_X, CAMP_Z, CAMP_X, CAMP_GY, START_Z, START_X,
   BOARD_Z, BOARD_OFF, BOARD_X, BOARD_GY, BOARD_RADIUS, BOARD_YAW, MOVE_SPEED, SNOW_Z, SNOW_X, CABIN_GY,
   POND_X, POND_Z, POND_RX, POND_RZ, POND_GY, inPond, SB_X, SB_Z,
   onBridge, floorAt
-} from './world.js?v=20261219h';
+} from './world.js?v=20261219i';
 
 const SOURCES = [
   './vendor/three.module.min.js',   /* r170 최소화(≈0.7MB) → 실패 시 원본 */
@@ -2134,6 +2134,8 @@ function endFlip() {
 document.getElementById('jump').addEventListener('pointerdown', (e) => { e.preventDefault(); doJump(); });
 
 window.addEventListener('keydown', (e) => {
+  const tg = e.target;
+  if (tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA')) return;   /* 닉네임·소원 입력 중에는 게임 키 무시 */
   const k = e.key.toLowerCase();
   if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) e.preventDefault();
   if (k === ' ') { if (!e.repeat) doJump(); return; }
@@ -4143,7 +4145,18 @@ soundBtn.addEventListener('click', () => {
 });
 
 /* 게임 시작 : 버튼을 누르거나, 새해 카운트다운이 이미 시작된 뒤 들어왔으면 자동으로 (시작 화면 없이 바로 불꽃) */
+/* 닉네임 : 시작 화면 입력칸 → localStorage → 멀티플레이 이름표 */
+const nickInput = document.getElementById('nickInput');
+try { if (nickInput) nickInput.value = localStorage.getItem('wl_nick') || ''; } catch (e) { /* 저장 불가는 무시 */ }
+function applyNick() {
+  if (!nickInput) return;
+  const v = nickInput.value.replace(/[^0-9A-Za-z\u3131-\u318e\uac00-\ud7a3 _]/g, '').replace(/\s+/g, ' ').trim().slice(0, 8);
+  nickInput.value = v;
+  try { if (v) localStorage.setItem('wl_nick', v); else localStorage.removeItem('wl_nick'); } catch (e) { /* 무시 */ }
+  window.dispatchEvent(new Event('wl-nick'));
+}
 function beginGame(auto) {
+  applyNick();
   audioInit();
   bgm.start();
   document.getElementById('app').classList.add('playing');
