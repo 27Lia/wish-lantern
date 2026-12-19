@@ -127,11 +127,11 @@ export function initNewYear(ctx) {
       float r = length(gl_PointCoord - 0.5) * 2.0;
       if (r > 1.0) discard;
       /* 번지는 빛(불꽃) <-> 또렷한 동그란 점(글자·그림) */
-      float soft = pow(1.0 - r, 3.2) + pow(1.0 - r, 1.6) * 0.32;
+      float soft = pow(1.0 - r, 3.4) + pow(1.0 - r, 2.1) * 0.2;   /* 바깥 번짐(헤일로)을 줄여 겹쳐도 하얗게 뭉치지 않게 */
       float crisp = smoothstep(1.0, 0.62, r);
-      float core = mix(pow(1.0 - r, 3.2), crisp, vS);
+      float core = mix(pow(1.0 - r, 3.0), crisp, vS);
       float a = mix(soft, crisp, vS);
-      gl_FragColor = vec4(vC + core * mix(0.55, 0.22, vS), a * vA);
+      gl_FragColor = vec4(vC + core * mix(0.42, 0.16, vS), a * vA);
     }`;
   function makeGlow(count) {
     const geo = new THREE.BufferGeometry();
@@ -221,7 +221,7 @@ export function initNewYear(ctx) {
       S.vz[i] = vz;
       S.life[i] = life;
       S.ttl[i] = life;
-      S.s0[i] = kind === 0 ? size * 0.9 : size; /* 불꽃 별은 조금 더 크고 환하게 */
+      S.s0[i] = kind === 0 ? size * 1.2 : size; /* 불꽃 별은 굵고 또렷하게 */
       S.cr[i] = c1[0];
       S.cg[i] = c1[1];
       S.cb[i] = c1[2];
@@ -287,8 +287,8 @@ export function initNewYear(ctx) {
           a = Math.min(1, k * 7);
           sz = S.s0[i] * (k < 0.12 ? 0.5 + 4 * k : 1);
         } else if (S.kind[i] === 2) {
-          a = k * k;
-          sz = S.s0[i] * (1.7 - 0.7 * k);
+          a = k * k * 0.65;   /* 번쩍임은 겹치면 화면이 하얗게 번지니 약하게 */
+          sz = S.s0[i] * (1.5 - 0.6 * k);
         } /* 번쩍임 */ else if (S.kind[i] === 1) {
           a = k * 0.8;
           sz = S.s0[i] * (0.4 + 0.6 * k);
@@ -553,7 +553,7 @@ export function initNewYear(ctx) {
       st: 3,
       cap: 4400,
       life: [4.2, 4.6],
-      size: 0.46,
+      size: 0.66,   /* 점이 서로 이어져 글자가 또렷하게 읽히도록 */
       fast: true,
       E: Math.min(13, 32 / (w / h), 26 / lines.length),
       draw(c) {
@@ -907,11 +907,11 @@ export function initNewYear(ctx) {
     if (opt && opt.big) {
       /* 크게 터뜨리기 : 퍼지는 속도를 키워 반지름이 커지고, 입자도 조금 굵게 한다 */
       const base0 = fx, B = opt.big;
-      fx = { emit: (kd, x, y, z, vx, vy, vz, life, size, ...rest) => base0.emit(kd, x, y, z, vx * B, vy * B, vz * B, life, size * (kd === 2 ? B : 1.15), ...rest) };
+      fx = { emit: (kd, x, y, z, vx, vy, vz, life, size, ...rest) => base0.emit(kd, x, y, z, vx * B, vy * B, vz * B, life, size * (kd === 2 ? 1 + (B - 1) * 0.3 : 1.05), ...rest) };
     }
     if (opt && opt.deep) {
       const k = Math.max(0, Math.min(1, (opt.deep + 55) / 225)); /* 0 가까움 ~ 1 멂 */
-      const br = 1.0 - 0.55 * k, sz = 0.85 - 0.3 * k; /* 입자가 굵어 보이지 않게 가까운 것도 키우지 않는다 */
+      const br = 1.0 - 0.4 * k, sz = 1.05 - 0.25 * k; /* 먼 불꽃도 가늘어 보이지 않게 */
       const base = fx;
       fx = {
         emit: (kd, x, y, z, vx, vy, vz, life, size, c0, c1, ...rest) =>

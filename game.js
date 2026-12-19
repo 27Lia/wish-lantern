@@ -4,30 +4,30 @@
    Three.js 3D winter village walking mini-game
    ========================================================= */
 
-import { loadLanterns, postLantern, validateWish, isConfigured } from './lanterns.js?v=20261219i';
+import { loadLanterns, postLantern, validateWish, isConfigured } from './lanterns.js?v=20261219j';
 import {
   audioInit, bell, sfxCollect, sfxStep, sfxJump, sfxFlip, sfxIgnite, sfxFinale,
   isMuted, setMuted, audioSuspend, audioResume, musicNewYear, musicStop, musicPreload
-} from './audio.js?v=20261219i';
+} from './audio.js?v=20261219j';
 
-import { cardCanvas, buildWishCard, wrapBalanced, getCardUrl, clearCardUrl, DEFAULT_WISH } from './card.js?v=20261219i';
-import { createBgm } from './bgm.js?v=20261219i';
-import { getStyle, makePaperTexture } from './lantern-style.js?v=20261219i';
-import { initCraft } from './craft.js?v=20261219i';
-import { initShare } from './share.js?v=20261219i';
-import { createSheep } from './sheep.js?v=20261219i';
-import { initNewYear } from './newyear.js?v=20261219i';
-import { loadSnowmen, postSnowman } from './snowmen.js?v=20261219i';
-import { createLambs } from './lambs.js?v=20261219i';
-import { buildProps } from './props.js?v=20261219i';
-import { initMultiplayer } from './remote-players.js?v=20261219i';
+import { cardCanvas, buildWishCard, wrapBalanced, getCardUrl, clearCardUrl, DEFAULT_WISH } from './card.js?v=20261219j';
+import { createBgm } from './bgm.js?v=20261219j';
+import { getStyle, makePaperTexture } from './lantern-style.js?v=20261219j';
+import { initCraft } from './craft.js?v=20261219j';
+import { initShare } from './share.js?v=20261219j';
+import { createSheep } from './sheep.js?v=20261219j';
+import { initNewYear } from './newyear.js?v=20261219j';
+import { loadSnowmen, postSnowman } from './snowmen.js?v=20261219j';
+import { createLambs } from './lambs.js?v=20261219j';
+import { buildProps } from './props.js?v=20261219j';
+import { initMultiplayer } from './remote-players.js?v=20261219j';
 import {
   clamp, lerp, smooth, easeInOut, rnd, rndRange, STREAM_Z, STREAM_HALF, pathX, groundHeightBase, groundHeight,
   BX, BZ, BRIDGE_LEN, BRIDGE_W, BY, CABIN_Z, CABIN_X, CAMP_Z, CAMP_X, CAMP_GY, START_Z, START_X,
   BOARD_Z, BOARD_OFF, BOARD_X, BOARD_GY, BOARD_RADIUS, BOARD_YAW, MOVE_SPEED, SNOW_Z, SNOW_X, CABIN_GY,
   POND_X, POND_Z, POND_RX, POND_RZ, POND_GY, inPond, SB_X, SB_Z,
   onBridge, floorAt
-} from './world.js?v=20261219i';
+} from './world.js?v=20261219j';
 
 const SOURCES = [
   './vendor/three.module.min.js',   /* r170 최소화(≈0.7MB) → 실패 시 원본 */
